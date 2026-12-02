@@ -2034,3 +2034,13 @@ body.v3-deplacement, body.v3-deplacement * {
         padding: 2rem 1rem;
     }
 }
+
+/* Animation : une tâche marquée "Fait" glisse en bas de la liste */
+.exo-descendant {
+    animation: exoGlisseBas 0.7s ease-out forwards;
+}
+
+@keyframes exoGlisseBas {
+    0% { opacity: 0; transform: translateY(-40px); }
+    100% { opacity: 1; transform: translateY(0); }
+}

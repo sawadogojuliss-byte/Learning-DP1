@@ -16,6 +16,9 @@ let selectedExoSubject = null;
 let exoDuration = 60;
 let planifyTarget = null;
 let exoFiltre = 'tous';
+// Mémorise l'ID de l'exercice qui vient d'être marqué "Fait" pour lui appliquer
+// l'animation de descente en bas de la liste au prochain rendu.
+let exoIdADescendre = null;
 const EXO_DRAFT_KEY = 'studyPlanIB_exoBrouillon';
 function exoEscape(value) {
     return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -110,6 +113,7 @@ function basculerExoFait(id) {
     exo.etatAt = new Date().toISOString();
     exoSauvegarder();
     exoMajBadge();
+    if (exo.done) exoIdADescendre = id;
     renderExoList();
     renderPlanifier();
     if (typeof renderPlanning === 'function' && document.getElementById('eventsContainer')) renderPlanning();
@@ -323,7 +327,8 @@ function renderExoList() {
         const legacy = !exo.done && exo.scheduledSlot && typeof customEvents !== 'undefined' &&
             customEvents.some(e => e && e.exoId === exo.id && !e.date);
         const note = exo.filename ? '📎 Référence : ' + exo.filename + ' (fichier non conservé)' : String(exo.text || '').substring(0, 85);
-        return '<div class="exo-liste-carte" style="margin-bottom:0.875rem;' + (exo.done ? 'background:#f0fdf4;border-color:#a7f3d0;' : '') + '">' +
+        const estDescente = (exo.id === exoIdADescendre);
+        return '<div class="exo-liste-carte' + (estDescente ? ' exo-descendant' : '') + '" style="margin-bottom:0.875rem;' + (exo.done ? 'background:#f0fdf4;border-color:#a7f3d0;' : '') + '">' +
             '<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:0.75rem;gap:0.5rem;">' +
             '<div style="display:flex;align-items:center;gap:0.625rem;min-width:0;">' +
             '<span style="font-size:1.5rem;">' + iconeHtml(exo.subjectIcon, '1.5rem') + '</span>' +
@@ -344,6 +349,7 @@ function renderExoList() {
             (exo.scheduledSlot ? '📅 Replanifier' : '+ Planifier') + '</button>') +
             '</div></div></div>';
     }).join('');
+    exoIdADescendre = null;
 }
 
 function deleteExo(id) {
