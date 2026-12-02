@@ -304,9 +304,13 @@ function renderExoList() {
             (exoFiltre === 'faits' ? 'Aucun exercice fait pour l’instant.' : 'Aucun exercice à faire.') + '</p>';
         return;
     }
-    const sorted = visibles.slice().sort((a, b) =>
-        (exoFiltre === 'tous' ? Number(!!a.done) - Number(!!b.done) : 0) ||
-        String(a.deadline || '').localeCompare(String(b.deadline || '')));
+    const sorted = visibles.slice().sort((a, b) => {
+        // Les exercices terminés passent toujours en bas (sur tablette et ordinateur)
+        if (a.done && !b.done) return 1;
+        if (!a.done && b.done) return -1;
+        // Sinon trier par deadline
+        return String(a.deadline || '').localeCompare(String(b.deadline || ''));
+    });
     const today = exoDateLocale();
     container.innerHTML = sorted.map(exo => {
         const dl = exoLireDate(exo.deadline);
