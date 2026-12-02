@@ -3,6 +3,16 @@
      Devoirs à ajouter et à planifier.
      Script : js/pages/exercices.js
      ============================================================ -->
+<style>
+    /* Animation : une tâche marquée "Fait" glisse en bas de la liste */
+    .exo-descendant {
+        animation: exoGlisseBas 0.7s ease-out forwards;
+    }
+    @keyframes exoGlisseBas {
+        0% { opacity: 0; transform: translateY(-40px); }
+        100% { opacity: 1; transform: translateY(0); }
+    }
+</style>
 <div class="app-panel" id="panelExercices" style="background:#fff;min-height:100vh;">
     <div style="max-width:560px;margin:0 auto;padding:0 1rem 4rem;">
         <!-- Header -->
