@@ -7,20 +7,14 @@
     var status = document.getElementById('boot-status');
     var jauge = document.getElementById('boot-jauge-fill');
     var barre = document.getElementById('boot-jauge');
-
-    /* La barre suit le chargement réel : chaque page reçue et chaque script
-       chargé la font avancer. On ne ment jamais sur l'avancement. */
     function avancer(fait, total) {
-        if (!jauge) return;
-        var pourcentage = Math.max(6, Math.min(100, Math.round((fait / Math.max(1, total)) * 100)));
-        jauge.style.width = pourcentage + '%';
+        var pourcentage = Math.max(6, Math.min(100, Math.round(fait / Math.max(1, total) * 100)));
+        if (jauge) jauge.style.width = pourcentage + '%';
         if (barre) barre.setAttribute('aria-valuenow', String(pourcentage));
     }
-
     function fail(message) {
         document.body.classList.remove('booting');
         document.body.classList.add('boot-erreur');
-        if (jauge) jauge.style.width = '0%';
         if (status) {
             status.hidden = false;
             var mot = status.querySelector('.boot-mot');
@@ -29,7 +23,7 @@
         }
     }
 
-var version = '20261104ay';
+var version = '20261222-salons-gratuits';
 
     /* ── Le site se met à jour tout seul ──────────────────────────────
        Un navigateur garde volontiers l'ancienne page : sans cela, un
@@ -57,50 +51,64 @@ var version = '20261104ay';
         } catch (e) {}
     })();
 
-    function loadScript(src) {
+    function loadScript(src, essai) {
         return new Promise(function (resolve, reject) {
             var s = document.createElement('script');
-            s.async = false; /* téléchargés ensemble, exécutés dans l'ordre du registre */
+            s.async = false;
             s.src = src + '?v=' + version;
             s.onload = function () { resolve(); };
-            s.onerror = function () { reject(new Error('Script introuvable : ' + src)); };
+            s.onerror = function () {
+                s.remove();
+                if (essai >= 2) { reject(new Error('Script indisponible : ' + src)); return; }
+                setTimeout(function () { loadScript(src, essai + 1).then(resolve, reject); }, 250 * (essai + 1));
+            };
             document.body.appendChild(s);
         });
     }
 
     var pages = window.STUDYPLAN_HTML || [];
     var scripts = window.STUDYPLAN_SCRIPTS || [];
-    var etapesFaites = 0;
-    var etapesTotales = pages.length + scripts.length;
+    var etapesFaites = 0, etapesTotales = pages.length + scripts.length;
 
-    /* Une page retirée du site ne doit jamais bloquer le démarrage : on
-       l'ignore et le reste s'ouvre normalement. */
-    Promise.all(pages.map(function (url) {
+    /* Une panne momentanée ne doit pas faire disparaître une page entière
+       après actualisation. Une page durablement absente reste ignorée. */
+    function chargerPage(url, essai) {
         return fetch(url + '?v=' + version, { cache: 'no-store' }).then(function (res) {
             if (!res.ok) throw new Error('Page absente : ' + url);
             return res.text();
-        }).then(function (texte) {
-            etapesFaites += 1;
-            avancer(etapesFaites, etapesTotales);
+        }).catch(function (e) {
+            if (essai >= 2) throw e;
+            return new Promise(function (resolve) { setTimeout(resolve, 250 * (essai + 1)); })
+                .then(function () { return chargerPage(url, essai + 1); });
+        });
+    }
+    Promise.all(pages.map(function (url) {
+        return chargerPage(url, 0).then(function (texte) {
+            etapesFaites++; avancer(etapesFaites, etapesTotales);
             return texte;
         }).catch(function (e) {
             if (window.console && console.warn) console.warn(e.message);
-            etapesFaites += 1;
-            avancer(etapesFaites, etapesTotales);
+            etapesFaites++; avancer(etapesFaites, etapesTotales);
             return '';
         });
     })).then(function (parts) {
         root.innerHTML = parts.join('\n');
         var erreurs = [];
-        return Promise.all(scripts.map(function (src) {
-            return loadScript(src).catch(function (e) {
+        // Précharger en parallèle mais exécuter dans l'ordre. Ainsi, si un
+        // téléchargement échoue, ses dépendants attendent les nouvelles tentatives.
+        scripts.forEach(function (src) {
+            var lien = document.createElement('link');
+            lien.rel = 'preload'; lien.as = 'script'; lien.href = src + '?v=' + version;
+            document.head.appendChild(lien);
+        });
+        return scripts.reduce(function (precedent, src) {
+            return precedent.then(function () { return loadScript(src, 0); }).catch(function (e) {
                 erreurs.push(src);
                 console.error('Module indisponible', src, e);
             }).then(function () {
-                etapesFaites += 1;
-                avancer(etapesFaites, etapesTotales);
+                etapesFaites++; avancer(etapesFaites, etapesTotales);
             });
-        })).then(function () {
+        }, Promise.resolve()).then(function () {
             if (erreurs.length) {
                 /* Le reste du site reste utilisable, sans page blanche. */
                 var alerte = document.createElement('p');
