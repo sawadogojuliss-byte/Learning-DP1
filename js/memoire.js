@@ -162,6 +162,12 @@ function memoireLireEtat() {
         flammeJour: (function () {
             try { return localStorage.getItem('studyPlanIB_flammeJour') || ''; } catch (e) { return ''; }
         })(),
+        historiqueConcentration: (function () {
+            try {
+                var hc = JSON.parse(localStorage.getItem('studyPlanIB_historiqueConcentration') || '{}');
+                return hc && typeof hc === 'object' ? hc : {};
+            } catch (e) { return {}; }
+        })(),
         iaDocs: (function () {
             var out = [];
             try {
@@ -405,6 +411,15 @@ function memoireAppliquerCorps(data, opts) {
     if (data.phoneDayDurations && typeof data.phoneDayDurations === 'object') phoneDayDurations = data.phoneDayDurations;
     if (!window.__jourCourantPose && typeof indexJourCourant === 'function') selectedDay = indexJourCourant();
     if (typeof currentMood !== 'undefined' && data.currentMood) currentMood = data.currentMood;
+    if (data.historiqueConcentration && typeof data.historiqueConcentration === 'object') {
+        try {
+            var hc = JSON.parse(JSON.stringify(data.historiqueConcentration));
+            if (typeof localStorage !== 'undefined') localStorage.setItem('studyPlanIB_historiqueConcentration', JSON.stringify(hc));
+            if (typeof window.historiqueConcentration === 'object') {
+                Object.keys(hc).forEach(function (k) { window.historiqueConcentration[k] = hc[k]; });
+            }
+        } catch (e) {}
+    }
     if (data.profilComplet) window.__profilComplet = true;
     if (data.joursConnectes != null) {
         var joursLocaux = parseInt(localStorage.getItem('studyPlanIB_joursConnectes') || '0', 10);
@@ -616,6 +631,12 @@ function memoireAller(etape) {
         return;
     }
     if (etape === 'travaux') etape = 'transport';
+    /* Au rechargement (memoireNavSilence), aucun panneau plein écran ne
+       doit se réactiver : seul le planning est visible. Les panneaux
+       ne s'ouvrent que sur clic explicite via navigateTo(). */
+    if (memoireNavSilence && etape !== 'planning' && etape !== 'seances' && etape !== 'pomodoro') {
+        return;
+    }
     if (etape === 'planning' || etape === 'seances' || etape === 'pomodoro' || etape === 'devoirs' || etape === 'emploi' || etape === 'soutien' || etape === 'exercices' || etape === 'legende' || etape === 'eeia' || etape === 'feries' || etape === 'tutoriel' || etape === 'aide' || etape === 'feedback' || etape === 'annonce' || etape === 'retours' || etape === 'questions' || etape === 'emplois' || etape === 'admin') {
         /* Le minuteur Pomodoro et la page des séances sont ouverts à tous :
            l'écran de classe ne doit jamais barrer leur route. */
