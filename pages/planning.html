@@ -5,6 +5,29 @@
      ============================================================ -->
 <!-- Planning Modal (Page 8) -->
     <div class="context-modal" id="planningModal">
+        <style>
+            #planningModal .graphique-semaine-nav {
+                margin: 0.5rem 1rem 0.25rem;
+                max-width: 56rem;
+                display: flex;
+                justify-content: center;
+                gap: 0.5rem;
+            }
+            #planningModal .graphique-semaine-label {
+                font-size: 0.85rem;
+                font-weight: 800;
+                color: #047857;
+                background: #ecfdf5;
+                border: 1.5px solid #a7f3d0;
+                border-radius: 0.75rem;
+                padding: 0.4rem 0.9rem;
+                white-space: nowrap;
+                cursor: pointer;
+            }
+            #planningModal .graphique-semaine-label:hover {
+                background: #d1fae5;
+            }
+        </style>
         <!-- Sticky Header -->
         <header style="position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,0.95); backdrop-filter: blur(8px); box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-bottom: 1px solid #f3f4f6;">
             <div style="max-width: 56rem; margin: 0 auto; padding: 0.75rem 1rem;">
@@ -158,8 +181,17 @@
                             <button type="button" onclick="planningChangerSemaine(-1)" aria-label="Semaine précédente" title="Semaine précédente">‹</button>
                             <button type="button" onclick="planningChangerSemaine(1)" aria-label="Semaine suivante" title="Semaine suivante">›</button>
                             <button type="button" id="planningAujourdhui" onclick="planningRevenirAujourdhui()" hidden>Aujourd’hui</button>
+                            <button type="button" onclick="graphiqueChangerSemaine(-1)" aria-label="Semaine précédente" title="Semaine précédente" style="background:#ecfdf5;border:1.5px solid #a7f3d0;color:#047857;">‹</button>
+                            <button type="button" id="graphiqueSemaineActuelle" onclick="graphiqueChangerSemaine(0)" style="background:#fff;border:1.5px solid #10b981;color:#047857;font-weight:800;border-radius:0.5rem;padding:0 0.5rem;">Cette semaine</button>
+                            <button type="button" onclick="graphiqueChangerSemaine(1)" aria-label="Semaine suivante" title="Semaine suivante" style="background:#ecfdf5;border:1.5px solid #a7f3d0;color:#047857;">›</button>
                         </div>
                     </div>
+
+                    <!-- Navigation semaine du graphique de concentration -->
+                    <div class="graphique-semaine-nav" id="graphiqueSemaineNav">
+                        <span class="graphique-semaine-label" id="graphiqueSemaineLabel">Cette semaine</span>
+                    </div>
+
                     <div class="planning-semaine-sousbar"><span id="planningJourDate"></span><button type="button" id="planningMinuteurEntete" onclick="navigateTo('pomodoro')" hidden aria-label="Ouvrir le minuteur en cours"></button></div>
                 </div>
                 <nav id="dayNavigation" aria-label="Jours de la semaine" class="planning-jours">
@@ -194,6 +226,21 @@
                     <div id="statActivitiesIcone" style="font-size: 1.875rem; line-height: 1.2; margin-bottom: 0.25rem;">🏃</div>
                     <p id="statActivities" style="font-size: 1.5rem; font-weight: 700; color: #a855f7;">0</p>
                     <p style="font-size: 0.75rem; color: #6b7280;">Activités</p>
+                </div>
+            </div>
+
+            <!-- Graphique de concentration hebdomadaire -->
+            <div class="graphique-concentration" id="graphiqueConcentration">
+                <div class="graphique-entete">
+                    <span class="graphique-titre">Calendrier de concentration hebdomadaire</span>
+                    <span class="graphique-periode" id="graphiquePeriode">Cette semaine</span>
+                </div>
+                <div class="graphique-valeurs" id="graphiqueValeurs">
+                    <span>0 min</span><span>0 min</span><span>0 min</span><span>0 min</span><span>0 min</span><span>0 min</span><span>0 min</span>
+                </div>
+                <svg class="graphique-courbe" id="graphiqueCourbe" viewBox="0 0 100 60" preserveAspectRatio="none"></svg>
+                <div class="graphique-jours" id="graphiqueJours">
+                    <span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span>
                 </div>
             </div>
 
@@ -318,7 +365,7 @@
         </div>
 
         <!-- ═══════ EDIT MODAL — avec +/- durée et réajustement ═══════ -->
-        <div id="editEventModal" style="display:none;position:fixed;inset:0;z-index:60;background:rgba(0,0,0,0.5);backdrop-filter:blur(3px);align-items:flex-start;justify-content:center;padding:0.75rem;overflow-y:auto;-webkit-overflow-scrolling:touch;">
+        <div id="editEventModal" style="display:none;position:fixed;inset:0;z-index:60;background:rgba(0,0,0,0.5);backdrop-filter:blur(3px);align-items:flex-start;justify-content:center;padding:0.75rem;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;">
             <div style="background:white;border-radius:1.25rem;box-shadow:0 25px 50px rgba(0,0,0,0.25);max-width:28rem;width:100%;padding:1.15rem;margin:auto;box-sizing:border-box;max-height:calc(100vh - 1.5rem);max-height:calc(100dvh - 1.5rem);overflow-y:auto;-webkit-overflow-scrolling:touch;animation:fadeInUp 0.2s ease-out;">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;">
                     <h3 style="font-size:1.05rem;font-weight:700;color:#111827;" id="editModalTitle">Modifier l'activité</h3>
