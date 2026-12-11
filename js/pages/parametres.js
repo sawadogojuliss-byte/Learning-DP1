@@ -55,15 +55,17 @@
     function fermerFenetre() { fond.hidden = true; document.body.classList.remove('parametres-ouverts'); if (dernierFocus) dernierFocus.focus(); }
     fermer.addEventListener('click', fermerFenetre);
     fond.addEventListener('click', function (e) { if (e.target === fond) fermerFenetre(); });
-    fond.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') { fermerFenetre(); return; }
+    document.addEventListener('keydown', function (e) {
+        if (fond.hidden) return;
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fermerFenetre(); return; }
         if (e.key !== 'Tab') return;
         var elements = Array.prototype.filter.call(fond.querySelectorAll('button, input, a[href]'), function (el) { return !el.disabled && el.offsetParent !== null; });
         if (!elements.length) return;
         var premier = elements[0], dernier = elements[elements.length - 1];
-        if (e.shiftKey && document.activeElement === premier) { e.preventDefault(); dernier.focus(); }
+        if (!fond.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? dernier : premier).focus(); }
+        else if (e.shiftKey && document.activeElement === premier) { e.preventDefault(); dernier.focus(); }
         else if (!e.shiftKey && document.activeElement === dernier) { e.preventDefault(); premier.focus(); }
-    });
+    }, true);
     fond.querySelectorAll('[data-section]').forEach(function (b) { b.addEventListener('click', function () { section(b.dataset.section); }); });
     fond.querySelectorAll('[data-theme-choix]').forEach(function (b) { b.addEventListener('click', function () {
         var theme = b.dataset.themeChoix;
