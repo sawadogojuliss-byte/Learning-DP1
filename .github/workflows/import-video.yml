@@ -17,7 +17,8 @@ jobs:
       - name: Installer les outils vidéo
         run: |
           python -m pip install 'gdown==5.2.0'
-          command -v ffmpeg
+          if ! command -v ffmpeg; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+          command -v ffprobe
       - name: Télécharger et alléger les vidéos autorisées
         run: |
           set -euo pipefail
