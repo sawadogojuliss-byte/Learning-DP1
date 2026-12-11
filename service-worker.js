@@ -1,6 +1,6 @@
 /* Coquille hors-ligne : uniquement fichiers publics, jamais les comptes,
    les messages, les documents importés ni les bibliothèques audio/OCR. */
-const VERSION = '20261104az';
+const VERSION = '20261104ba';
 const CACHE = 'study-plan-coquille-' + VERSION;
 const FICHIERS = [
     "index.html",
@@ -16,6 +16,7 @@ const FICHIERS = [
     "css/pages/emplois-atelier.css",
     "css/pages/admin-atelier.css",
     "css/pages/focus-parametres.css",
+    "css/pages/parametres.css",
     "css/compte.css",
     "css/accessibilite.css",
     "js/accessibilite.js",
@@ -88,6 +89,7 @@ const FICHIERS = [
     "js/pages/annonce.js",
     "js/pages/tutoriel.js",
     "js/pages/statistiques.js",
+    "js/pages/parametres.js",
     "js/pages/minuteur-compteurs.js",
     "js/pages/pomodoro-page.js",
     "js/pages/pomodoro-parametres.js"

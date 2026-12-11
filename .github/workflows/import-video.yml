@@ -1,0 +1,46 @@
+name: Préparation des thèmes vidéo
+on:
+  push:
+    branches: [arena/c81be227-learning-dp1]
+permissions:
+  contents: write
+jobs:
+  importer:
+    if: contains(github.event.head_commit.message, '[import-video]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Installer les outils vidéo
+        run: |
+          python -m pip install 'gdown==5.2.0'
+          command -v ffmpeg
+      - name: Télécharger et alléger les vidéos autorisées
+        run: |
+          set -euo pipefail
+          mkdir -p images/pomodoro/nouveaux
+          ids=(1uis9OCMJjpbQrNX1yUfW7oZbX-q16TiZ 1n74LJhSkwO8kiSCu84Vq5fn95XzLBGEf 1GPQ4OHKjfwTBznco8m5EdgiXc6kteilk 19G3YcNlYaomQfJA-nfqAoncHE2Wk6H5e 1dn1Jk0WV9ceC31LAIZatiTWOK5fSOPnk 1ovGLPn-uiKgVNONz3GD8uUQKNM1SYqRr 1f4I3yYT3pHB8cnvgd-rpaCRphJAvEfj_ 1j73YYrSf_1ZFheHtkkY2v5Lbox6WM7_i 1jAVux3r1KUA9TAhUhqJDY_0J7ZJ92LLO 1UHEiGomHa4Kgh5_CMKFAAgsDygEl9tBa 1PVQcTCHfcBltyoO2esRa6EDz1dlMzLMr)
+          i=0
+          for id in "${ids[@]}"; do
+            i=$((i+1)); n=$(printf '%02d' "$i")
+            echo "Préparation vidéo $n"
+            gdown --id "$id" -O "$RUNNER_TEMP/source.mp4"
+            ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$RUNNER_TEMP/source.mp4"
+            ffmpeg -v error -y -ss 1 -i "$RUNNER_TEMP/source.mp4" -frames:v 1 -vf 'scale=480:-2' "images/pomodoro/nouveaux/video-$n.jpg"
+            ffmpeg -v error -y -i "$RUNNER_TEMP/source.mp4" -an -vf 'scale=960:-2:force_original_aspect_ratio=decrease,fps=24' -c:v libx264 -preset veryfast -crf 29 -movflags +faststart -pix_fmt yuv420p "images/pomodoro/nouveaux/video-$n.mp4"
+            rm "$RUNNER_TEMP/source.mp4"
+          done
+          du -h images/pomodoro/nouveaux/*
+      - name: Enregistrer les fichiers sur la branche courante
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = 'arena/c81be227-learning-dp1'
+          test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
+          git config user.name 'Studyplan automation'
+          git config user.email 'studyplan-automation@users.noreply.github.com'
+          git add images/pomodoro/nouveaux
+          git commit -m 'Préparer les vidéos de thèmes optimisées'
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
