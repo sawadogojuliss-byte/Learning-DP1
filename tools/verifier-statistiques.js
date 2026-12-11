@@ -86,6 +86,35 @@ ok(jours[1].minutes === 25 && jours[2].minutes === 25 && jours[2].aujourdhui ===
 ok(jours[3].futur === true && jours[2].futur === false, 'les jours après aujourd’hui doivent être marqués « à venir »');
 ok(jours[0].minutes === 0, 'le 1er novembre (semaine précédente) ne doit pas figurer dans la semaine');
 
+const precedente = c.statsSemaine(mercredi, entrees, -1);
+ok(precedente[0].cle === '2026-10-26' && precedente[6].cle === '2026-11-01', 'semaine précédente : bornes lundi à dimanche');
+ok(precedente[6].minutes === 25 && precedente.every(j => !j.futur && !j.aujourdhui), 'la semaine précédente doit montrer toutes les données passées');
+const nouvelAn = c.statsSemaine(new Date(2027, 0, 4), [dans('2026-12-31', 'focus', { m: 30 })], -1);
+ok(nouvelAn[0].cle === '2026-12-28' && nouvelAn[6].cle === '2027-01-03' && nouvelAn[3].minutes === 30, 'navigation à cheval sur deux années');
+
+// Simule les boutons et leur rendu, y compris une semaine vide entre deux semaines actives.
+function element() {
+    return { children: [], style: {}, setAttribute() {}, appendChild(enfant) { this.children.push(enfant); },
+        set textContent(valeur) { this.texte = valeur; this.children = []; }, get textContent() { return this.texte; }, focus() { this.focused = true; } };
+}
+const navigation = nouveauContexte(JSON.stringify([dans('2026-10-18', 'focus', { m: 40 })]));
+const zone = element();
+const DateFixe = class extends Date { constructor(...args) { super(...(args.length ? args : [2026, 10, 4, 10])); } };
+navigation.Date = DateFixe;
+navigation.document = { getElementById: () => zone, createElement: element, createElementNS: element,
+    querySelectorAll: () => zone.children.find(x => x.className === 'stats-semaine-navigation').children };
+navigation.statsPeindreSemaine(navigation.statsSemaine(new DateFixe(), navigation.statsLire()), navigation.statsLire());
+let boutons = navigation.document.querySelectorAll();
+ok(!boutons[0].disabled && boutons[1].disabled, 'navigation : précédent disponible et suivant désactivé cette semaine');
+boutons[0].onclick();
+ok(navigation.statsDecalageSemaine === -1 && zone.children.some(x => x.className === 'stats-semaine-vide'), 'navigation vers une semaine vide');
+navigation.document.querySelectorAll()[0].onclick();
+navigation.document.querySelectorAll()[0].onclick();
+boutons = navigation.document.querySelectorAll();
+ok(navigation.statsDecalageSemaine === -3 && boutons[0].disabled && !boutons[1].disabled, 'navigation bornée à la première semaine enregistrée');
+boutons[1].onclick();
+ok(navigation.statsDecalageSemaine === -2, 'retour vers une semaine plus récente');
+
 ok(c.statsDuree(0) === '0 min' && c.statsDuree(25) === '25 min' && c.statsDuree(60) === '1 h' && c.statsDuree(80) === '1 h 20', 'format des durées');
 
 /* ── 2. Stockage local ─────────────────────────────────────────────── */

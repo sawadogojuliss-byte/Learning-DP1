@@ -677,6 +677,16 @@ html:has(#panelSeances.active) #app-pages > :is(nav, section, footer) { display:
 }
 .focus-page .stats-semaine-titre { margin: 0; font-size: 1.05rem; font-weight: 700; color: #fff; }
 .focus-page .stats-semaine-sous { margin: 0.25rem 0 1rem; font-size: 0.84rem; color: rgba(255, 255, 255, 0.6); }
+.focus-page .stats-semaine-navigation { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; }
+.focus-page .stats-semaine-bouton {
+    border: 1px solid rgba(110, 231, 183, 0.45); border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14); color: #d1fae5; padding: 0.55rem 0.85rem;
+    font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+}
+.focus-page .stats-semaine-bouton:hover:not(:disabled) { background: rgba(16, 185, 129, 0.3); }
+.focus-page .stats-semaine-bouton:focus-visible { outline: 2px solid #6ee7b7; outline-offset: 2px; }
+.focus-page .stats-semaine-bouton:disabled { opacity: 0.4; cursor: default; }
+.focus-page .stats-semaine-vide { margin: 0 0 0.8rem; color: rgba(255, 255, 255, 0.7); font-size: 0.82rem; }
 /* Calendrier : 7 colonnes égales ; valeurs en haut, courbe au milieu, jours en bas. */
 .focus-page .stats-courbe-zone { max-width: 40rem; }
 .focus-page .stats-courbe-valeurs,

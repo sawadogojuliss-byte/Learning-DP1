@@ -30,6 +30,7 @@ var STATS_PERIODES = [
 var STATS_JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 var STATS_MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 var statsPeriodeChoisie = 'jour';
+var statsDecalageSemaine = 0;
 
 /* Date locale au format AAAA-MM-JJ (comparable par ordre alphabétique). */
 function statsCleJour(date) {
@@ -111,10 +112,10 @@ function statsResume(periode, maintenant, liste) {
 }
 
 /* Les 7 jours de la semaine en cours (lundi → dimanche). */
-function statsSemaine(maintenant, liste) {
+function statsSemaine(maintenant, liste, decalage) {
     var aujourdhui = statsCleJour(maintenant);
     var lundi = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate());
-    lundi.setDate(lundi.getDate() - ((lundi.getDay() + 6) % 7));
+    lundi.setDate(lundi.getDate() - ((lundi.getDay() + 6) % 7) + 7 * (decalage || 0));
     var jours = [];
     var index = {};
     for (var i = 0; i < 7; i++) {
@@ -233,7 +234,7 @@ function statsSvg(nom, attributs) {
 
 /* Calendrier : 7 colonnes égales. Les valeurs (en haut), la courbe et les jours (en bas)
    utilisent la même grille, donc chaque valeur tombe exactement au-dessus de son jour. */
-function statsPeindreSemaine(jours) {
+function statsPeindreSemaine(jours, liste) {
     var conteneur = document.getElementById('statsSemaine');
     if (!conteneur) return;
     var c = STATS_COURBE;
@@ -250,8 +251,34 @@ function statsPeindreSemaine(jours) {
     sous.className = 'stats-semaine-sous';
     var premier = jours[0];
     var dernier = jours[6];
-    sous.textContent = 'Cette semaine, du ' + premier.numero + ' ' + premier.mois + ' au ' + dernier.numero + ' ' + dernier.mois;
+    sous.textContent = (statsDecalageSemaine === 0 ? 'Cette semaine' : 'Semaine') + ', du ' + premier.numero + ' ' + premier.mois + ' ' + premier.cle.slice(0, 4) + ' au ' + dernier.numero + ' ' + dernier.mois + ' ' + dernier.cle.slice(0, 4);
+    sous.setAttribute('aria-live', 'polite');
     conteneur.appendChild(sous);
+
+    var navigation = document.createElement('div');
+    navigation.className = 'stats-semaine-navigation';
+    var precedent = document.createElement('button');
+    precedent.type = 'button';
+    precedent.className = 'stats-semaine-bouton';
+    precedent.textContent = '← Semaine précédente';
+    precedent.disabled = !(liste || []).some(function (e) { return e.k === 'focus' && e.d < premier.cle; });
+    precedent.onclick = function () { statsChangerSemaine(-1); };
+    navigation.appendChild(precedent);
+    var suivant = document.createElement('button');
+    suivant.type = 'button';
+    suivant.className = 'stats-semaine-bouton';
+    suivant.textContent = 'Semaine suivante →';
+    suivant.disabled = statsDecalageSemaine === 0;
+    suivant.onclick = function () { statsChangerSemaine(1); };
+    navigation.appendChild(suivant);
+    conteneur.appendChild(navigation);
+
+    if (!jours.some(function (j) { return j.minuteurs > 0; })) {
+        var vide = document.createElement('p');
+        vide.className = 'stats-semaine-vide';
+        vide.textContent = 'Aucune concentration terminée cette semaine.';
+        conteneur.appendChild(vide);
+    }
 
     var zone = document.createElement('div');
     zone.className = 'stats-courbe-zone';
@@ -314,6 +341,20 @@ function statsPeindreSemaine(jours) {
     conteneur.appendChild(zone);
 }
 
+function statsChangerSemaine(direction) {
+    var maintenant = new Date();
+    var liste = statsLire();
+    var debut = statsSemaine(maintenant, liste, statsDecalageSemaine)[0].cle;
+    if (direction === -1 && liste.some(function (e) { return e.k === 'focus' && e.d < debut; })) statsDecalageSemaine--;
+    else if (direction === 1 && statsDecalageSemaine < 0) statsDecalageSemaine++;
+    else return;
+    statsPeindreSemaine(statsSemaine(maintenant, liste, statsDecalageSemaine), liste);
+    var boutons = document.querySelectorAll('#statsSemaine .stats-semaine-bouton');
+    var cible = boutons[direction === -1 ? 0 : 1];
+    if (cible && cible.disabled) cible = boutons[direction === -1 ? 1 : 0];
+    if (cible) cible.focus();
+}
+
 function statsPeindrePeriodes() {
     var conteneur = document.getElementById('statsPeriodes');
     if (!conteneur) return;
@@ -347,7 +388,7 @@ function statsPeindre() {
 
     statsPeindrePeriodes();
     statsPeindreCartes(resume, serie);
-    statsPeindreSemaine(statsSemaine(maintenant, liste));
+    statsPeindreSemaine(statsSemaine(maintenant, liste, statsDecalageSemaine), liste);
 
     var vide = document.getElementById('statsVide');
     if (vide) vide.hidden = resume.minuteurs + resume.lances + resume.taches > 0;
