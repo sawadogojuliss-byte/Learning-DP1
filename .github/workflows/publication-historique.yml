@@ -70,6 +70,8 @@ jobs:
           git -C travail apply "$GITHUB_WORKSPACE/correctif/tools/publication/historique-pomodoro.patch"
           cp correctif/tools/verifier-statistiques.js travail/tools/verifier-statistiques.js
           node travail/tools/verifier-statistiques.js
+          python3 correctif/tools/publication/preparer-themes-animes.py correctif travail
+          python3 correctif/tools/publication/adapter-tests-themes.py correctif travail
       - name: Récupérer la base exacte du site publié
         uses: actions/checkout@v4
         with:
@@ -89,7 +91,7 @@ jobs:
               echo "Un autre déploiement est en cours : arrêt avant publication."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "af3ef8a4a1cd6c67952c909ce261873e6ddcb8e7" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
+          test "$actif" = "a8eac8e1e91a3132440ebb339e85e78f587f2c36" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
           type=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type)
           test "$type" = workflow || { echo "Configurer d'abord GitHub Pages sur GitHub Actions."; exit 1; }
       - name: Assembler les changements publiés et la légende
@@ -101,6 +103,9 @@ jobs:
             sudo apt-get update && sudo apt-get install -y ffmpeg
           fi
           python3 travail/tools/preparer-publication-pages.py base-publique site "p-${GITHUB_SHA:0:12}"
+          mkdir -p site/images/pomodoro/nouveaux
+          cp correctif/images/pomodoro/nouveaux/* site/images/pomodoro/nouveaux/
+          python3 correctif/tools/publication/installer-parametres.py correctif site "p-${GITHUB_SHA:0:12}"
           # L'URL mail doit venir de la configuration courante, pas de la base historique.
           cmp travail/data/mail-script.json site/data/mail-script.json
           if [ "$ESSAI_SANS_TESTS" != "true" ]; then
@@ -170,6 +175,7 @@ jobs:
           serveur=$!
           trap 'kill "$serveur"' EXIT
           executer_test correctif/tools/tester-navigation-statistiques.cjs
+          executer_test correctif/tools/tester-parametres-navigation.cjs
           executer_test travail/tools/tester-nouveau-design.mjs
           executer_test travail/tools/tester-chargement-avec-barre.mjs
           executer_test travail/tools/tester-chargement-reprise.cjs
@@ -277,7 +283,7 @@ jobs:
               echo "Un autre déploiement est en cours : publication annulée."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "af3ef8a4a1cd6c67952c909ce261873e6ddcb8e7" || { echo "Le site public a changé : publication annulée."; exit 1; }
+          test "$actif" = "a8eac8e1e91a3132440ebb339e85e78f587f2c36" || { echo "Le site public a changé : publication annulée."; exit 1; }
       - name: Publier le site testé
         id: deploiement
         uses: actions/deploy-pages@v4
@@ -290,6 +296,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: 678bae5f1930edeae7315d7a4b0ae202baa758b6
+      - name: Récupérer les tests de cette publication
+        uses: actions/checkout@v4
+        with:
+          path: correctif
+      - name: Mettre à jour la liste des thèmes testés
+        run: python3 correctif/tools/publication/adapter-tests-themes.py correctif .
       - name: Préparer le navigateur de test
         shell: bash
         run: |
@@ -321,6 +333,7 @@ jobs:
             rm -f "$journal"
             return 1
           }
+          executer_test correctif/tools/tester-parametres-navigation.cjs
           executer_test tools/tester-eeia-navigation.mjs
           executer_test tools/tester-entetes-sections.mjs
           executer_test tools/tester-soutien-aide-feedback.mjs

@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""Ajouter les thèmes à la fin de la liste, sans déplacer les indices enregistrés."""
+import json, pathlib, sys
+source, travail = map(pathlib.Path, sys.argv[1:])
+themes = json.loads((source / 'tools/publication/themes-animes.json').read_text(encoding='utf-8'))
+if len(themes) != 11 or len({x['id'] for x in themes}) != 11:
+    raise SystemExit('Inventaire de thèmes inattendu')
+script = travail / 'js/pages/pomodoro-page.js'
+texte = script.read_text(encoding='utf-8')
+ancre = '];\nvar FOCUS_ASTUCES = {'
+if texte.count(ancre) != 1:
+    raise SystemExit('Liste des thèmes publics inattendue')
+lignes = []
+for theme in themes:
+    identifiant = theme['id']
+    if not __import__('re').fullmatch(r'video-\d{2}', identifiant):
+        raise SystemExit('Identifiant de thème invalide')
+    for ext in ('jpg', 'mp4'):
+        fichier = source / 'images/pomodoro/nouveaux' / (identifiant + '.' + ext)
+        if not fichier.is_file() or not fichier.stat().st_size:
+            raise SystemExit('Fichier de thème absent : ' + str(fichier))
+    img = 'images/pomodoro/nouveaux/' + identifiant + '.jpg'
+    video = 'images/pomodoro/nouveaux/' + identifiant + '.mp4'
+    ligne = {'id': identifiant, 'cat': 'anime', 'nom': theme['nom'], 'src': img, 'mini': img, 'video': video, 'precharger': False}
+    lignes.append('    ' + json.dumps(ligne, ensure_ascii=False) + ',')
+script.write_text(texte.replace(ancre, '\n'.join(lignes) + '\n' + ancre, 1), encoding='utf-8')
