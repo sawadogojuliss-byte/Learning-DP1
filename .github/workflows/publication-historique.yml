@@ -81,7 +81,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          actif=$(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=1" --jq '.[0].sha')
+          actif=''
+          while IFS=$'\t' read -r id sha; do
+            etat=$(gh api "repos/${GITHUB_REPOSITORY}/deployments/${id}/statuses?per_page=1" --jq '.[0].state // ""')
+            if [ "$etat" = success ]; then actif="$sha"; break; fi
+            if [ "$sha" != "$GITHUB_SHA" ] && { [ "$etat" = in_progress ] || [ "$etat" = queued ] || [ "$etat" = waiting ]; }; then
+              echo "Un autre déploiement est en cours : arrêt avant publication."; exit 1
+            fi
+          done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
           test "$actif" = "678bae5f1930edeae7315d7a4b0ae202baa758b6" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
           type=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type)
           test "$type" = workflow || { echo "Configurer d'abord GitHub Pages sur GitHub Actions."; exit 1; }
@@ -261,7 +268,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          actif=$(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=2" --jq '[.[] | select(.sha != "'"$GITHUB_SHA"'")][0].sha')
+          actif=''
+          while IFS=$'\t' read -r id sha; do
+            etat=$(gh api "repos/${GITHUB_REPOSITORY}/deployments/${id}/statuses?per_page=1" --jq '.[0].state // ""')
+            if [ "$etat" = success ]; then actif="$sha"; break; fi
+            if [ "$sha" != "$GITHUB_SHA" ] && { [ "$etat" = in_progress ] || [ "$etat" = queued ] || [ "$etat" = waiting ]; }; then
+              echo "Un autre déploiement est en cours : publication annulée."; exit 1
+            fi
+          done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
           test "$actif" = "678bae5f1930edeae7315d7a4b0ae202baa758b6" || { echo "Le site public a changé : publication annulée."; exit 1; }
       - name: Publier le site testé
         id: deploiement
