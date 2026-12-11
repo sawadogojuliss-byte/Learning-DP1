@@ -681,7 +681,7 @@ html:has(#panelSeances.active) #app-pages > :is(nav, section, footer) { display:
 .focus-page .stats-semaine-bouton {
     border: 1px solid rgba(110, 231, 183, 0.45); border-radius: 999px;
     background: rgba(16, 185, 129, 0.14); color: #d1fae5; padding: 0.55rem 0.85rem;
-    font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; touch-action: manipulation;
 }
 .focus-page .stats-semaine-bouton:hover:not(:disabled) { background: rgba(16, 185, 129, 0.3); }
 .focus-page .stats-semaine-bouton:focus-visible { outline: 2px solid #6ee7b7; outline-offset: 2px; }

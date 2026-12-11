@@ -106,7 +106,11 @@ navigation.document = { getElementById: () => zone, createElement: element, crea
 navigation.statsPeindreSemaine(navigation.statsSemaine(new DateFixe(), navigation.statsLire()), navigation.statsLire());
 let boutons = navigation.document.querySelectorAll();
 ok(!boutons[0].disabled && boutons[1].disabled, 'navigation : précédent disponible et suivant désactivé cette semaine');
+const lectureOriginale = navigation.statsLire;
+let lecturesNavigation = 0;
+navigation.statsLire = function () { lecturesNavigation++; return lectureOriginale(); };
 boutons[0].onclick();
+ok(lecturesNavigation === 0, 'un clic utilise l’index en mémoire sans relire ni analyser le stockage');
 ok(navigation.statsDecalageSemaine === -1 && zone.children.some(x => x.className === 'stats-semaine-vide'), 'navigation vers une semaine vide');
 navigation.document.querySelectorAll()[0].onclick();
 navigation.document.querySelectorAll()[0].onclick();
@@ -114,6 +118,16 @@ boutons = navigation.document.querySelectorAll();
 ok(navigation.statsDecalageSemaine === -3 && boutons[0].disabled && !boutons[1].disabled, 'navigation bornée à la première semaine enregistrée');
 boutons[1].onclick();
 ok(navigation.statsDecalageSemaine === -2, 'retour vers une semaine plus récente');
+ok(lecturesNavigation === 0, 'plusieurs clics rapides ne relisent pas le stockage');
+navigation.statsEcrire([dans('2026-10-04', 'focus', { m: 12 })]);
+navigation.document.querySelectorAll()[0].onclick();
+ok(lecturesNavigation === 1 && navigation.statsDecalageSemaine === -3, 'une écriture invalide l’index et recharge les nouvelles données');
+ok(navigation.statsIndexSemaine.premier === '2026-10-04', 'l’index rafraîchi contient les nouvelles données');
+const indexe = c.statsIndexerSemaines(entrees);
+const viaIndex = c.statsSemaine(mercredi, null, -1, indexe);
+ok(viaIndex[6].minutes === precedente[6].minutes && viaIndex[6].minuteurs === precedente[6].minuteurs, 'le calcul indexé conserve les mêmes valeurs');
+ok(/touch-action:\s*manipulation/.test(css), 'la navigation tactile ne doit pas attendre le double-tap');
+
 
 ok(c.statsDuree(0) === '0 min' && c.statsDuree(25) === '25 min' && c.statsDuree(60) === '1 h' && c.statsDuree(80) === '1 h 20', 'format des durées');
 

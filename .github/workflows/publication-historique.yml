@@ -89,7 +89,7 @@ jobs:
               echo "Un autre déploiement est en cours : arrêt avant publication."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "678bae5f1930edeae7315d7a4b0ae202baa758b6" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
+          test "$actif" = "af3ef8a4a1cd6c67952c909ce261873e6ddcb8e7" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
           type=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type)
           test "$type" = workflow || { echo "Configurer d'abord GitHub Pages sur GitHub Actions."; exit 1; }
       - name: Assembler les changements publiés et la légende
@@ -169,6 +169,7 @@ jobs:
           python3 -m http.server 8508 --directory site &
           serveur=$!
           trap 'kill "$serveur"' EXIT
+          executer_test correctif/tools/tester-navigation-statistiques.cjs
           executer_test travail/tools/tester-nouveau-design.mjs
           executer_test travail/tools/tester-chargement-avec-barre.mjs
           executer_test travail/tools/tester-chargement-reprise.cjs
@@ -276,7 +277,7 @@ jobs:
               echo "Un autre déploiement est en cours : publication annulée."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "678bae5f1930edeae7315d7a4b0ae202baa758b6" || { echo "Le site public a changé : publication annulée."; exit 1; }
+          test "$actif" = "af3ef8a4a1cd6c67952c909ce261873e6ddcb8e7" || { echo "Le site public a changé : publication annulée."; exit 1; }
       - name: Publier le site testé
         id: deploiement
         uses: actions/deploy-pages@v4

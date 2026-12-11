@@ -31,6 +31,14 @@ var STATS_JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 var STATS_MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 var statsPeriodeChoisie = 'jour';
 var statsDecalageSemaine = 0;
+var statsIndexSemaine = null;
+
+// Une modification dans un autre onglet invalide l'aperçu en mémoire.
+if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('storage', function (e) {
+        if (!e.key || e.key === STATS_CLE) statsIndexSemaine = null;
+    });
+}
 
 /* Date locale au format AAAA-MM-JJ (comparable par ordre alphabétique). */
 function statsCleJour(date) {
@@ -51,6 +59,7 @@ function statsLire() {
 }
 
 function statsEcrire(liste) {
+    statsIndexSemaine = null;
     try { localStorage.setItem(STATS_CLE, JSON.stringify(liste.slice(-STATS_MAX))); } catch (e) {}
 }
 
@@ -111,25 +120,34 @@ function statsResume(periode, maintenant, liste) {
     return r;
 }
 
-/* Les 7 jours de la semaine en cours (lundi → dimanche). */
-function statsSemaine(maintenant, liste, decalage) {
+/* L'index est calculé une fois à l'ouverture et réutilisé pour chaque clic. */
+function statsIndexerSemaines(liste) {
+    var index = { jours: Object.create(null), premier: '' };
+    (liste || []).forEach(function (e) {
+        if (e.k !== 'focus') return;
+        if (!index.premier || e.d < index.premier) index.premier = e.d;
+        var jour = index.jours[e.d] || (index.jours[e.d] = { minutes: 0, minuteurs: 0 });
+        jour.minutes += e.m || 0;
+        jour.minuteurs++;
+    });
+    return index;
+}
+
+/* Les 7 jours de la semaine sélectionnée (lundi → dimanche). */
+function statsSemaine(maintenant, liste, decalage, indexSemaine) {
     var aujourdhui = statsCleJour(maintenant);
     var lundi = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate());
     lundi.setDate(lundi.getDate() - ((lundi.getDay() + 6) % 7) + 7 * (decalage || 0));
     var jours = [];
-    var index = {};
+    var index = indexSemaine || statsIndexerSemaines(liste);
     for (var i = 0; i < 7; i++) {
         var d = new Date(lundi.getFullYear(), lundi.getMonth(), lundi.getDate() + i);
         var cle = statsCleJour(d);
-        index[cle] = i;
+        var total = index.jours[cle];
         jours.push({ cle: cle, nom: STATS_JOURS[i], numero: d.getDate(), mois: STATS_MOIS[d.getMonth()],
-            minutes: 0, minuteurs: 0, aujourdhui: cle === aujourdhui, futur: cle > aujourdhui });
+            minutes: total ? total.minutes : 0, minuteurs: total ? total.minuteurs : 0,
+            aujourdhui: cle === aujourdhui, futur: cle > aujourdhui });
     }
-    (liste || []).forEach(function (e) {
-        if (e.k !== 'focus' || index[e.d] === undefined) return;
-        jours[index[e.d]].minutes += e.m || 0;
-        jours[index[e.d]].minuteurs += 1;
-    });
     return jours;
 }
 
@@ -234,7 +252,9 @@ function statsSvg(nom, attributs) {
 
 /* Calendrier : 7 colonnes égales. Les valeurs (en haut), la courbe et les jours (en bas)
    utilisent la même grille, donc chaque valeur tombe exactement au-dessus de son jour. */
-function statsPeindreSemaine(jours, liste) {
+function statsPeindreSemaine(jours, liste, indexSemaine) {
+    var index = indexSemaine || statsIndexerSemaines(liste);
+    statsIndexSemaine = index;
     var conteneur = document.getElementById('statsSemaine');
     if (!conteneur) return;
     var c = STATS_COURBE;
@@ -261,7 +281,7 @@ function statsPeindreSemaine(jours, liste) {
     precedent.type = 'button';
     precedent.className = 'stats-semaine-bouton';
     precedent.textContent = '← Semaine précédente';
-    precedent.disabled = !(liste || []).some(function (e) { return e.k === 'focus' && e.d < premier.cle; });
+    precedent.disabled = !index.premier || index.premier >= premier.cle;
     precedent.onclick = function () { statsChangerSemaine(-1); };
     navigation.appendChild(precedent);
     var suivant = document.createElement('button');
@@ -343,16 +363,16 @@ function statsPeindreSemaine(jours, liste) {
 
 function statsChangerSemaine(direction) {
     var maintenant = new Date();
-    var liste = statsLire();
-    var debut = statsSemaine(maintenant, liste, statsDecalageSemaine)[0].cle;
-    if (direction === -1 && liste.some(function (e) { return e.k === 'focus' && e.d < debut; })) statsDecalageSemaine--;
+    var index = statsIndexSemaine || statsIndexerSemaines(statsLire());
+    var debut = statsSemaine(maintenant, null, statsDecalageSemaine, index)[0].cle;
+    if (direction === -1 && index.premier && index.premier < debut) statsDecalageSemaine--;
     else if (direction === 1 && statsDecalageSemaine < 0) statsDecalageSemaine++;
     else return;
-    statsPeindreSemaine(statsSemaine(maintenant, liste, statsDecalageSemaine), liste);
+    statsPeindreSemaine(statsSemaine(maintenant, null, statsDecalageSemaine, index), null, index);
     var boutons = document.querySelectorAll('#statsSemaine .stats-semaine-bouton');
     var cible = boutons[direction === -1 ? 0 : 1];
     if (cible && cible.disabled) cible = boutons[direction === -1 ? 1 : 0];
-    if (cible) cible.focus();
+    if (cible) cible.focus({ preventScroll: true });
 }
 
 function statsPeindrePeriodes() {
@@ -388,7 +408,8 @@ function statsPeindre() {
 
     statsPeindrePeriodes();
     statsPeindreCartes(resume, serie);
-    statsPeindreSemaine(statsSemaine(maintenant, liste, statsDecalageSemaine), liste);
+    var indexSemaine = statsIndexerSemaines(liste);
+    statsPeindreSemaine(statsSemaine(maintenant, null, statsDecalageSemaine, indexSemaine), null, indexSemaine);
 
     var vide = document.getElementById('statsVide');
     if (vide) vide.hidden = resume.minuteurs + resume.lances + resume.taches > 0;
