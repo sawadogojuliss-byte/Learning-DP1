@@ -9,7 +9,7 @@
             <div style="position:sticky;top:0;z-index:10;background:rgba(255,255,255,0.95);backdrop-filter:blur(8px);padding:0.875rem 0;margin-bottom:1.5rem;border-bottom:1px solid #f3f4f6;">
                 <div style="display:flex;align-items:center;gap:0.75rem;">
                     <button type="button" onclick="navigateTo('planning')" style="width:2.25rem;height:2.25rem;background:#ecfdf5;border:1.5px solid #a7f3d0;border-radius:0.625rem;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;color:#059669;"><svg class="fleche-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-                    <div><h2 style="font-size:1.1rem;font-weight:800;color:#111827;">Soutien & Humeur</h2><p style="font-size:0.75rem;color:#6b7280;">Comment tu te sens aujourd'hui ?</p></div>
+                    <div><h2 style="font-size:1.1rem;font-weight:800;color:#111827;" data-i18n="static.2d07db62600d">Soutien & Humeur</h2><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.912f7638b012">Comment tu te sens aujourd'hui ?</p></div>
                 </div>
             </div>
 
@@ -19,73 +19,73 @@
                 <div style="position:absolute;bottom:-30px;left:50%;width:80px;height:80px;background:rgba(255,255,255,0.08);border-radius:50%;"></div>
                 <p style="font-size:0.85rem;opacity:0.85;margin-bottom:0.25rem;" id="soutienDate"></p>
                 <h3 style="font-size:1.4rem;font-weight:800;margin-bottom:0.25rem;" id="soutienGreet"></h3>
-                <p style="font-size:0.9rem;opacity:0.9;">Prends soin de toi autant que de tes révisions 💚</p>
+                <p style="font-size:0.9rem;opacity:0.9;" data-i18n="static.bb5a643109ce">Prends soin de toi autant que de tes révisions 💚</p>
             </div>
 
             <!-- Choix humeur -->
             <div style="margin-bottom:1.5rem;">
-                <h3 style="font-size:1rem;font-weight:700;color:#111827;margin-bottom:1rem;text-align:center;">Comment tu te sens en ce moment ?</h3>
+                <h3 style="font-size:1rem;font-weight:700;color:#111827;margin-bottom:1rem;text-align:center;" data-i18n="static.a452da2eaccb">Comment tu te sens en ce moment ?</h3>
                 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.625rem;" id="moodGrid">
                     <button type="button" class="mood-btn" onclick="selectMood('motive')" data-mood="motive">
                         <div style="font-size:1.75rem;margin-bottom:0.25rem;">🔥</div>
-                        <div style="font-size:0.7rem;font-weight:700;color:#059669;">Super motivé</div>
+                        <div style="font-size:0.7rem;font-weight:700;color:#059669;" data-i18n="static.e0c8314d64cf">Super motivé</div>
                     </button>
                     <button type="button" class="mood-btn" onclick="selectMood('bien')" data-mood="bien">
                         <div style="font-size:1.75rem;margin-bottom:0.25rem;">😊</div>
-                        <div style="font-size:0.7rem;font-weight:700;color:#374151;">Je vais bien</div>
+                        <div style="font-size:0.7rem;font-weight:700;color:#374151;" data-i18n="static.04169eed6caa">Je vais bien</div>
                     </button>
                     <button type="button" class="mood-btn" onclick="selectMood('fatigue')" data-mood="fatigue">
                         <div style="font-size:1.75rem;margin-bottom:0.25rem;">😴</div>
-                        <div style="font-size:0.7rem;font-weight:700;color:#d97706;">Fatigué(e)</div>
+                        <div style="font-size:0.7rem;font-weight:700;color:#d97706;" data-i18n="static.dfab5e20eeea">Fatigué(e)</div>
                     </button>
                     <button type="button" class="mood-btn" onclick="selectMood('stresse')" data-mood="stresse">
                         <div style="font-size:1.75rem;margin-bottom:0.25rem;">😰</div>
-                        <div style="font-size:0.7rem;font-weight:700;color:#dc2626;">Stressé(e)</div>
+                        <div style="font-size:0.7rem;font-weight:700;color:#dc2626;" data-i18n="static.ea88944683d0">Stressé(e)</div>
                     </button>
                     <button type="button" class="mood-btn" onclick="selectMood('mauvaisnote')" data-mood="mauvaisnote">
                         <div style="font-size:1.75rem;margin-bottom:0.25rem;">📉</div>
-                        <div style="font-size:0.7rem;font-weight:700;color:#dc2626;">Mauvaise note</div>
+                        <div style="font-size:0.7rem;font-weight:700;color:#dc2626;" data-i18n="static.ae175f7002dd">Mauvaise note</div>
                     </button>
                     <button type="button" class="mood-btn" onclick="selectMood('perdu')" data-mood="perdu">
                         <div style="font-size:1.75rem;margin-bottom:0.25rem;">😕</div>
-                        <div style="font-size:0.7rem;font-weight:700;color:#6b7280;">Perdu(e)</div>
+                        <div style="font-size:0.7rem;font-weight:700;color:#6b7280;" data-i18n="static.bd365b35f502">Perdu(e)</div>
                     </button>
                     <button type="button" class="mood-btn" onclick="selectMood('anxieux')" data-mood="anxieux">
                         <div style="font-size:1.75rem;margin-bottom:0.25rem;">😟</div>
-                        <div style="font-size:0.7rem;font-weight:700;color:#7c3aed;">Anxieux(se)</div>
+                        <div style="font-size:0.7rem;font-weight:700;color:#7c3aed;" data-i18n="static.94de1075a6b4">Anxieux(se)</div>
                     </button>
                     <button type="button" class="mood-btn" onclick="selectMood('decourage')" data-mood="decourage">
                         <div style="font-size:1.75rem;margin-bottom:0.25rem;">😞</div>
-                        <div style="font-size:0.7rem;font-weight:700;color:#6b7280;">Découragé(e)</div>
+                        <div style="font-size:0.7rem;font-weight:700;color:#6b7280;" data-i18n="static.77c4521823de">Découragé(e)</div>
                     </button>
                     <button type="button" class="mood-btn" onclick="selectMood('depasse')" data-mood="depasse">
                         <div style="font-size:1.75rem;margin-bottom:0.25rem;">🤯</div>
-                        <div style="font-size:0.7rem;font-weight:700;color:#dc2626;">Dépassé(e)</div>
+                        <div style="font-size:0.7rem;font-weight:700;color:#dc2626;" data-i18n="static.57d2b6e2d146">Dépassé(e)</div>
                     </button>
                     <button type="button" class="mood-btn" onclick="selectMood('fier')" data-mood="fier">
                         <div style="font-size:1.75rem;margin-bottom:0.25rem;">🏆</div>
-                        <div style="font-size:0.7rem;font-weight:700;color:#059669;">Fier/Fière</div>
+                        <div style="font-size:0.7rem;font-weight:700;color:#059669;" data-i18n="static.dd66cd9c7ee7">Fier/Fière</div>
                     </button>
                     <button type="button" class="mood-btn" onclick="selectMood('ennuye')" data-mood="ennuye">
                         <div style="font-size:1.75rem;margin-bottom:0.25rem;">😑</div>
-                        <div style="font-size:0.7rem;font-weight:700;color:#6b7280;">Ennuyé(e)</div>
+                        <div style="font-size:0.7rem;font-weight:700;color:#6b7280;" data-i18n="static.822ea133ed59">Ennuyé(e)</div>
                     </button>
                     <button type="button" class="mood-btn" onclick="selectMood('neutre')" data-mood="neutre">
                         <div style="font-size:1.75rem;margin-bottom:0.25rem;">😐</div>
-                        <div style="font-size:0.7rem;font-weight:700;color:#374151;">Neutre</div>
+                        <div style="font-size:0.7rem;font-weight:700;color:#374151;" data-i18n="static.96e51fc3ced9">Neutre</div>
                     </button>
                 </div>
             </div>
 
             <!-- Message d'encouragement -->
-            <div id="soutienVide" style="background:white;border:1.5px dashed #d1d5db;border-radius:1rem;padding:1.5rem;text-align:center;color:#6b7280;font-size:0.95rem;line-height:1.5;">Touche l'humeur qui te ressemble le plus. Tu verras alors des conseils adaptés, et une citation pour toi.</div>
-            <p id="soutienAnnonce" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;"></p>
+            <div id="soutienVide" style="background:white;border:1.5px dashed #d1d5db;border-radius:1rem;padding:1.5rem;text-align:center;color:#6b7280;font-size:0.95rem;line-height:1.5;" data-i18n="static.c8bd1fdb4d0f">Touche l'humeur qui te ressemble le plus. Tu verras alors des conseils adaptés, et une citation pour toi.</div>
+            <p id="soutienAnnonce" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;"></p>
             <div id="encouragementSection" style="display:none;">
                 <div id="encouragementCard" class="encour-card"></div>
 
                 <!-- Tips personnalisés -->
                 <div id="moodTips" style="background:white;border:1.5px solid #e5e7eb;border-radius:1rem;padding:1.25rem;margin-bottom:1rem;">
-                    <h4 style="font-weight:700;color:#111827;margin-bottom:0.75rem;font-size:0.9rem;">💡 Conseils pour toi</h4>
+                    <h4 style="font-weight:700;color:#111827;margin-bottom:0.75rem;font-size:0.9rem;" data-i18n="static.31ca1dfecc77">💡 Conseils pour toi</h4>
                     <div id="moodTipsList" style="display:flex;flex-direction:column;gap:0.625rem;"></div>
                 </div>
 
@@ -97,8 +97,8 @@
 
                 <!-- Action boutons -->
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:1rem;">
-                    <button type="button" onclick="selectMood(null);document.getElementById('encouragementSection').style.display='none';" style="padding:0.875rem;background:#f3f4f6;color:#374151;font-weight:600;border:none;border-radius:0.875rem;cursor:pointer;font-size:0.85rem;">🔄 Changer d'humeur</button>
-                    <button type="button" onclick="navigateTo('planning')" style="padding:0.875rem;background:linear-gradient(to right,#10b981,#059669);color:white;font-weight:700;border:none;border-radius:0.875rem;cursor:pointer;font-size:0.85rem;">📅 Mon planning</button>
+                    <button type="button" onclick="selectMood(null);document.getElementById('encouragementSection').style.display='none';" style="padding:0.875rem;background:#f3f4f6;color:#374151;font-weight:600;border:none;border-radius:0.875rem;cursor:pointer;font-size:0.85rem;" data-i18n="static.409906b32e7c">🔄 Changer d'humeur</button>
+                    <button type="button" onclick="navigateTo('planning')" style="padding:0.875rem;background:linear-gradient(to right,#10b981,#059669);color:white;font-weight:700;border:none;border-radius:0.875rem;cursor:pointer;font-size:0.85rem;" data-i18n="static.7ff3e9731391">📅 Mon planning</button>
                 </div>
 
             </div>

@@ -75,3 +75,6 @@ html[data-apparence="sombre"] #planningModal .planning-semaine-sousbar { color: 
 html[data-apparence="sombre"] #planningModal .planning-semaine-actions button,
 html[data-apparence="sombre"] #planningModal .planning-jour:not(.selectionne) { background: #1a392a; border-color: #3c6f51; color: #e3f5e8; }
 html[data-apparence="sombre"] #planningModal .planning-jour:not(.selectionne) span { color: #b5d5c0; }
+
+/* Les drapeaux restent visibles même sans police emoji couleur. */
+.parametres-drapeau { display:block; width:2.65rem; height:1.77rem; flex:none; border-radius:.2rem; box-shadow:0 0 0 1px rgba(0,0,0,.15); overflow:hidden; }

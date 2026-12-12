@@ -1,0 +1,339 @@
+--- a/js/pages/pomodoro-page.js
++++ b/js/pages/pomodoro-page.js
+@@ -1,3 +1,8 @@
++// Traduire uniquement les libellés d'interface, jamais les titres saisis.
++function focusTr(cle, defaut, variables) {
++    return window.StudyplanI18n ? window.StudyplanI18n.t(cle, variables) : defaut.replace(/\{(\w+)\}/g, function (_, k) { return variables && variables[k] != null ? String(variables[k]) : _; });
++}
++
+ /* ============================================================
+    PAGE Séance de révision du jour, puis PAGE Pomodoro
+    La liste des séances du jour est la page avant le minuteur :
+@@ -90,6 +95,10 @@
+     {"id": "video-10", "cat": "anime", "nom": "Vagues sur les rochers", "src": "images/pomodoro/nouveaux/video-10.jpg", "mini": "images/pomodoro/nouveaux/video-10.jpg", "video": "images/pomodoro/nouveaux/video-10.mp4", "precharger": false},
+     {"id": "video-11", "cat": "anime", "nom": "Forêt ensoleillée", "src": "images/pomodoro/nouveaux/video-11.jpg", "mini": "images/pomodoro/nouveaux/video-11.jpg", "video": "images/pomodoro/nouveaux/video-11.mp4", "precharger": false},
+ ];
++function focusNomFond(fond) {
++    var anglais = { lumiere: 'Light', kiosque: 'Pavilion', sommets: 'Peaks', hublot: 'Porthole', dunes: 'Dunes', chalet: 'Chalet', pont: 'Bridge', riviere: 'River', prairie: 'Meadow', noel: 'Christmas village', cafe: 'Café', nuit: 'Café at night', foret: 'Forest', campagne: 'Countryside', tente: 'Tent', savane: 'Savanna', recif: 'Reef', sentier: 'Trail', 'pluie-nuit': 'Rain at night', lecture: 'Reading', cabine: 'Cabin', tunnel: 'Tunnel', stade: 'Stadium', geraniums: 'Geraniums', chrysantheme: 'Chrysanthemum', 'lac-montagne': 'Mountain lake', 'arbre-couchant': 'Tree at sunset', canyon: 'Canyon', 'lac-alpin': 'Alpine lake', plage: 'Beach', 'mer-soleil': 'Sea and sun', marguerites: 'Daisies', 'video-01': 'Palm-lined coast', 'video-02': 'Turquoise palms', 'video-03': 'Bridge at sunset', 'video-04': 'Butterfly and purple flowers', 'video-05': 'Tropical palm grove', 'video-06': 'Golden waves', 'video-07': 'Garden of sunlit flowers', 'video-08': 'Stream over rocks', 'video-09': 'Forest waterfall', 'video-10': 'Waves on the rocks', 'video-11': 'Sunlit forest' };
++    return window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' ? (anglais[fond.id] || fond.nom) : fond.nom;
++}
+ var FOCUS_ASTUCES = {
+     focus: 'Range le téléphone. Une seule tâche, jusqu’à la fin du temps.',
+     short: 'Lève-toi, bois de l’eau, regarde au loin.',
+@@ -458,7 +467,7 @@
+         if (!(fin > debut)) return;
+         seances.push({
+             id: String(ev.id),
+-            titre: String(ev.title || 'Séance'),
++            titre: String(ev.title || focusTr('focus.sessionFallback', 'Séance')),
+             sous: String(ev.subtitle || ''),
+             icone: ev.icon || '📚',
+             debutTexte: ev.startTime,
+@@ -474,9 +483,9 @@
+ 
+ function focusEtatSeance(seance) {
+     var maintenant = focusMinutesMaintenant();
+-    if (maintenant >= seance.debut && maintenant < seance.fin) return { cle: 'encours', texte: 'En cours' };
+-    if (maintenant < seance.debut) return { cle: 'avenir', texte: 'À venir' };
+-    return { cle: 'passee', texte: 'Terminée' };
++    if (maintenant >= seance.debut && maintenant < seance.fin) return { cle: 'encours', texte: focusTr('focus.inProgress', 'En cours') };
++    if (maintenant < seance.debut) return { cle: 'avenir', texte: focusTr('focus.upcoming', 'À venir') };
++    return { cle: 'passee', texte: focusTr('focus.finished', 'Terminée') };
+ }
+ 
+ function focusDateTexte(index) {
+@@ -484,7 +493,7 @@
+     try {
+         var date = new Date();
+         date.setDate(date.getDate() + (index == null ? focusJourIndex() : index) - ((date.getDay() + 6) % 7));
+-        texte = date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
++        texte = date.toLocaleDateString(window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' ? 'en-GB' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+     } catch (e) { texte = ''; }
+     if (!texte) return '';
+     return texte.charAt(0).toUpperCase() + texte.slice(1);
+@@ -496,7 +505,7 @@
+     bouton.className = 'focus-seance' + (focusSeanceChoisie === seance.id ? ' is-on' : '');
+     var etat = focusEtatSeance(seance);
+     bouton.disabled = etat.cle !== 'encours';
+-    if (bouton.disabled) bouton.title = 'Disponible uniquement pendant ce créneau';
++    if (bouton.disabled) bouton.title = focusTr('focus.slotOnly', 'Disponible uniquement pendant ce créneau');
+     var icone = document.createElement('span');
+     icone.className = 'focus-seance-icone';
+     icone.textContent = seance.icone;
+@@ -558,7 +567,7 @@
+     var bonjour = document.getElementById('focusAccueilBonjour');
+     if (bonjour) {
+         var heure = new Date().getHours();
+-        var mot = heure < 18 ? 'Bonjour' : 'Bonsoir';
++        var mot = heure < 18 ? focusTr('focus.hello', 'Bonjour') : focusTr('focus.evening', 'Bonsoir');
+         var nom = (typeof userName !== 'undefined' && userName) ? String(userName) : '';
+         bonjour.textContent = mot + (nom ? ' ' + nom : '');
+     }
+@@ -574,16 +583,16 @@
+     var stats = document.getElementById('focusAccueilStats');
+     if (stats) {
+         stats.innerHTML = '';
+-        stats.appendChild(focusAjouterStat(String(seances.length), seances.length > 1 ? 'séances' : 'séance', false));
+-        stats.appendChild(focusAjouterStat(focusDureeTexte(total), 'disponibles', false));
+-        stats.appendChild(focusAjouterStat(String(pomodoros), 'sessions possibles', true));
++        stats.appendChild(focusAjouterStat(String(seances.length), seances.length > 1 ? focusTr('focus.sessionMany', 'séances') : focusTr('focus.sessionOne', 'séance'), false));
++        stats.appendChild(focusAjouterStat(focusDureeTexte(total), focusTr('focus.available', 'disponibles'), false));
++        stats.appendChild(focusAjouterStat(String(pomodoros), focusTr('focus.possibleSessions', 'sessions possibles'), true));
+     }
+ 
+     liste.innerHTML = '';
+     if (!seances.length) {
+         var vide = document.createElement('p');
+         vide.className = 'focus-accueil-vide';
+-        vide.textContent = "Aucune séance de révision ou d'exercices n'est prévue aujourd'hui. Ajoute une séance dans ton emploi du temps.";
++        vide.textContent = focusTr('focus.noSessions', "Aucune séance de révision ou d'exercices n'est prévue aujourd'hui. Ajoute une séance dans ton emploi du temps.");
+         liste.appendChild(vide);
+     } else {
+         seances.forEach(function (s) { liste.appendChild(focusAjouterCarteSeance(s)); });
+@@ -593,9 +602,9 @@
+     if (note) {
+         var choisie = null;
+         seances.forEach(function (s) { if (s.id === focusSeanceChoisie) choisie = s; });
+-        if (choisie) note.textContent = 'Séance en cours : « ' + choisie.titre + ' » de ' + choisie.debutTexte + ' à ' + choisie.finTexte + '.';
+-        else if (seances.length) note.textContent = 'Aucune séance en cours. Les séances passées ou à venir ne peuvent pas être lancées.';
+-        else note.textContent = 'Aucune séance ne peut être lancée pour le moment.';
++        if (choisie) note.textContent = focusTr('focus.activeSession', 'Séance en cours : « {title} » de {start} à {end}.', { title: choisie.titre, start: choisie.debutTexte, end: choisie.finTexte });
++        else if (seances.length) note.textContent = focusTr('focus.noneActive', 'Aucune séance en cours. Les séances passées ou à venir ne peuvent pas être lancées.');
++        else note.textContent = focusTr('focus.noneAvailable', 'Aucune séance ne peut être lancée pour le moment.');
+         var continuer = document.getElementById('focusAccueilContinuer');
+         if (continuer) continuer.disabled = !choisie || focusEtatSeance(choisie).cle !== 'encours';
+     }
+@@ -631,16 +640,16 @@
+     var ligne = document.getElementById('focusChoixLigne');
+     var bouton = document.getElementById('focusChoixLancer');
+     if (!p.nombre) {
+-        detail.textContent = 'Ce créneau ne permet plus de lancer une minute complète. Reviens aux séances pour choisir un autre créneau.';
++        detail.textContent = focusTr('focus.slotTooShort', 'Ce créneau ne permet plus de lancer une minute complète. Reviens aux séances pour choisir un autre créneau.');
+         ligne.hidden = true; bouton.disabled = true; return;
+     }
+     bouton.disabled = false;
+     ligne.hidden = p.raccourcie || p.nombre === 1;
+     champ.max = String(p.nombre);
+     if (!champ.value || Number(champ.value) > p.nombre) champ.value = String(p.nombre);
+-    if (p.raccourcie) detail.textContent = 'Il reste peu de temps : une séance de ' + p.minutes + ' min est possible.';
+-    else if (p.nombre === 1) detail.textContent = 'Une séance de ' + p.minutes + ' min est possible dans le temps restant.';
+-    else detail.textContent = 'Jusqu’à ' + p.nombre + ' séances de ' + p.minutes + ' min sont possibles, pauses comprises.';
++    if (p.raccourcie) detail.textContent = focusTr('focus.shortSession', 'Il reste peu de temps : une séance de {minutes} min est possible.', {minutes: p.minutes});
++    else if (p.nombre === 1) detail.textContent = focusTr('focus.onePossible', 'Une séance de {minutes} min est possible dans le temps restant.', {minutes: p.minutes});
++    else detail.textContent = focusTr('focus.manyPossible', 'Jusqu’à {count} séances de {minutes} min sont possibles, pauses comprises.', {count: p.nombre, minutes: p.minutes});
+ }
+ function focusFermerChoixSeance() {
+     var dialog = document.getElementById('focusChoixSeance');
+@@ -1016,7 +1025,7 @@
+             btn.type = 'button';
+             btn.className = 'focus-vignette';
+             btn.hidden = !!fond.masque; // conserve les indices des galeries historiques
+-            btn.setAttribute('aria-label', fond.nom);
++            btn.setAttribute('aria-label', focusNomFond(fond));
+             btn.style.backgroundImage = 'url("' + (fond.mini || fond.src) + '")';
+             btn.style.backgroundPosition = 'center center';
+             btn.style.backgroundSize = 'cover';
+@@ -1076,7 +1085,7 @@
+     focusPeindre();
+     if (enchainement !== false) {
+         var statut = document.getElementById('focusModeStatut');
+-        if (statut) statut.textContent = mode === 'focus' ? 'Concentration sélectionnée' : mode === 'short' ? 'Pause courte sélectionnée' : 'Pause longue sélectionnée';
++        if (statut) statut.textContent = mode === 'focus' ? focusTr('focus.selectedFocus', 'Concentration sélectionnée') : mode === 'short' ? focusTr('focus.selectedShort', 'Pause courte sélectionnée') : focusTr('focus.selectedLong', 'Pause longue sélectionnée');
+     }
+ }
+ 
+@@ -1384,12 +1393,12 @@
+     if (iconePlay) iconePlay.style.display = focusEtat.running ? 'none' : 'block';
+     if (iconePause) iconePause.style.display = focusEtat.running ? 'block' : 'none';
+     var bouton = document.getElementById('focusPlay');
+-    if (bouton) bouton.setAttribute('aria-label', focusEtat.running ? 'Pause' : 'Démarrer');
++    if (bouton) bouton.setAttribute('aria-label', focusEtat.running ? focusTr('focus.pause', 'Pause') : focusTr('focus.start', 'Démarrer'));
+     var astuce = document.getElementById('focusAstuce');
+     var ampoule = document.getElementById('focusBtnAstuce');
+     if (astuce) {
+         astuce.hidden = !focusEtat.astuce;
+-        astuce.textContent = FOCUS_ASTUCES[focusEtat.mode] || '';
++        astuce.textContent = focusTr(focusEtat.mode === 'short' ? 'focus.tipShort' : focusEtat.mode === 'long' ? 'focus.tipLong' : 'focus.tipFocus', FOCUS_ASTUCES[focusEtat.mode] || '');
+     }
+     if (ampoule) ampoule.classList.toggle('is-on', !!focusEtat.astuce);
+     focusPeindreFonds();
+@@ -1603,11 +1612,11 @@
+     menu.className = 'focus-menu';
+     menu.setAttribute('role', 'menu');
+     if (!parent) {
+-        menu.appendChild(focusOptionTache('sous', 'Ajouter une sous-tâche', '<path d="M12 5v14M5 12h14"/>', false, tache, parent));
++        menu.appendChild(focusOptionTache('sous', focusTr('focus.addSubtask', 'Ajouter une sous-tâche'), '<path d="M12 5v14M5 12h14"/>', false, tache, parent));
+     }
+-    menu.appendChild(focusOptionTache('modifier', 'Modifier', '<path d="M4 20l4-.8L19 8.2 15.8 5 4.8 16zM13.8 7l3.2 3.2"/>', false, tache, parent));
+-    menu.appendChild(focusOptionTache('dupliquer', 'Dupliquer', '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5h10"/>', false, tache, parent));
+-    menu.appendChild(focusOptionTache('supprimer', parent ? 'Supprimer la sous-tâche' : 'Supprimer la tâche', '<path d="M6 6l12 12M18 6 6 18"/>', true, tache, parent));
++    menu.appendChild(focusOptionTache('modifier', focusTr('focus.edit', 'Modifier'), '<path d="M4 20l4-.8L19 8.2 15.8 5 4.8 16zM13.8 7l3.2 3.2"/>', false, tache, parent));
++    menu.appendChild(focusOptionTache('dupliquer', focusTr('focus.duplicate', 'Dupliquer'), '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5h10"/>', false, tache, parent));
++    menu.appendChild(focusOptionTache('supprimer', parent ? focusTr('focus.deleteSubtask', 'Supprimer la sous-tâche') : focusTr('focus.deleteTask', 'Supprimer la tâche'), '<path d="M6 6l12 12M18 6 6 18"/>', true, tache, parent));
+     return menu;
+ }
+ 
+@@ -1669,7 +1678,7 @@
+     var check = document.createElement('button');
+     check.type = 'button';
+     check.className = 'focus-check' + (tache.fait ? ' is-on' : '');
+-    check.setAttribute('aria-label', 'Marquer');
++    check.setAttribute('aria-label', focusTr('focus.mark', 'Marquer'));
+     check.textContent = tache.fait ? '✓' : '';
+     check.onclick = function () { focusCocherTache(tache.id); };
+     var nom = document.createElement('button');
+@@ -1758,8 +1767,8 @@
+             var champ = document.createElement('input');
+             champ.type = 'text';
+             champ.maxLength = 120;
+-            champ.placeholder = 'Nouvelle sous-tâche';
+-            champ.setAttribute('aria-label', 'Nouvelle sous-tâche');
++            champ.placeholder = focusTr('focus.newSubtask', 'Nouvelle sous-tâche');
++            champ.setAttribute('aria-label', focusTr('focus.newSubtask', 'Nouvelle sous-tâche'));
+             champ.autocomplete = 'off';
+             form.appendChild(champ);
+             li.appendChild(form);
+@@ -1886,7 +1895,7 @@
+     var pause = bouton.querySelector('.pip-ico-pause');
+     if (play) play.style.display = enCours ? 'none' : 'block';
+     if (pause) pause.style.display = enCours ? 'block' : 'none';
+-    bouton.setAttribute('aria-label', enCours ? 'Pause' : 'Démarrer');
++    bouton.setAttribute('aria-label', enCours ? focusTr('focus.pause', 'Pause') : focusTr('focus.start', 'Démarrer'));
+ }
+ 
+ /* Le petit écran possède son propre lecteur : la vidéo de la page principale
+@@ -2062,6 +2071,11 @@
+     { id: 'gamma', nom: 'Binaural gamma', icone: '😵', groupe: 'concentration', fichier: 'audio/pomodoro/gamma.mp3?v=20261017h' },
+     { id: 'concentration', nom: 'Concentration', icone: '🧑‍💻', groupe: 'concentration', fichier: 'audio/pomodoro/concentration.mp3?v=20261017k' }
+ ];
++// Les identifiants des sons et des listes restent inchangés.
++function focusNomSon(son) {
++    var anglais = { pluie: 'Rain', ocean: 'Ocean', cafe: 'Busy café', train: 'Train', bibliotheque: 'Library', matin: 'City morning', orage: 'Thunderstorm', piano: 'Piano', vent: 'Wind', gamma: 'Binaural gamma', concentration: 'Focus' };
++    return window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' ? (anglais[son.id] || son.nom) : son.nom;
++}
+ var focusLecteurs = {};
+ var focusSonAmorce = null;
+ var focusVolumes = {};
+@@ -2209,13 +2223,13 @@
+         btn.type = 'button';
+         btn.className = 'focus-son' + (actif ? ' is-on' : (focusAmbianceChoisie.includes(son.id) ? ' is-choisi' : ''));
+         btn.setAttribute('aria-pressed', String(actif));
+-        btn.setAttribute('aria-label', son.nom);
++        btn.setAttribute('aria-label', focusNomSon(son));
+         var icone = document.createElement('span');
+         icone.className = 'focus-son-icone';
+         icone.textContent = son.icone;
+         var nom = document.createElement('span');
+         nom.className = 'focus-son-nom';
+-        nom.textContent = son.nom;
++        nom.textContent = focusNomSon(son);
+         btn.appendChild(icone);
+         btn.appendChild(nom);
+         btn.addEventListener('pointerenter', function () { focusPrechargerSon(son.id); });
+@@ -2228,7 +2242,7 @@
+         volume.min = '0';
+         volume.max = '100';
+         volume.value = String(Math.round(focusVolume(son.id) * 100));
+-        volume.setAttribute('aria-label', 'Volume de ' + son.nom);
++        volume.setAttribute('aria-label', focusTr('focus.volumeOf', 'Volume de {name}', {name: focusNomSon(son)}));
+         focusPeindreCurseur(volume);
+         volume.addEventListener('click', function (event) { event.stopPropagation(); });
+         volume.addEventListener('input', function (event) {
+@@ -2288,7 +2302,7 @@
+     var joue = Object.keys(focusLecteurs).some(focusSonActif);
+     if (bouton) {
+         bouton.classList.toggle('is-on', ouvert || joue);
+-        bouton.setAttribute('aria-label', joue ? 'Son en cours' : 'Sons');
++        bouton.setAttribute('aria-label', joue ? focusTr('focus.soundPlaying', 'Son en cours') : focusTr('focus.sounds', 'Sons'));
+     }
+ }
+ 
+@@ -2315,7 +2329,7 @@
+     var creer = document.createElement('button');
+     creer.type = 'button';
+     creer.className = 'focus-liste-creer';
+-    creer.textContent = 'Nouvelle playlist';
++    creer.textContent = focusTr('focus.newPlaylist', 'Nouvelle playlist');
+     creer.onclick = function () {
+         focusListeEdition = { id: Date.now(), nom: '', sons: [] };
+         focusPeindreListes();
+@@ -2327,7 +2341,7 @@
+     if (!listes.length && !focusListeEdition) {
+         var vide = document.createElement('p');
+         vide.className = 'focus-vide';
+-        vide.textContent = 'Aucune playlist. Crée-en une avec les sons déjà là.';
++        vide.textContent = focusTr('focus.emptyPlaylist', 'Aucune playlist. Crée-en une avec les sons déjà là.');
+         zone.appendChild(vide);
+     }
+     listes.forEach(function (liste) {
+@@ -2338,17 +2352,17 @@
+         var detail = document.createElement('small');
+         detail.textContent = (liste.sons || []).map(function (id) {
+             var son = focusSonParId(id);
+-            return son ? son.nom : id;
+-        }).join(' · ') || 'Aucun son';
++            return son ? focusNomSon(son) : id;
++        }).join(' · ') || focusTr('focus.noSounds', 'Aucun son');
+         var actions = document.createElement('div');
+         actions.className = 'focus-liste-actions';
+         var lire = document.createElement('button');
+         lire.type = 'button';
+-        lire.textContent = 'Lire';
++        lire.textContent = focusTr('focus.play', 'Lire');
+         lire.onclick = function () { focusJouerListe(liste); };
+         var retirer = document.createElement('button');
+         retirer.type = 'button';
+-        retirer.textContent = 'Supprimer';
++        retirer.textContent = focusTr('focus.remove', 'Supprimer');
+         retirer.onclick = function () {
+             focusSauverListes(focusLireListes().filter(function (item) { return item.id !== liste.id; }));
+             focusPeindreListes();
+@@ -2378,7 +2392,7 @@
+     };
+     var champ = document.createElement('input');
+     champ.maxLength = 40;
+-    champ.placeholder = 'Nom de la playlist';
++    champ.placeholder = focusTr('focus.playlistName', 'Nom de la playlist');
+     champ.value = focusListeEdition.nom || '';
+     champ.oninput = function () { focusListeEdition.nom = champ.value; };
+     form.appendChild(champ);
+@@ -2397,7 +2411,7 @@
+             }
+         };
+         label.appendChild(box);
+-        label.appendChild(document.createTextNode(' ' + son.icone + ' ' + son.nom));
++        label.appendChild(document.createTextNode(' ' + son.icone + ' ' + focusNomSon(son)));
+         choix.appendChild(label);
+     });
+     form.appendChild(choix);
+@@ -2405,10 +2419,10 @@
+     bas.className = 'focus-liste-actions';
+     var sauver = document.createElement('button');
+     sauver.type = 'submit';
+-    sauver.textContent = 'Enregistrer';
++    sauver.textContent = focusTr('focus.save', 'Enregistrer');
+     var annuler = document.createElement('button');
+     annuler.type = 'button';
+-    annuler.textContent = 'Annuler';
++    annuler.textContent = focusTr('focus.cancel', 'Annuler');
+     annuler.onclick = function () { focusListeEdition = null; focusPeindreListes(); };
+     bas.appendChild(sauver);
+     bas.appendChild(annuler);
+@@ -2837,3 +2851,17 @@
+ focusAfficherEntree();
+ focusReprendreApresRafraichissement();
+ focusRestaurerEnArrierePlan();
++
++// Rafraîchir les libellés sans interrompre le minuteur ni effacer un formulaire ouvert.
++if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('studyplan:langue', function () {
++    var fonds = document.querySelectorAll('#focusFonds .focus-vignette');
++    fonds.forEach(function (btn, i) { if (FOCUS_FONDS[i]) btn.setAttribute('aria-label', focusNomFond(FOCUS_FONDS[i])); });
++    var panel = document.getElementById('panelPomodoro');
++    if (panel && panel.classList.contains('active')) {
++        focusPeindre();
++        focusPeindreSonBouton();
++        if (!focusListeEdition) focusPeindreListes();
++        focusPeindreSons();
++        if (focusSousCible === null) focusPeindreTaches();
++    }
++});

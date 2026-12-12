@@ -83,8 +83,8 @@ function classeCarte(year, titre, detail, accent, wash) {
 function renderClasse() {
     var host = document.getElementById('classeChoices');
     if (!host) return;
-    host.innerHTML = classeCarte('DP1', 'DP1', 'Première année du diplôme', '#059669', '#ecfdf5')
-        + classeCarte('DP2', 'DP2', 'Deuxième année du diplôme', '#0f766e', '#f0fdfa');
+    host.innerHTML = classeCarte('DP1', 'DP1', window.StudyplanI18n ? window.StudyplanI18n.t('onboarding.dp1') : 'Première année du diplôme', '#059669', '#ecfdf5')
+        + classeCarte('DP2', 'DP2', window.StudyplanI18n ? window.StudyplanI18n.t('onboarding.dp2') : 'Deuxième année du diplôme', '#0f766e', '#f0fdfa');
     var btn = document.getElementById('classeContinueBtn');
     if (btn) {
         var pret = ibYear === 'DP1' || ibYear === 'DP2';
@@ -94,3 +94,6 @@ function renderClasse() {
     }
     majClasseAffichage();
 }
+
+// Les cartes sont reconstruites à partir de libellés d'interface, sans toucher au choix DP1/DP2.
+document.addEventListener('studyplan:langue', renderClasse);

@@ -1,0 +1,54 @@
+{
+  "js/registre.js": {
+    "sha256": "0b4edd0134b5631dd5bfd9de50b77bc8cf6c49a0c7e2abef92a707c23b35a181",
+    "patch": "js_registre.js.patch"
+  },
+  "js/pages/planning-base.js": {
+    "sha256": "3f646559b969bbbd52b1974b566d9cbae3594c2fa2f5262fb4c51067a4b84522",
+    "patch": "js_pages_planning-base.js.patch"
+  },
+  "js/pages/musique.js": {
+    "sha256": "9ef21b85e7cc421e8922604bdf48e84b6ad9b78f3351cc6cc398510905400a9d",
+    "patch": "js_pages_musique.js.patch"
+  },
+  "js/pages/pomodoro-parametres.js": {
+    "sha256": "588769b750d90636f979a005ca4115f3d303ea8157470031ba7c5ef3ff988b0c",
+    "patch": "js_pages_pomodoro-parametres.js.patch"
+  },
+  "js/pages/onboarding-feries.js": {
+    "sha256": "6d7053b5524c112024b60c92061c142a3d8b2f013d669e9f3998d15a5a9c6fab",
+    "patch": "js_pages_onboarding-feries.js.patch"
+  },
+  "js/pages/emploi-temps.js": {
+    "sha256": "c68f3fd0f0db639202f087bd043b5984adf7e96f7093fb3f18ea8f398ebda087",
+    "patch": "js_pages_emploi-temps.js.patch"
+  },
+  "js/pages/soutien.js": {
+    "sha256": "f661246d0e6e561539450f88b5a964f0f88e935d1f4dc549b844f07b9162b86f",
+    "patch": "js_pages_soutien.js.patch"
+  },
+  "js/pages/onboarding-travaux.js": {
+    "sha256": "8d98a3a78944ce834bb2c9a1ad7a4c5f7a614bb836b5cf6dc53bb42ac24f0012",
+    "patch": "js_pages_onboarding-travaux.js.patch"
+  },
+  "js/pages/pomodoro-page.js": {
+    "sha256": "d07625fbd9b8086059a45f3ab1fa6ddc0f2581a7d609c1ef3885fc0fb391de20",
+    "patch": "js_pages_pomodoro-page.js.patch"
+  },
+  "js/pages/exercices.js": {
+    "sha256": "ddcfb3200fd3c47350da0b4d319b425a8568f64c8045692a5c056ba6c6357ab1",
+    "patch": "js_pages_exercices.js.patch"
+  },
+  "js/pages/devoirs.js": {
+    "sha256": "5a652b1e4f5d691c218f7ec34e6db8acfa080a6d409336b77c8c02a6f9f215d3",
+    "patch": "js_pages_devoirs.js.patch"
+  },
+  "js/pages/planning-interface.js": {
+    "sha256": "f3ec14468273d13a567c212b58ca947456a1240dc8dc3fd6bdeaff026633c653",
+    "patch": "js_pages_planning-interface.js.patch"
+  },
+  "css/curseur-stable.css": {
+    "sha256": "bd1c376f25be37da776b6d99e5fa2e8b39514b04162173eb04d76fa037e7f8c4",
+    "patch": "css_curseur-stable.css.patch"
+  }
+}

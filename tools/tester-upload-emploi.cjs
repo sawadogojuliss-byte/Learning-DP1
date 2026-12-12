@@ -64,7 +64,10 @@ function pdfFictif(jpeg, couchePartielle) {
             x.fillStyle = '#fff'; x.fillRect(0,0,900,500);
             x.fillStyle = '#000'; x.font = 'bold 42px Arial';
             [['Lundi',60,80],['Mardi',470,80],['Maths AA',60,160],['Chimie',470,160],['08:00 - 09:00',60,215],['10:00 - 11:00',470,215]].forEach(([t,a,b]) => x.fillText(t,a,b));
-            return { png: c.toDataURL('image/png').split(',')[1], jpeg: c.toDataURL('image/jpeg',.94).split(',')[1] };
+            const png = c.toDataURL('image/png').split(',')[1], jpeg = c.toDataURL('image/jpeg',.94).split(',')[1];
+            x.fillStyle = '#fff'; x.fillRect(0,0,900,500); x.fillStyle = '#000';
+            [['Monday',60,80],['Tuesday',470,80],['Maths AA',60,160],['Chimie',470,160],['08:00 - 09:00',60,215],['10:00 - 11:00',470,215]].forEach(([t,a,b]) => x.fillText(t,a,b));
+            return { png, jpeg, english: c.toDataURL('image/jpeg',.94).split(',')[1] };
         });
         const png = Buffer.from(images.png,'base64');
         const jpeg = Buffer.from(images.jpeg,'base64');
@@ -90,6 +93,9 @@ function pdfFictif(jpeg, couchePartielle) {
         await importer({ name:'photo-emploi.png', mimeType:'image/png', buffer:png });
         await importer({ name:'scan-emploi.pdf', mimeType:'application/pdf', buffer:pdfFictif(jpeg) });
         await importer({ name:'pdf-couche-partielle.pdf', mimeType:'application/pdf', buffer:pdfFictif(jpeg, true) });
+        await page.evaluate(() => StudyplanI18n.choisir('en'));
+        await importer({ name:'english-scan.pdf', mimeType:'application/pdf', buffer:pdfFictif(Buffer.from(images.english,'base64')) });
+        await page.evaluate(() => StudyplanI18n.choisir('fr'));
         assert.deepEqual(await page.evaluate(() => {
             return {
                 inconnu: emploiParseTexte('Mercredi\nLatin\n08:00 - 09:00').jours[2].map(c => c.nom),

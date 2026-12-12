@@ -162,7 +162,7 @@ ok(trim.statsLire().length === 6000, 'le journal doit être limité à 6 000 ent
 
 /* ── 3. Câblage ─────────────────────────────────────────────────────── */
 ok(/data-onglet="statistiques"/.test(html) && /data-page="statistiques"/.test(html), 'le menu et la page Statistiques doivent exister');
-ok(/<h2>Statistiques<\/h2>/.test(html), 'le titre de la page doit être « Statistiques »');
+ok(/<h2(?:\s+[^>]*)?>Statistiques<\/h2>/.test(html), 'le titre de la page doit être « Statistiques »');
 ['statsPeriodes', 'statsCartes', 'statsSemaine', 'statsVide'].forEach((id) => {
     ok(html.indexOf('id="' + id + '"') !== -1, 'élément manquant dans la page : ' + id);
 });
@@ -175,6 +175,19 @@ ok(minuteurJs.indexOf('focusCompterLancement();') !== -1 && parametresJs.indexOf
 ok(minuteurJs.indexOf('statsRetirerTache(tache.id)') !== -1, 'décocher une tâche doit la retirer des statistiques');
 ok(css.indexOf('.stats-carte-serie') !== -1 && css.indexOf('.stats-courbe') !== -1, 'les styles des cartes et de la courbe doivent exister');
 ok(css.indexOf('.stats-courbe') !== -1 && /stats-carte-pause[^}]*#052e22/.test(css), 'la carte pause doit avoir un texte sombre lisible, et la courbe doit être stylée');
+
+/* La version publique synchronise le journal : ne pas perdre ses suppressions. */
+const sync = nouveauContexte(JSON.stringify([{k:'tache', d:'2026-11-04', id:'x', u:'uid-x'}]));
+sync.syncStatsLire = () => JSON.parse(sync.store.studyPlanIB_statsFocus || '[]');
+sync.syncStatsId = () => 'nouvel-id';
+let sauvegardesSync = 0;
+sync.memoireSauvegarder = () => { sauvegardesSync++; };
+sync.statsRetirerTache('x');
+ok(JSON.parse(sync.store.studyPlanIB_statsFocus)[0].supprime === true, 'la suppression synchronisée conserve un tombstone');
+ok(sync.statsLire().length === 0, 'une tâche supprimée ne doit pas être comptée');
+sync.statsEnregistrer({k:'focus', m:25});
+ok(JSON.parse(sync.store.studyPlanIB_statsFocus).some(e => e.u === 'nouvel-id'), 'une nouvelle entrée doit avoir un identifiant de synchronisation');
+ok(sauvegardesSync === 2, 'chaque modification doit demander une sauvegarde');
 
 /* ── 4. Pas de réseau ni d’écriture Firestore ───────────────────────── */
 const codeSeul = stats.replace(/\/\*[\s\S]*?\*\//g, '');

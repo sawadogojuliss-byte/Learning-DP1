@@ -10,8 +10,8 @@
                 <span class="nav-title">Studyplan</span>
             </div>
             <div class="nav-actions">
-                <button type="button" id="navCompteBtn" class="btn-compte" onclick="ouvrirCompte()">Se connecter</button>
-                <button type="button" id="btnCommencer" class="btn-primary" onclick="openContextModal()">Commencer</button>
+                <button type="button" id="navCompteBtn" class="btn-compte" onclick="ouvrirCompte()" data-i18n="static.0ac3d2cb3005">Se connecter</button>
+                <button type="button" id="btnCommencer" class="btn-primary" onclick="openContextModal()" data-i18n="static.38b910afbd13">Commencer</button>
             </div>
         </div>
     </nav>
@@ -20,19 +20,19 @@
         <div class="hero-container">
             <div class="welcome-badge animate-fade-in-up">
                 <span class="animate-wave">👋</span>
-                <span>Bienvenue, futur diplômé IB !</span>
+                <span data-i18n="static.d9d0fe747da4">Bienvenue, futur diplômé IB !</span>
             </div>
 
             <h1 class="hero-title animate-fade-in-up animation-delay-100">
-                Transforme ta façon de <span class="highlight">réviser pour l'IB</span>
+                <span data-i18n="static.2d77bb25d898">Transforme ta façon de</span> <span class="highlight" data-i18n="static.f85283e2910f">réviser pour l'IB</span>
             </h1>
 
             <p class="hero-subtitle animate-fade-in-up animation-delay-200">
-                L'outil de planification intelligent conçu spécialement pour les <span class="green">étudiants du Baccalauréat International</span>. Organise, planifie et réussis.
+                <span data-i18n="static.5223cebe51e7">L'outil de planification intelligent conçu spécialement pour les</span> <span class="green" data-i18n="static.79e280eb9ae5">étudiants du Baccalauréat International</span><span data-i18n="static.a0b9dd092bdd">. Organise, planifie et réussis.</span>
             </p>
 
             <div class="hero-buttons animate-fade-in-up animation-delay-300">
-                <button class="btn-hero btn-hero-primary" onclick="openContextModal()">🚀 Créer mon planning</button>
+                <button class="btn-hero btn-hero-primary" onclick="openContextModal()" data-i18n="static.ca1a7412c2dd">🚀 Créer mon planning</button>
             </div>
         </div>
     </section>
@@ -40,9 +40,9 @@
     <section class="before-after" id="beforeAfter">
         <div class="section-container">
             <div class="section-header">
-                <span class="section-badge">✨ LA TRANSFORMATION</span>
-                <h2 class="section-title">Avant vs Après <span class="green">Studyplan</span></h2>
-                <p class="section-desc">Découvre comment notre outil transforme l'expérience des étudiants IB</p>
+                <span class="section-badge" data-i18n="static.1bd3f02d2f37">✨ LA TRANSFORMATION</span>
+                <h2 class="section-title"><span data-i18n="static.d1f153d3e779">Avant vs Après</span> <span class="green">Studyplan</span></h2>
+                <p class="section-desc" data-i18n="static.a7c48af262d6">Découvre comment notre outil transforme l'expérience des étudiants IB</p>
             </div>
 
             <div class="cards-grid">
@@ -52,22 +52,22 @@
                     <div class="card-header">
                         <div class="card-icon">😰</div>
                         <div>
-                            <span class="card-label">AVANT</span>
-                            <h3 class="card-name">Le Chaos Total</h3>
+                            <span class="card-label" data-i18n="static.1881894911e1">AVANT</span>
+                            <h3 class="card-name" data-i18n="static.84b021e567e7">Le Chaos Total</h3>
                         </div>
                     </div>
 
                     <ul class="card-list">
-                        <li><div class="card-list-icon">✗</div><span>Notes éparpillées partout</span></li>
-                        <li><div class="card-list-icon">✗</div><span>Deadlines oubliées constamment</span></li>
-                        <li><div class="card-list-icon">✗</div><span>Révisions de dernière minute</span></li>
-                        <li><div class="card-list-icon">✗</div><span>Stress permanent et anxiété</span></li>
-                        <li><div class="card-list-icon">✗</div><span>Résultats en dessous du potentiel</span></li>
+                        <li><div class="card-list-icon">✗</div><span data-i18n="static.f53fbae7c8f3">Notes éparpillées partout</span></li>
+                        <li><div class="card-list-icon">✗</div><span data-i18n="static.1136ce07d67c">Deadlines oubliées constamment</span></li>
+                        <li><div class="card-list-icon">✗</div><span data-i18n="static.309083602976">Révisions de dernière minute</span></li>
+                        <li><div class="card-list-icon">✗</div><span data-i18n="static.4c30334a6546">Stress permanent et anxiété</span></li>
+                        <li><div class="card-list-icon">✗</div><span data-i18n="static.a5e1a80dea10">Résultats en dessous du potentiel</span></li>
                     </ul>
 
                     <div class="meter-box">
                         <div class="meter-header">
-                            <span class="meter-label">Niveau de stress</span>
+                            <span class="meter-label" data-i18n="static.0af89d4df84a">Niveau de stress</span>
                             <span class="meter-value meter-value-red" id="stressValue">75%</span>
                         </div>
                         <div class="meter-bar">
@@ -82,21 +82,21 @@
                     <div class="card-header">
                         <div class="card-icon animate-glow">😌</div>
                         <div>
-                            <span class="card-label">APRÈS</span>
-                            <h3 class="card-name">L'Harmonie Totale</h3>
+                            <span class="card-label" data-i18n="static.0f4f0ae4efa2">APRÈS</span>
+                            <h3 class="card-name" data-i18n="static.c1f2f45903f9">L'Harmonie Totale</h3>
                         </div>
                     </div>
 
                     <ul class="card-list">
-                        <li><div class="card-list-icon">✓</div><span>Tu places tes révisions dans tes moments libres</span></li>
-                        <li><div class="card-list-icon">✓</div><span>Tu suis ton mémoire et tes évaluations internes, avec un pourcentage d'avancement</span></li>
-                        <li><div class="card-list-icon">✓</div><span>Tu ajoutes tes propres activités et tes séances d'étude au planning</span></li>
-                        <li><div class="card-list-icon">✓</div><span>Un minuteur Pomodoro pour tes séances de révision</span></li>
+                        <li><div class="card-list-icon">✓</div><span data-i18n="static.0bb978035ce5">Tu places tes révisions dans tes moments libres</span></li>
+                        <li><div class="card-list-icon">✓</div><span data-i18n="static.d70861980179">Tu suis ton mémoire et tes évaluations internes, avec un pourcentage d'avancement</span></li>
+                        <li><div class="card-list-icon">✓</div><span data-i18n="static.d5b9bb4a3eca">Tu ajoutes tes propres activités et tes séances d'étude au planning</span></li>
+                        <li><div class="card-list-icon">✓</div><span data-i18n="static.0b09bb73231f">Un minuteur Pomodoro pour tes séances de révision</span></li>
                     </ul>
 
                     <div class="meter-box">
                         <div class="meter-header">
-                            <span class="meter-label">Productivité</span>
+                            <span class="meter-label" data-i18n="static.4f5f133e622f">Productivité</span>
                             <span class="meter-value meter-value-green" id="prodValue">20%</span>
                         </div>
                         <div class="meter-bar">
@@ -111,9 +111,9 @@
     <section class="carousel-section">
         <div class="carousel-container">
             <div class="section-header">
-                <span class="section-badge section-badge-teal">🔄 PROCESSUS SIMPLE</span>
-                <h2 class="section-title">Comment ça <span class="green">marche</span> ?</h2>
-                <p class="section-desc">En 4 étapes simples, change ta façon de réviser</p>
+                <span class="section-badge section-badge-teal" data-i18n="static.945b25fa856d">🔄 PROCESSUS SIMPLE</span>
+                <h2 class="section-title"><span data-i18n="static.342e3d9b3c51">Comment ça</span> <span class="green" data-i18n="static.26074bd00550">marche</span> ?</h2>
+                <p class="section-desc" data-i18n="static.a66f8fd9ceab">En 4 étapes simples, change ta façon de réviser</p>
             </div>
 
             <div class="carousel-wrapper">
@@ -123,32 +123,32 @@
                             📝
                             <div class="slide-step" style="background: #10b981;">1</div>
                         </div>
-                        <h3 class="slide-title">Crée ton profil</h3>
-                        <p class="slide-desc">Indique tes matières IB, ton niveau (SL/HL) et tes objectifs personnels pour une expérience sur mesure.</p>
+                        <h3 class="slide-title" data-i18n="static.69cf8e72c89d">Crée ton profil</h3>
+                        <p class="slide-desc" data-i18n="static.0350aec8952c">Indique tes matières IB, ton niveau (SL/HL) et tes objectifs personnels pour une expérience sur mesure.</p>
                     </div>
                     <div class="carousel-slide" data-index="1">
                         <div class="slide-icon" style="background: linear-gradient(to bottom right, #2dd4bf, #0d9488);">
                             📊
                             <div class="slide-step" style="background: #14b8a6;">2</div>
                         </div>
-                        <h3 class="slide-title">Planifie ton temps</h3>
-                        <p class="slide-desc">Le site crée ton planning selon tes échéances, tes examens et ton temps disponible.</p>
+                        <h3 class="slide-title" data-i18n="static.b2fca8ce507d">Planifie ton temps</h3>
+                        <p class="slide-desc" data-i18n="static.4e4ad3bc97b9">Le site crée ton planning selon tes échéances, tes examens et ton temps disponible.</p>
                     </div>
                     <div class="carousel-slide" data-index="2">
                         <div class="slide-icon" style="background: linear-gradient(to bottom right, #22d3ee, #0891b2);">
                             🎯
                             <div class="slide-step" style="background: #06b6d4;">3</div>
                         </div>
-                        <h3 class="slide-title">Suis tes exercices</h3>
-                        <p class="slide-desc">Marque chaque exercice comme « Fait » quand tu l'as terminé. Un minuteur t'aide à tenir tes séances de concentration.</p>
+                        <h3 class="slide-title" data-i18n="static.d12875d4905f">Suis tes exercices</h3>
+                        <p class="slide-desc" data-i18n="static.a6b2651b5022">Marque chaque exercice comme « Fait » quand tu l'as terminé. Un minuteur t'aide à tenir tes séances de concentration.</p>
                     </div>
                     <div class="carousel-slide" data-index="3">
                         <div class="slide-icon" style="background: linear-gradient(to bottom right, #10b981, #0d9488);">
                             🏆
                             <div class="slide-step" style="background: #059669;">4</div>
                         </div>
-                        <h3 class="slide-title">Révise avant chaque examen</h3>
-                        <p class="slide-desc">Dès 14 jours avant chaque épreuve, Studyplan place tes révisions dans tes moments libres.</p>
+                        <h3 class="slide-title" data-i18n="static.3b0d8815b47e">Révise avant chaque examen</h3>
+                        <p class="slide-desc" data-i18n="static.07acaad9e5a3">Dès 14 jours avant chaque épreuve, Studyplan place tes révisions dans tes moments libres.</p>
                     </div>
                 </div>
 
@@ -167,25 +167,25 @@
 
     <section class="features">
         <div class="section-header">
-            <span class="section-badge">💎 FONCTIONNALITÉS</span>
-            <h2 class="section-title">Tout ce dont tu as <span class="green">besoin</span></h2>
+            <span class="section-badge" data-i18n="static.05929881b42b">💎 FONCTIONNALITÉS</span>
+            <h2 class="section-title"><span data-i18n="static.cea1cf60545e">Tout ce dont tu as</span> <span class="green" data-i18n="static.697382754bae">besoin</span></h2>
         </div>
 
         <div class="features-grid">
             <div class="feature-card">
                 <div class="feature-icon feature-icon-emerald">📅</div>
-                <h3 class="feature-title">Planning Intelligent</h3>
-                <p class="feature-desc">Un emploi du temps qui s'adapte à ton rythme et tes objectifs</p>
+                <h3 class="feature-title" data-i18n="static.aa1c160fad09">Planning Intelligent</h3>
+                <p class="feature-desc" data-i18n="static.a2b003972dcc">Un emploi du temps qui s'adapte à ton rythme et tes objectifs</p>
             </div>
             <div class="feature-card">
                 <div class="feature-icon feature-icon-teal">🔔</div>
                 <h3 class="feature-title">Pomodoro</h3>
-                <p class="feature-desc">Un minuteur de concentration qui te prévient quand ta séance ou ta pause est finie.</p>
+                <p class="feature-desc" data-i18n="static.e56ba809ea5d">Un minuteur de concentration qui te prévient quand ta séance ou ta pause est finie.</p>
             </div>
             <div class="feature-card">
                 <div class="feature-icon feature-icon-cyan">📈</div>
-                <h3 class="feature-title">Un planning qui se fait en fonction de tes échéances</h3>
-                <p class="feature-desc">Ajoute tes devoirs, tes examens et tes exercices. Le site place tes révisions pendant tes moments libres.</p>
+                <h3 class="feature-title" data-i18n="static.7c49753e87a2">Un planning qui se fait en fonction de tes échéances</h3>
+                <p class="feature-desc" data-i18n="static.34a4551e8b58">Ajoute tes devoirs, tes examens et tes exercices. Le site place tes révisions pendant tes moments libres.</p>
             </div>
         </div>
     </section>
@@ -196,8 +196,8 @@
         
         <div class="cta-container">
             <div class="cta-box">
-                <h2 class="cta-title">Prêt à transformer tes révisions ?</h2>
-                <button class="btn-cta" onclick="openContextModal()">🎯 Commencer maintenant — C'est gratuit !</button>
+                <h2 class="cta-title" data-i18n="static.e1f102a967ae">Prêt à transformer tes révisions ?</h2>
+                <button class="btn-cta" onclick="openContextModal()" data-i18n="static.1570549d8b80">🎯 Commencer maintenant — C'est gratuit !</button>
             </div>
         </div>
     </section>
@@ -207,6 +207,6 @@
             <div class="footer-logo"><img src="images/logo.png?v=20261005i" alt="" width="40" height="40"></div>
             <span class="footer-title">Studyplan</span>
         </div>
-        <p class="footer-desc">L'outil de planification intelligent pour les étudiants du Baccalauréat International</p>
-        <p class="footer-copy">© 2026 Studyplan. Tous droits réservés. · <a href="confidentialite.html">Règles de confidentialité</a> · <a href="conditions.html">Conditions d’utilisation</a></p>
+        <p class="footer-desc" data-i18n="static.4f40977b5cc3">L'outil de planification intelligent pour les étudiants du Baccalauréat International</p>
+        <p class="footer-copy"><span data-i18n="static.0997d2388151">© 2026 Studyplan. Tous droits réservés. ·</span> <a href="confidentialite.html" data-i18n="static.e9705df3682c">Règles de confidentialité</a> · <a href="conditions.html" data-i18n="static.66c38efa774f">Conditions d’utilisation</a></p>
     </footer>

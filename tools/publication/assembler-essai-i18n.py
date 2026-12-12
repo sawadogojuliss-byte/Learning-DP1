@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Assembler une copie locale pour tests ; ne publie jamais le site.
+
+La base doit avoir été construite à partir de la version publique exacte. Les
+empreintes de réconciliation sont vérifiées par l'analyseur. Par défaut les
+60 annonces vocales publiques doivent être présentes ; l'option explicite
+--sans-voix n'autorise qu'un essai incomplet, jamais une publication.
+"""
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('site', type=Path, help='reconstruction de la base publique')
+parser.add_argument('sortie', type=Path, help='nouveau dossier extérieur au dépôt et à la base')
+parser.add_argument('--sans-voix', action='store_true', help='autoriser uniquement un essai incomplet')
+args = parser.parse_args()
+site, sortie = args.site.resolve(), args.sortie.resolve()
+if not site.is_dir() or sortie.exists() or sortie == ROOT or ROOT in sortie.parents or site == sortie or site in sortie.parents or sortie in site.parents:
+    raise SystemExit('Base absente ou destination non sûre : utiliser un nouveau dossier extérieur au dépôt et à la base.')
+voix = site / 'livrables/publication-voix/essai-traitement'
+manquantes = [f'annonce-{n:02d}-minutes.mp3' for n in range(1, 61)
+              if not (voix / f'annonce-{n:02d}-minutes.mp3').is_file() or (voix / f'annonce-{n:02d}-minutes.mp3').stat().st_size == 0]
+if manquantes and not args.sans_voix:
+    raise SystemExit(f'{len(manquantes)} annonces vocales publiques absentes ou vides : assemblage complet refusé. --sans-voix est réservé aux essais locaux incomplets.')
+with tempfile.TemporaryDirectory(prefix='study-i18n-analyse-') as tmp:
+    analyse = Path(tmp) / 'resultat'
+    subprocess.run([sys.executable, str(ROOT / 'tools/publication/analyser-integration-i18n.py'), str(site), str(analyse)], check=True)
+    rapport = json.loads((analyse / 'rapport.json').read_text(encoding='utf-8'))
+    shutil.copytree(site, sortie, symlinks=False)
+    for categorie in ('fusionnes', 'reconcilies', 'nouveaux'):
+        for nom in rapport[categorie]:
+            cible = sortie / nom
+            cible.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(analyse / nom, cible)
+print(f'Copie locale créée : {sortie}')
+if manquantes:
+    print(f'ATTENTION : essai incomplet, {len(manquantes)} annonces vocales absentes ou vides. Ne pas publier.')
+else:
+    print('Annonces présentes ; leur intégrité, les tests complets et la version publique doivent encore être validés avant publication.')

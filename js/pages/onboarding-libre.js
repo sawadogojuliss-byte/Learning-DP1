@@ -39,7 +39,7 @@ function setSameFreeTime(checked) {
 
 function clampFreeMinutes(next) {
     if (next > FREE_MAX_MINUTES) {
-        showFreeTimeError('Le temps libre ne peut pas dépasser 3 h par jour.');
+        showFreeTimeError(window.StudyplanI18n ? window.StudyplanI18n.t('onboarding.freeMaximum') : 'Le temps libre ne peut pas dépasser 3 h par jour.');
         return FREE_MAX_MINUTES;
     }
     if (next < 0) return 0;
@@ -80,10 +80,10 @@ function renderFreeTime() {
     const sameBox = document.getElementById('sameFreeTimeInput');
     if (sameBox) sameBox.checked = !!sameFreeTime;
     if (!box) return;
-    const names = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+    const names = window.StudyplanI18n ? window.StudyplanI18n.jours() : ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
     if (sameFreeTime) {
         box.innerHTML = '<div style="background:white;border:1.5px solid #d1fae5;border-radius:1rem;padding:1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;">'
-            + '<div><p style="font-weight:700;color:#064e3b;">Tous les jours</p><p style="font-size:0.78rem;color:#6b7280;margin-top:0.15rem;">De 0 à 3 h</p></div>'
+            + '<div><p style="font-weight:700;color:#064e3b;">' + (window.StudyplanI18n ? window.StudyplanI18n.t('onboarding.everyDay') : 'Tous les jours') + '</p><p style="font-size:0.78rem;color:#6b7280;margin-top:0.15rem;">' + (window.StudyplanI18n ? window.StudyplanI18n.t('onboarding.fromZeroToThree') : 'De 0 à 3 h') + '</p></div>'
             + freeTimeStepper(null, freeTimeMinutes)
             + '</div>';
         return;
@@ -111,3 +111,9 @@ function goBackFromFreeTime() {
     document.getElementById('screenTimeModal').classList.add('active');
     if (typeof renderScreenTime === 'function') renderScreenTime();
 }
+
+// Repeindre uniquement la page visible sans changer la configuration.
+document.addEventListener('studyplan:langue', function () {
+    var page = document.getElementById('freeTimeModal');
+    if (page && page.classList.contains('active')) renderFreeTime();
+});

@@ -17,7 +17,7 @@ function handleContinue() {
     const name = document.getElementById('nameInput').value.trim().replace(/\s+/g, ' ');
     
     if (!name) {
-        prenomErreur('Merci d\'entrer ton prénom');
+        prenomErreur(window.StudyplanI18n ? window.StudyplanI18n.t('onboarding.nameRequired') : 'Merci d\'entrer ton prénom');
         return;
     }
 
@@ -105,6 +105,12 @@ function onboardingIndicateurHTML(index) {
     return html;
 }
 
+function onboardingLabelEtape(index) {
+    var name = ONBOARDING_ETAPES[index].nom;
+    if (!window.StudyplanI18n) return 'Étape ' + (index + 1) + ' sur ' + ONBOARDING_ETAPES.length + ' : ' + name;
+    return window.StudyplanI18n.t('onboarding.progress', {step: index + 1, total: ONBOARDING_ETAPES.length, name: window.StudyplanI18n.t('onboarding.step' + index)});
+}
+
 function onboardingRafraichirBandeau() {
     var total = ONBOARDING_ETAPES.length;
     var index = -1;
@@ -142,7 +148,7 @@ function onboardingRafraichirBandeau() {
     if (indicateur.getAttribute('data-etape') === String(index)) return;
     indicateur.setAttribute('data-etape', String(index));
     indicateur.setAttribute('role', 'group');
-    indicateur.setAttribute('aria-label', 'Étape ' + (index + 1) + ' sur ' + total + ' : ' + ONBOARDING_ETAPES[index].nom);
+    indicateur.setAttribute('aria-label', onboardingLabelEtape(index));
     /* Les points sont élastiques et les traits font l'espacement : pas d'écart
        supplémentaire, sinon les dix étapes débordent sur un téléphone. */
     indicateur.style.gap = '0';
@@ -157,3 +163,11 @@ if (typeof MutationObserver === 'function' && document.body) {
         attributes: true, attributeFilter: ['class'], subtree: true
     });
 }
+
+// Mettre à jour l'annonce accessible sans reconstruire le formulaire en cours.
+document.addEventListener('studyplan:langue', function () {
+    document.querySelectorAll('.progress-indicator[data-etape]').forEach(function (indicateur) {
+        var index = Number(indicateur.getAttribute('data-etape'));
+        if (Number.isInteger(index) && index >= 0 && index < ONBOARDING_ETAPES.length) indicateur.setAttribute('aria-label', onboardingLabelEtape(index));
+    });
+});

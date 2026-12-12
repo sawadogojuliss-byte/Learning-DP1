@@ -1,0 +1,18 @@
+--- a/js/registre.js
++++ b/js/registre.js
+@@ -37,6 +37,7 @@
+ ];
+ 
+ window.STUDYPLAN_SCRIPTS = [
++    'js/pages/i18n.js',
+     'js/config.js',
+     'js/pages/accueil.js',
+     'js/pages/onboarding-prenom.js',
+@@ -55,6 +56,7 @@
+     'js/pages/navigation.js',
+     'js/pages/planning-edition.js',
+     'js/pages/suppressions.js',
++    'js/pages/soutien-en.js',
+     'js/pages/soutien.js',
+     'js/pages/exercices.js',
+     'js/pages/devoirs.js',

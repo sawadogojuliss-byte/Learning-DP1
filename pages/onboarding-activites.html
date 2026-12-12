@@ -10,8 +10,8 @@
         
         <!-- School Hours Warning -->
         <div id="schoolWarning" style="display: none; position: fixed; top: 1rem; left: 50%; transform: translateX(-50%); z-index: 100; background: #fef2f2; border: 2px solid #fecaca; color: #991b1b; padding: 1rem 1.5rem; border-radius: 1rem; box-shadow: 0 10px 25px rgba(0,0,0,0.15); max-width: 90%;">
-            <p style="font-weight: 600;">⚠️ Tu ne peux pas planifier d'activités pendant les heures de cours (8h00 - 16h25, lundi au vendredi).</p>
-            <p style="font-size: 0.875rem; margin-top: 0.5rem;">Ces créneaux sont réservés à tes cours au lycée. Choisis un horaire en dehors des heures scolaires.</p>
+            <p style="font-weight: 600;" data-i18n="static.6d5ea8872357">⚠️ Tu ne peux pas planifier d'activités pendant les heures de cours (8h00 - 16h25, lundi au vendredi).</p>
+            <p style="font-size: 0.875rem; margin-top: 0.5rem;" data-i18n="static.771f98608620">Ces créneaux sont réservés à tes cours au lycée. Choisis un horaire en dehors des heures scolaires.</p>
         </div>
         
         <div class="context-center" style="padding: 1rem;">
@@ -36,12 +36,12 @@
                     <span style="font-size: 2rem;">🎯</span>
                 </div>
 
-                <h1 class="context-title" style="font-size: 1.5rem;">Tes activités extra-scolaires</h1>
-                <p class="context-subtitle" style="font-size: 0.875rem;">Sélectionne tes activités pour qu'on les intègre à ton planning</p>
+                <h1 class="context-title" style="font-size: 1.5rem;" data-i18n="static.c38fc86eb650">Tes activités extra-scolaires</h1>
+                <p class="context-subtitle" style="font-size: 0.875rem;" data-i18n="static.81eedd3541a0">Sélectionne tes activités pour qu'on les intègre à ton planning</p>
 
                 <!-- Info Box -->
                 <div style="background: linear-gradient(to right, #fef3c7, #fff7ed); border: 1px solid #fcd34d; border-radius: 1rem; padding: 1rem; margin-bottom: 1rem;">
-                    <p style="color: #92400e; font-size: 0.875rem;">💡 <strong>Important :</strong> Les activités ne peuvent pas être programmées pendant les heures de cours (8h00 - 16h25, lundi au vendredi).</p>
+                    <p style="color: #92400e; font-size: 0.875rem;">💡 <strong data-i18n="static.1da3c1c40cea">Important :</strong> <span data-i18n="static.b46131d35195">Les activités ne peuvent pas être programmées pendant les heures de cours (8h00 - 16h25, lundi au vendredi).</span></p>
                 </div>
 
                 <!-- Activities Grid -->
@@ -50,8 +50,8 @@
                     
                     <!-- Custom Activity -->
                     <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
-                        <input type="text" id="customActivityInput" placeholder="Autre activité..." style="flex: 1; padding: 0.75rem; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 0.875rem;">
-                        <button onclick="addCustomActivity()" style="padding: 0.75rem 1rem; background: #10b981; color: white; font-weight: 600; border: none; border-radius: 0.75rem; cursor: pointer;">+ Ajouter</button>
+                        <input type="text" id="customActivityInput" placeholder="Autre activité..." style="flex: 1; padding: 0.75rem; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 0.875rem;" data-i18n-placeholder="static.a71bb7db9b65">
+                        <button onclick="addCustomActivity()" style="padding: 0.75rem 1rem; background: #10b981; color: white; font-weight: 600; border: none; border-radius: 0.75rem; cursor: pointer;" data-i18n="static.3d17706cb911">+ Ajouter</button>
                     </div>
                 </div>
 
@@ -59,8 +59,8 @@
                 <div id="activitiesConfig"></div>
 
                 <div class="context-buttons">
-                    <button class="btn-continue" onclick="goToScreenTime()">Continuer →</button>
-                    <button class="btn-back" onclick="goBackFromActivities()">← Retour</button>
+                    <button class="btn-continue" onclick="goToScreenTime()" data-i18n="static.1a4c7fa1beae">Continuer →</button>
+                    <button class="btn-back" onclick="goBackFromActivities()" data-i18n="static.de0fc125772a">← Retour</button>
                 </div>
             </div>
         </div>

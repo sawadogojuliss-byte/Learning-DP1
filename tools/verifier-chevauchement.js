@@ -17,7 +17,7 @@ function scenario(base, utiliserMoteur = false) {
     const storage = new Map();
     const ctx = vm.createContext({
         localStorage: { setItem: (key, value) => storage.set(key, value), getItem: key => storage.get(key) || null },
-        console, window: {}, customEvents: [], selectedActivities: [], selectedDay: 0,
+        console, window: {}, planningTexte: fr => fr, planningTitreAffiche: ev => ev.title, customEvents: [], selectedActivities: [], selectedDay: 0,
         planningDecalageSemaine: 0, planningDateEdition: () => '', planningJourModifiable: () => true,
         weekdayWakeup: '06:00', saturdayWakeup: '07:00', sundayWakeup: '08:00',
         bedtimeForDay: () => '22:00', COURS_FIN: 985,

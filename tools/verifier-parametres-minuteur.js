@@ -75,7 +75,7 @@ ok(minuteur.indexOf('aria-label="Fermer les paramètres"') !== -1, 'le menu doit
     ok(minuteur.indexOf('data-page="' + onglet + '"') !== -1, 'page manquante : ' + onglet);
 });
 ['Thèmes', 'Horloge', 'Minuteur', 'Citations', 'Voix', 'Statistiques'].forEach(function (nom) {
-    ok(minuteur.indexOf('<span>' + nom + '</span>') !== -1, 'libellé de menu manquant : ' + nom);
+    ok(new RegExp('<span(?:\\s+[^>]*)?>' + nom + '</span>').test(minuteur), 'libellé de menu manquant : ' + nom);
 });
 ['focusChoixStyle', 'focusOptBarre', 'focusOptNotif', 'focusOptAuto', 'focusChoixPolice',
  'focusChoixTaille', 'focusVoixActive', 'focusDureeFocus', 'focusThemesCorps', 'focusOptCitation'].forEach(function (id) {

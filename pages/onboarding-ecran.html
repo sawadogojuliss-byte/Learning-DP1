@@ -32,23 +32,23 @@
                     <span style="font-size: 2rem; animation: pulse 2s infinite;">📱</span>
                 </div>
 
-                <h1 class="context-title" style="font-size: 1.5rem;">Temps d'écran quotidien</h1>
-                <p class="context-subtitle" style="font-size: 0.875rem;">Limite ton temps sur le téléphone pour mieux te concentrer</p>
+                <h1 class="context-title" style="font-size: 1.5rem;" data-i18n="static.4e8d4fb2068f">Temps d'écran quotidien</h1>
+                <p class="context-subtitle" style="font-size: 0.875rem;" data-i18n="static.c8f051a6eb5e">Limite ton temps sur le téléphone pour mieux te concentrer</p>
 
                 <!-- Explanatory Box -->
                 <div style="background: linear-gradient(to right, #eff6ff, #ecfeff); border: 1px solid #bfdbfe; border-radius: 1rem; padding: 1rem; margin-bottom: 1rem;">
                     <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
                         <div style="width: 2.5rem; height: 2.5rem; background: #dbeafe; border-radius: 0.75rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">💡</div>
                         <div>
-                            <h4 style="font-weight: 700; color: #1e40af; margin-bottom: 0.25rem; font-size: 0.875rem;">Comment ça marche ?</h4>
-                            <p style="color: #1d4ed8; font-size: 0.75rem;">Définis combien de temps tu t'autorises sur ton téléphone chaque jour.</p>
+                            <h4 style="font-weight: 700; color: #1e40af; margin-bottom: 0.25rem; font-size: 0.875rem;" data-i18n="static.2f73c6d18a7b">Comment ça marche ?</h4>
+                            <p style="color: #1d4ed8; font-size: 0.75rem;" data-i18n="static.eca4c86ed064">Définis combien de temps tu t'autorises sur ton téléphone chaque jour.</p>
                         </div>
                     </div>
                 </div>
 
                 <!-- Days Selection -->
                 <div style="background: white; border-radius: 1rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); padding: 1rem; margin-bottom: 1rem;">
-                    <label style="font-size: 0.875rem; font-weight: 500; color: #4b5563; display: block; margin-bottom: 0.75rem;">Jours concernés</label>
+                    <label style="font-size: 0.875rem; font-weight: 500; color: #4b5563; display: block; margin-bottom: 0.75rem;" data-i18n="static.555fa1078c23">Jours concernés</label>
                     <div id="phoneDaysGrid" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem;"></div>
                 </div>
 
@@ -56,7 +56,7 @@
                 <div style="margin-bottom: 1rem;">
                     <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
                         <input type="checkbox" checked onchange="samePhoneDuration = this.checked; renderScreenTime();" style="width: 1.25rem; height: 1.25rem;">
-                        <span style="font-size: 0.875rem; color: #4b5563;">Même durée pour tous les jours</span>
+                        <span style="font-size: 0.875rem; color: #4b5563;" data-i18n="static.672cc0468252">Même durée pour tous les jours</span>
                     </label>
                 </div>
 
@@ -68,21 +68,21 @@
 
                 <!-- Tips -->
                 <div style="background: #f9fafb; border-radius: 1rem; padding: 1rem; margin-bottom: 1rem;">
-                    <h4 style="font-weight: 700; color: #1f2937; margin-bottom: 0.5rem; font-size: 0.875rem;">💡 Conseils pratiques</h4>
+                    <h4 style="font-weight: 700; color: #1f2937; margin-bottom: 0.5rem; font-size: 0.875rem;" data-i18n="static.e25676a39320">💡 Conseils pratiques</h4>
                     <ul style="font-size: 0.75rem; color: #4b5563; list-style: none; padding: 0; margin: 0;">
-                        <li style="margin-bottom: 0.25rem;">✓ Désactive les notifications non essentielles</li>
-                        <li style="margin-bottom: 0.25rem;">✓ Utilise le mode 'Ne pas déranger' pendant les révisions</li>
-                        <li style="margin-bottom: 0.25rem;">✓ Place ton téléphone dans une autre pièce quand tu étudies</li>
-                        <li>✓ Fixe-toi des créneaux 'téléphone' dans ta journée</li>
+                        <li style="margin-bottom: 0.25rem;" data-i18n="static.acec23e28e0e">✓ Désactive les notifications non essentielles</li>
+                        <li style="margin-bottom: 0.25rem;" data-i18n="static.ec7fed40d28d">✓ Utilise le mode 'Ne pas déranger' pendant les révisions</li>
+                        <li style="margin-bottom: 0.25rem;" data-i18n="static.a1ac31e740ba">✓ Place ton téléphone dans une autre pièce quand tu étudies</li>
+                        <li data-i18n="static.f165f1d4e148">✓ Fixe-toi des créneaux 'téléphone' dans ta journée</li>
                     </ul>
                 </div>
 
                 <div class="context-buttons">
                     <button class="btn-continue" onclick="goToFreeTime()" style="display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
-                        <span>Continuer</span>
+                        <span data-i18n="static.3bc3807f225b">Continuer</span>
                         <span style="font-size: 1.25rem;">→</span>
                     </button>
-                    <button class="btn-back" onclick="goBackToActivities()">← Retour</button>
+                    <button class="btn-back" onclick="goBackToActivities()" data-i18n="static.de0fc125772a">← Retour</button>
                 </div>
             </div>
         </div>

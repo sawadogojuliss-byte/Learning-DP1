@@ -13,8 +13,8 @@
 
     <div class="context-center" style="padding: 2rem 1rem;">
         <div class="context-card animate-fade-in-up" style="max-width: 34rem;">
-            <h2>📅 Emploi du temps scolaire</h2>
-            <p style="font-size:0.85rem;color:#6b7280;line-height:1.5;">
+            <h2 data-i18n="static.c11e5d841b43">📅 Emploi du temps scolaire</h2>
+            <p style="font-size:0.85rem;color:#6b7280;line-height:1.5;" data-i18n="static.2ab03008d042">
                 Dépose le document de ton emploi du temps (PDF ou photo) : le site lit tes cours,
                 remplace les créneaux « Cours » par tes vraies matières, et occupe tes heures
                 creuses (révisions, exercices, mémoire, évaluations internes).
@@ -22,45 +22,45 @@
             </p>
 
             <div style="margin-top:0.8rem;">
-                <div id="emploiZoneDepot" role="button" tabindex="0" aria-label="Choisir le document de l’emploi du temps" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); document.getElementById('emploiFichier').click(); }" onclick="document.getElementById('emploiFichier').click()" style="border:2px dashed #a7f3d0;border-radius:0.875rem;padding:1.1rem;text-align:center;cursor:pointer;background:#f8fffa;">
+                <div id="emploiZoneDepot" role="button" tabindex="0" aria-label="Choisir le document de l’emploi du temps" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); document.getElementById('emploiFichier').click(); }" onclick="document.getElementById('emploiFichier').click()" style="border:2px dashed #a7f3d0;border-radius:0.875rem;padding:1.1rem;text-align:center;cursor:pointer;background:#f8fffa;" data-i18n-aria="static.a0a9a23cc56c">
                     <p style="margin:0;font-size:1.4rem;">📄</p>
-                    <p style="margin:0.3rem 0 0;font-size:0.88rem;font-weight:700;color:#065f46;">Choisir le document (PDF ou photo)</p>
-                    <p style="margin:0.2rem 0 0;font-size:0.75rem;color:#6b7280;">L'emploi du temps de l'école, une semaine suffit</p>
+                    <p style="margin:0.3rem 0 0;font-size:0.88rem;font-weight:700;color:#065f46;" data-i18n="static.afaa00a20072">Choisir le document (PDF ou photo)</p>
+                    <p style="margin:0.2rem 0 0;font-size:0.75rem;color:#6b7280;" data-i18n="static.08228be1e047">L'emploi du temps de l'école, une semaine suffit</p>
                 </div>
                 <input type="file" id="emploiFichier" accept="image/*,application/pdf,.pdf" style="display:none;" onchange="emploiLireDocument()">
                 <p id="emploiNomFichier" hidden style="margin:0.45rem 0 0;color:#374151;font-size:0.78rem;overflow-wrap:anywhere;"></p>
-                <button type="button" onclick="emploiLireDocument()" style="width:100%;margin-top:0.6rem;padding:0.75rem;border:none;border-radius:0.8rem;background:linear-gradient(135deg,#059669,#10b981);color:white;font:inherit;font-weight:800;font-size:0.9rem;cursor:pointer;">Lire le document</button>
-                <button type="button" id="emploiAnnulerLecture" hidden onclick="emploiAnnulerLecture()" style="margin-top:0.5rem;border:1.5px solid #a7f3d0;background:#fff;color:#065f46;border-radius:0.7rem;padding:0.5rem 0.8rem;font:inherit;font-size:0.83rem;cursor:pointer;">Annuler la lecture</button>
-                <p style="margin:0.45rem 0 0;color:#374151;font-size:0.78rem;">PDF : les trois premières pages au maximum seront lues. Annuler ignore le résultat de la lecture en cours.</p>
+                <button type="button" onclick="emploiLireDocument()" style="width:100%;margin-top:0.6rem;padding:0.75rem;border:none;border-radius:0.8rem;background:linear-gradient(135deg,#059669,#10b981);color:white;font:inherit;font-weight:800;font-size:0.9rem;cursor:pointer;" data-i18n="static.fba865f3cf52">Lire le document</button>
+                <button type="button" id="emploiAnnulerLecture" hidden onclick="emploiAnnulerLecture()" style="margin-top:0.5rem;border:1.5px solid #a7f3d0;background:#fff;color:#065f46;border-radius:0.7rem;padding:0.5rem 0.8rem;font:inherit;font-size:0.83rem;cursor:pointer;" data-i18n="static.ed734e094e4f">Annuler la lecture</button>
+                <p style="margin:0.45rem 0 0;color:#374151;font-size:0.78rem;" data-i18n="static.905257630464">PDF : les trois premières pages au maximum seront lues. Annuler ignore le résultat de la lecture en cours.</p>
                 <p id="emploiOcrStatut" role="status" aria-live="polite" style="margin:0.4rem 0 0;font-size:0.78rem;min-height:1.1rem;"></p>
             </div>
 
             <div id="emploiConfirmation" style="margin-top:0.8rem;"></div>
 
             <div style="margin-top:1rem;background:#f9fafb;border:1.5px solid #e5e7eb;border-radius:0.875rem;padding:0.8rem;">
-                <p style="margin:0 0 0.5rem;font-size:0.82rem;font-weight:700;color:#374151;">Ajouter un cours à la main</p>
+                <p style="margin:0 0 0.5rem;font-size:0.82rem;font-weight:700;color:#374151;" data-i18n="static.76cc27aea268">Ajouter un cours à la main</p>
                 <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-                    <label for="emploiManuelJour" style="flex:1 1 auto;font-size:0.82rem;">Jour</label>
+                    <label for="emploiManuelJour" style="flex:1 1 auto;font-size:0.82rem;" data-i18n="static.3eb0f64015fa">Jour</label>
                     <select id="emploiManuelJour" style="flex:1 1 6.5rem;border:1px solid #e5e7eb;border-radius:0.6rem;padding:0.5rem;font:inherit;font-size:0.82rem;">
-                        <option value="0">Lundi</option><option value="1">Mardi</option><option value="2">Mercredi</option>
-                        <option value="3">Jeudi</option><option value="4">Vendredi</option><option value="5">Samedi</option><option value="6">Dimanche</option>
+                        <option value="0" data-i18n="static.2a7f3d396ccb">Lundi</option><option value="1" data-i18n="static.b906bf1dcf3d">Mardi</option><option value="2" data-i18n="static.2d5f175141bc">Mercredi</option>
+                        <option value="3" data-i18n="static.a9691b35a8de">Jeudi</option><option value="4" data-i18n="static.1fbbc09b6175">Vendredi</option><option value="5" data-i18n="static.8b870e81d4a2">Samedi</option><option value="6" data-i18n="static.2813b1cab4d1">Dimanche</option>
                     </select>
-                    <label for="emploiManuelNom" style="flex:1 1 auto;font-size:0.82rem;">Nom du cours</label>
-                    <input id="emploiManuelNom" placeholder="Cours (ex. : Maths AA)" style="flex:2 1 9rem;border:1px solid #e5e7eb;border-radius:0.6rem;padding:0.5rem;font:inherit;font-size:0.82rem;">
-                    <label for="emploiManuelDebut" style="flex:1 1 auto;font-size:0.82rem;">Début</label>
+                    <label for="emploiManuelNom" style="flex:1 1 auto;font-size:0.82rem;" data-i18n="static.4ee584d83f60">Nom du cours</label>
+                    <input id="emploiManuelNom" placeholder="Cours (ex. : Maths AA)" style="flex:2 1 9rem;border:1px solid #e5e7eb;border-radius:0.6rem;padding:0.5rem;font:inherit;font-size:0.82rem;" data-i18n-placeholder="static.5adaf1ffc673">
+                    <label for="emploiManuelDebut" style="flex:1 1 auto;font-size:0.82rem;" data-i18n="static.3c48aa2bdf76">Début</label>
                     <input id="emploiManuelDebut" type="time" style="flex:1 1 5.5rem;border:1px solid #e5e7eb;border-radius:0.6rem;padding:0.5rem;font:inherit;font-size:0.82rem;">
-                    <label for="emploiManuelFin" style="flex:1 1 auto;font-size:0.82rem;">Fin</label>
+                    <label for="emploiManuelFin" style="flex:1 1 auto;font-size:0.82rem;" data-i18n="static.5a2af601e7a2">Fin</label>
                     <input id="emploiManuelFin" type="time" style="flex:1 1 5.5rem;border:1px solid #e5e7eb;border-radius:0.6rem;padding:0.5rem;font:inherit;font-size:0.82rem;">
                 </div>
-                <button id="emploiAjouterBouton" type="button" onclick="emploiAjouterManuel()" style="width:100%;margin-top:0.6rem;padding:0.65rem;border:1.5px solid #a7f3d0;border-radius:0.75rem;background:#ecfdf5;color:#065f46;font:inherit;font-weight:800;font-size:0.85rem;cursor:pointer;">Ajouter le cours</button>
-                <button id="emploiAnnulerEdition" type="button" hidden onclick="emploiEditionFinir()">Annuler l’édition</button>
+                <button id="emploiAjouterBouton" type="button" onclick="emploiAjouterManuel()" style="width:100%;margin-top:0.6rem;padding:0.65rem;border:1.5px solid #a7f3d0;border-radius:0.75rem;background:#ecfdf5;color:#065f46;font:inherit;font-weight:800;font-size:0.85rem;cursor:pointer;" data-i18n="static.90d672f59c6e">Ajouter le cours</button>
+                <button id="emploiAnnulerEdition" type="button" hidden onclick="emploiEditionFinir()" data-i18n="static.92a91725c61a">Annuler l’édition</button>
                 <div id="emploiConflit" hidden onkeydown="if(event.key === 'Escape') { event.preventDefault(); document.getElementById('emploiConflitAnnuler').click(); }" role="dialog" aria-modal="true" aria-labelledby="emploiConflitTitre" style="padding:0.8rem;background:#fffbeb;border:1px solid #f59e0b;border-radius:0.75rem;margin-top:0.6rem;">
-                    <p id="emploiConflitTitre" style="font-weight:800;">Chevauchement de cours</p>
+                    <p id="emploiConflitTitre" style="font-weight:800;" data-i18n="static.b28de277e13a">Chevauchement de cours</p>
                     <p id="emploiConflitTexte"></p>
                     <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
-                        <button id="emploiConflitRemplacer" type="button">Remplacer</button>
-                        <button id="emploiConflitGarder" type="button">Garder les deux</button>
-                        <button id="emploiConflitAnnuler" type="button">Annuler</button>
+                        <button id="emploiConflitRemplacer" type="button" data-i18n="static.2eb53292549b">Remplacer</button>
+                        <button id="emploiConflitGarder" type="button" data-i18n="static.746a5464aaad">Garder les deux</button>
+                        <button id="emploiConflitAnnuler" type="button" data-i18n="static.46ad3916f6a0">Annuler</button>
                     </div>
                 </div>
                 <p id="emploiAjoutStatut" role="status" aria-live="polite" style="margin:0.4rem 0 0;font-size:0.78rem;min-height:1.1rem;"></p>
@@ -69,8 +69,8 @@
             <div id="emploiListe" style="margin-top:0.8rem;"></div>
 
             <div style="display:flex;gap:0.6rem;margin-top:1rem;">
-                <button class="btn-back" onclick="goBackFromEmploi()">← Retour</button>
-                <button class="btn-continue" onclick="validateEmploiTemps()" style="flex:2;">Voir mon planning →</button>
+                <button class="btn-back" onclick="goBackFromEmploi()" data-i18n="static.de0fc125772a">← Retour</button>
+                <button class="btn-continue" onclick="validateEmploiTemps()" style="flex:2;" data-i18n="static.51e38f2d043e">Voir mon planning →</button>
             </div>
         </div>
     </div>

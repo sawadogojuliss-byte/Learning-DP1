@@ -52,7 +52,7 @@ jobs:
     env:
       ESSAI_SANS_TESTS: 'false'
     # La suite complète inclut désormais les essais vocaux et les citations.
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Récupérer le travail de la branche courante
         uses: actions/checkout@v4
@@ -63,6 +63,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: correctif
+          fetch-depth: 0
       - name: Appliquer et tester le correctif sur la version publiée
         run: |
           set -euo pipefail
@@ -91,7 +92,7 @@ jobs:
               echo "Un autre déploiement est en cours : arrêt avant publication."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "a8eac8e1e91a3132440ebb339e85e78f587f2c36" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
+          test "$actif" = "97d5887eb5eb2c2d4270b466bda9823923fff56c" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
           type=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type)
           test "$type" = workflow || { echo "Configurer d'abord GitHub Pages sur GitHub Actions."; exit 1; }
       - name: Assembler les changements publiés et la légende
@@ -105,7 +106,12 @@ jobs:
           python3 travail/tools/preparer-publication-pages.py base-publique site "p-${GITHUB_SHA:0:12}"
           mkdir -p site/images/pomodoro/nouveaux
           cp correctif/images/pomodoro/nouveaux/* site/images/pomodoro/nouveaux/
-          python3 correctif/tools/publication/installer-parametres.py correctif site "p-${GITHUB_SHA:0:12}"
+          # Reconstituer d'abord les paramètres tels que publiés, puis laisser
+          # l'analyse trois voies intégrer la traduction de la branche.
+          mkdir -p "$RUNNER_TEMP/parametres-public/js/pages" "$RUNNER_TEMP/parametres-public/css/pages"
+          git -C correctif show 97d5887eb5eb2c2d4270b466bda9823923fff56c:js/pages/parametres.js > "$RUNNER_TEMP/parametres-public/js/pages/parametres.js"
+          git -C correctif show 97d5887eb5eb2c2d4270b466bda9823923fff56c:css/pages/parametres.css > "$RUNNER_TEMP/parametres-public/css/pages/parametres.css"
+          python3 correctif/tools/publication/installer-parametres.py "$RUNNER_TEMP/parametres-public" site "p-${GITHUB_SHA:0:12}"
           # L'URL mail doit venir de la configuration courante, pas de la base historique.
           cmp travail/data/mail-script.json site/data/mail-script.json
           if [ "$ESSAI_SANS_TESTS" != "true" ]; then
@@ -146,15 +152,32 @@ jobs:
             node --check site/service-worker.js
             node site/tools/verifier-pomodoro.js
           fi
+      - name: Réconcilier les traductions avec la version publique
+        shell: bash
+        run: |
+          set -euo pipefail
+          # La base du correctif CSS provient d'un historique distinct.
+          git -C correctif fetch --no-tags origin 678bae5f1930edeae7315d7a4b0ae202baa758b6
+          # L'analyse vérifie les empreintes des candidats et refuse les conflits.
+          # Sans les annonces publiques, l'assemblage s'arrête sans publier.
+          python3 correctif/tools/publication/assembler-essai-i18n.py site site-traduit
+          mv site site-public
+          mv site-traduit site
+          node --check site/js/pages/i18n.js
+          node --check site/js/pages/planning-interface.js
+          node --check site/js/pages/emploi-temps.js
+          node --check site/js/pages/exercices.js
+          test -f site/lib/ocr/langs/eng.traineddata.gz
       - name: Tester le site assemblé avant publication
         shell: bash
         env:
           STUDY_SITE: http://127.0.0.1:8508/
           STUDY_TEST_MODULES: /tmp/study-test/node_modules
           STUDY_PLAYWRIGHT_SYSTEM: '1'
+          NODE_PATH: /tmp/study-test/node_modules
         run: |
           set -euo pipefail
-          npm install --prefix /tmp/study-test playwright node-turn@0.0.6
+          npm install --prefix /tmp/study-test playwright jsdom@26 node-turn@0.0.6
           /tmp/study-test/node_modules/.bin/playwright install --with-deps chromium
           executer_test() {
             local fichier="$1" journal detail
@@ -174,6 +197,22 @@ jobs:
           python3 -m http.server 8508 --directory site &
           serveur=$!
           trap 'kill "$serveur"' EXIT
+          # Tests de réconciliation et parcours bilingues sur le site réellement assemblé.
+          (cd correctif && node tools/tester-i18n.cjs && python3 tools/tester-analyse-integration-i18n.py "$GITHUB_WORKSPACE/site-public" && node tools/tester-cinq-integrations.cjs "$GITHUB_WORKSPACE/site-public" "$GITHUB_WORKSPACE/site" && node tools/tester-dix-pages-i18n.cjs "$GITHUB_WORKSPACE/site-public" "$GITHUB_WORKSPACE/site" && STUDY_QUATRE_VUES=1 node tools/tester-dix-pages-i18n.cjs "$GITHUB_WORKSPACE/site-public" "$GITHUB_WORKSPACE/site")
+          executer_test correctif/tools/tester-libelles-planning-emploi-public-i18n.cjs
+          executer_test correctif/tools/tester-erreurs-planning-emploi-i18n.cjs
+          executer_test correctif/tools/tester-conflits-public-i18n.cjs
+          executer_test correctif/tools/tester-planning-i18n.cjs
+          executer_test correctif/tools/tester-planning-edition-export-public-i18n.cjs
+          executer_test correctif/tools/tester-exercices-public-i18n.cjs
+          executer_test correctif/tools/tester-exercices-guides-public-i18n.cjs
+          executer_test correctif/tools/tester-devoirs-public-i18n.cjs
+          executer_test correctif/tools/tester-eeia-public-i18n.cjs
+          executer_test correctif/tools/tester-soutien-public-i18n.cjs
+          executer_test correctif/tools/tester-statistiques-i18n.cjs
+          executer_test correctif/tools/tester-pomodoro-public-i18n.cjs
+          executer_test correctif/tools/tester-ocr-public-i18n.cjs
+          executer_test correctif/tools/tester-accessibilite.cjs
           executer_test correctif/tools/tester-navigation-statistiques.cjs
           executer_test correctif/tools/tester-parametres-navigation.cjs
           executer_test travail/tools/tester-nouveau-design.mjs
@@ -283,7 +322,7 @@ jobs:
               echo "Un autre déploiement est en cours : publication annulée."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "a8eac8e1e91a3132440ebb339e85e78f587f2c36" || { echo "Le site public a changé : publication annulée."; exit 1; }
+          test "$actif" = "97d5887eb5eb2c2d4270b466bda9823923fff56c" || { echo "Le site public a changé : publication annulée."; exit 1; }
       - name: Publier le site testé
         id: deploiement
         uses: actions/deploy-pages@v4

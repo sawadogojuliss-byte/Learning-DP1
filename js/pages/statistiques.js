@@ -1,10 +1,10 @@
 /* ============================================================
    STATISTIQUES du minuteur — Paramètres > Statistiques
 
-   Les chiffres viennent des minuteurs de révision de cet appareil :
+   Les chiffres viennent des minuteurs de révision :
    chaque concentration ou pause qui se termine, chaque lancement,
    chaque tâche cochée est notée dans studyPlanIB_statsFocus.
-   Rien n'est envoyé vers Firestore ni vers un autre téléphone.
+   Le journal est inclus dans la progression du compte connecté lorsque la synchronisation est disponible.
 
    Types d'entrées :
      lance    : une concentration démarrée à zéro
@@ -12,7 +12,7 @@
      short    : une pause courte terminée (m = minutes)
      long     : une pause longue terminée (m = minutes)
      tache    : une tâche cochée (id = identifiant de la tâche)
-   Ordre des scripts : après pomodoro-page.js dans js/registre.js.
+   Ordre des scripts : avant pomodoro-page.js dans js/registre.js.
    ============================================================ */
 
 var STATS_CLE = 'studyPlanIB_statsFocus';
@@ -33,6 +33,10 @@ var statsPeriodeChoisie = 'jour';
 var statsDecalageSemaine = 0;
 var statsIndexSemaine = null;
 
+function statsEn() { return !!(typeof window !== 'undefined' && window.StudyplanI18n && window.StudyplanI18n.langue() === 'en'); }
+function statsTexte(fr, en) { return statsEn() ? en : fr; }
+function statsNombre(n, singulier, pluriel) { return n + ' ' + (n === 1 ? singulier : pluriel); }
+
 // Une modification dans un autre onglet invalide l'aperçu en mémoire.
 if (typeof window !== 'undefined' && window.addEventListener) {
     window.addEventListener('storage', function (e) {
@@ -49,10 +53,10 @@ function statsCleJour(date) {
 
 function statsLire() {
     var brut = [];
-    try { brut = JSON.parse(localStorage.getItem(STATS_CLE) || '[]'); } catch (e) { brut = []; }
+    try { brut = typeof syncStatsLire === 'function' ? syncStatsLire() : JSON.parse(localStorage.getItem(STATS_CLE) || '[]'); } catch (e) { brut = []; }
     if (!Array.isArray(brut)) return [];
     return brut.filter(function (e) {
-        return e && typeof e === 'object'
+        return e && typeof e === 'object' && !e.supprime
             && /^\d{4}-\d{2}-\d{2}$/.test(String(e.d || ''))
             && STATS_TYPES.indexOf(e.k) !== -1;
     });
@@ -65,23 +69,27 @@ function statsEcrire(liste) {
 
 function statsEnregistrer(evt) {
     if (!evt || STATS_TYPES.indexOf(evt.k) === -1) return;
-    var liste = statsLire();
+    var liste = typeof syncStatsLire === 'function' ? syncStatsLire() : statsLire();
     var entree = { k: evt.k, d: statsCleJour(new Date()) };
+    if (typeof syncStatsId === 'function') entree.u = syncStatsId();
     if (evt.m) entree.m = Math.max(1, Math.round(Number(evt.m) || 0));
     if (evt.s) entree.s = String(evt.s).slice(0, 60);
     if (evt.id !== undefined && evt.id !== null) entree.id = String(evt.id).slice(0, 60);
     liste.push(entree);
     statsEcrire(liste);
+    if (typeof memoireSauvegarder === 'function') memoireSauvegarder();
 }
 
 /* Une tâche décochée n'est plus comptée : on retire sa dernière coche. */
 function statsRetirerTache(id) {
-    var liste = statsLire();
+    var liste = typeof syncStatsLire === 'function' ? syncStatsLire() : statsLire();
     var texte = String(id);
     for (var i = liste.length - 1; i >= 0; i--) {
-        if (liste[i].k === 'tache' && liste[i].id === texte) {
-            liste.splice(i, 1);
+        if (liste[i].k === 'tache' && liste[i].id === texte && !liste[i].supprime) {
+            if (liste[i].u) liste[i].supprime = true;
+            else liste.splice(i, 1);
             statsEcrire(liste);
+            if (typeof memoireSauvegarder === 'function') memoireSauvegarder();
             return;
         }
     }
@@ -144,7 +152,7 @@ function statsSemaine(maintenant, liste, decalage, indexSemaine) {
         var d = new Date(lundi.getFullYear(), lundi.getMonth(), lundi.getDate() + i);
         var cle = statsCleJour(d);
         var total = index.jours[cle];
-        jours.push({ cle: cle, nom: STATS_JOURS[i], numero: d.getDate(), mois: STATS_MOIS[d.getMonth()],
+        jours.push({ cle: cle, nom: statsEn() ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i] : STATS_JOURS[i], numero: d.getDate(), mois: statsEn() ? new Intl.DateTimeFormat('en-GB', { month: 'short' }).format(d) : STATS_MOIS[d.getMonth()],
             minutes: total ? total.minutes : 0, minuteurs: total ? total.minuteurs : 0,
             aujourdhui: cle === aujourdhui, futur: cle > aujourdhui });
     }
@@ -165,18 +173,18 @@ function statsPeindreCartes(resume, serie) {
     var conteneur = document.getElementById('statsCartes');
     if (!conteneur) return;
     var cartes = [
-        { classe: 'stats-carte-serie', titre: 'Série actuelle', icone: 'M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z',
-          valeur: serie + (serie > 1 ? ' jours' : ' jour'), detail: "jours d'affilée" },
-        { classe: 'stats-carte-focus', titre: 'Temps de concentration', icone: 'M13 2 4 14h7l-1 8 9-12h-7l1-8z',
-          valeur: statsDuree(resume.minutesFocus), detail: resume.minuteurs + (resume.minuteurs > 1 ? ' minuteurs terminés' : ' minuteur terminé') },
-        { classe: 'stats-carte-score', titre: 'Score de concentration', icone: 'M12 3a6 6 0 0 0-3 11.2V17h6v-2.8A6 6 0 0 0 12 3zM9 20h6',
-          valeur: resume.score === null ? '–' : resume.score + ' %', detail: 'minuteurs menés jusqu’au bout' },
-        { classe: 'stats-carte-taches', titre: 'Tâches terminées', icone: 'M5 12l4 4 10-10',
-          valeur: String(resume.taches), detail: 'cochées dans Tâches' },
-        { classe: 'stats-carte-minuteurs', titre: 'Minuteurs lancés', icone: 'M12 6v6l4 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
-          valeur: String(resume.lances), detail: resume.minuteurs + ' terminés' },
-        { classe: 'stats-carte-pause', titre: 'Temps de pause', icone: 'M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9zM16 10h2a2 2 0 0 1 0 4h-2',
-          valeur: statsDuree(resume.minutesPause), detail: resume.pauses + (resume.pauses > 1 ? ' pauses' : ' pause') }
+        { classe: 'stats-carte-serie', titre: statsTexte('Série actuelle', 'Current streak'), icone: 'M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z',
+          valeur: statsEn() ? statsNombre(serie, 'day', 'days') : serie + (serie > 1 ? ' jours' : ' jour'), detail: statsTexte("jours d'affilée", 'in a row') },
+        { classe: 'stats-carte-focus', titre: statsTexte('Temps de concentration', 'Focus time'), icone: 'M13 2 4 14h7l-1 8 9-12h-7l1-8z',
+          valeur: statsDuree(resume.minutesFocus), detail: statsEn() ? statsNombre(resume.minuteurs, 'timer completed', 'timers completed') : resume.minuteurs + (resume.minuteurs > 1 ? ' minuteurs terminés' : ' minuteur terminé') },
+        { classe: 'stats-carte-score', titre: statsTexte('Score de concentration', 'Focus score'), icone: 'M12 3a6 6 0 0 0-3 11.2V17h6v-2.8A6 6 0 0 0 12 3zM9 20h6',
+          valeur: resume.score === null ? '–' : resume.score + ' %', detail: statsTexte('minuteurs menés jusqu’au bout', 'timers completed') },
+        { classe: 'stats-carte-taches', titre: statsTexte('Tâches terminées', 'Completed tasks'), icone: 'M5 12l4 4 10-10',
+          valeur: String(resume.taches), detail: statsTexte('cochées dans Tâches', 'checked off in Tasks') },
+        { classe: 'stats-carte-minuteurs', titre: statsTexte('Minuteurs lancés', 'Timers started'), icone: 'M12 6v6l4 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+          valeur: String(resume.lances), detail: statsEn() ? statsNombre(resume.minuteurs, 'completed', 'completed') : resume.minuteurs + ' terminés' },
+        { classe: 'stats-carte-pause', titre: statsTexte('Temps de pause', 'Break time'), icone: 'M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9zM16 10h2a2 2 0 0 1 0 4h-2',
+          valeur: statsDuree(resume.minutesPause), detail: statsEn() ? statsNombre(resume.pauses, 'break', 'breaks') : resume.pauses + (resume.pauses > 1 ? ' pauses' : ' pause') }
     ];
     conteneur.textContent = '';
     cartes.forEach(function (c) {
@@ -264,14 +272,14 @@ function statsPeindreSemaine(jours, liste, indexSemaine) {
     conteneur.textContent = '';
     var titre = document.createElement('p');
     titre.className = 'stats-semaine-titre';
-    titre.textContent = 'Calendrier de concentration hebdomadaire';
+    titre.textContent = statsTexte('Calendrier de concentration hebdomadaire', 'Weekly focus calendar');
     conteneur.appendChild(titre);
 
     var sous = document.createElement('p');
     sous.className = 'stats-semaine-sous';
     var premier = jours[0];
     var dernier = jours[6];
-    sous.textContent = (statsDecalageSemaine === 0 ? 'Cette semaine' : 'Semaine') + ', du ' + premier.numero + ' ' + premier.mois + ' ' + premier.cle.slice(0, 4) + ' au ' + dernier.numero + ' ' + dernier.mois + ' ' + dernier.cle.slice(0, 4);
+    sous.textContent = (statsDecalageSemaine === 0 ? statsTexte('Cette semaine', 'This week') : statsTexte('Semaine', 'Week')) + statsTexte(', du ', ', from ') + premier.numero + ' ' + premier.mois + ' ' + premier.cle.slice(0, 4) + statsTexte(' au ', ' to ') + dernier.numero + ' ' + dernier.mois + ' ' + dernier.cle.slice(0, 4);
     sous.setAttribute('aria-live', 'polite');
     conteneur.appendChild(sous);
 
@@ -280,14 +288,14 @@ function statsPeindreSemaine(jours, liste, indexSemaine) {
     var precedent = document.createElement('button');
     precedent.type = 'button';
     precedent.className = 'stats-semaine-bouton';
-    precedent.textContent = '← Semaine précédente';
+    precedent.textContent = statsTexte('← Semaine précédente', '← Previous week');
     precedent.disabled = !index.premier || index.premier >= premier.cle;
     precedent.onclick = function () { statsChangerSemaine(-1); };
     navigation.appendChild(precedent);
     var suivant = document.createElement('button');
     suivant.type = 'button';
     suivant.className = 'stats-semaine-bouton';
-    suivant.textContent = 'Semaine suivante →';
+    suivant.textContent = statsTexte('Semaine suivante →', 'Next week →');
     suivant.disabled = statsDecalageSemaine === 0;
     suivant.onclick = function () { statsChangerSemaine(1); };
     navigation.appendChild(suivant);
@@ -296,7 +304,7 @@ function statsPeindreSemaine(jours, liste, indexSemaine) {
     if (!jours.some(function (j) { return j.minuteurs > 0; })) {
         var vide = document.createElement('p');
         vide.className = 'stats-semaine-vide';
-        vide.textContent = 'Aucune concentration terminée cette semaine.';
+        vide.textContent = statsTexte('Aucune concentration terminée cette semaine.', 'No focus sessions completed this week.');
         conteneur.appendChild(vide);
     }
 
@@ -323,7 +331,7 @@ function statsPeindreSemaine(jours, liste, indexSemaine) {
     var resume = jours.map(function (j) { return j.nom + ' ' + statsDuree(j.minutes); }).join(', ');
 
     var svg = statsSvg('svg', { viewBox: '0 0 ' + c.largeur + ' ' + c.hauteur, class: 'stats-courbe', role: 'img',
-        'aria-label': 'Concentration par jour : ' + resume });
+        'aria-label': statsTexte('Concentration par jour : ', 'Focus by day: ') + resume });
     var defs = statsSvg('defs');
     var degrade = statsSvg('linearGradient', { id: 'statsAire', x1: '0', y1: '0', x2: '0', y2: '1' });
     degrade.appendChild(statsSvg('stop', { offset: '0%', 'stop-color': '#6ee7b7', 'stop-opacity': '0.5' }));
@@ -384,7 +392,8 @@ function statsPeindrePeriodes() {
         bouton.type = 'button';
         bouton.className = 'focus-filtre' + (p.id === statsPeriodeChoisie ? ' is-on' : '');
         bouton.setAttribute('aria-pressed', p.id === statsPeriodeChoisie ? 'true' : 'false');
-        bouton.textContent = p.nom;
+        var nomsEn = { jour: 'Today', semaine: 'Week', mois: 'Month', trois: '3 months', six: '6 months', annee: '1 year', tout: 'All time' };
+        bouton.textContent = statsEn() ? nomsEn[p.id] : p.nom;
         bouton.onclick = function () { statsChoisirPeriode(p.id); };
         conteneur.appendChild(bouton);
     });
@@ -414,3 +423,9 @@ function statsPeindre() {
     var vide = document.getElementById('statsVide');
     if (vide) vide.hidden = resume.minuteurs + resume.lances + resume.taches > 0;
 }
+
+// Le choix de période et de semaine est conservé au changement de langue.
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('studyplan:langue', function () {
+    var page = document.getElementById('statsCartes');
+    if (page && page.isConnected) statsPeindre();
+});

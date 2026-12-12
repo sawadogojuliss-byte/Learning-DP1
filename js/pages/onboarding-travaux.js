@@ -21,6 +21,10 @@ var EE_SOLUTIONS_FIXES = [
     'Noter deux ou trois idées, puis en choisir une avec ton professeur'
 ];
 
+function eeTr(key, fallback, values) {
+    return window.StudyplanI18n ? window.StudyplanI18n.t(key, values) : fallback.replace(/\{(\w+)\}/g, function (_, k) { return values && values[k] != null ? String(values[k]) : _; });
+}
+
 function eeEchap(str) {
     return String(str == null ? '' : str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -339,9 +343,9 @@ function eeBoutonChoix(label, actif, accent, wash, action) {
 function eePanneauSolutions() {
     return '<div style="margin-top:0.85rem;padding:0.9rem;border-radius:1rem;background:#fffbeb;border:1px solid #fde68a;">'
         + '<ol style="margin:0;padding-left:1.15rem;color:#44403c;font-size:0.86rem;line-height:1.45;">'
-        + EE_SOLUTIONS_FIXES.map(function (texte) { return '<li style="margin:0.28rem 0;">' + eeEchap(texte) + '</li>'; }).join('')
+        + EE_SOLUTIONS_FIXES.map(function (texte, i) { return '<li style="margin:0.28rem 0;">' + eeEchap(eeTr('ee.solution' + i, texte)) + '</li>'; }).join('')
         + '</ol>'
-        + '<p style="margin:0.8rem 0 0;padding:0.7rem 0.75rem;border-radius:0.8rem;background:white;color:#1c1917;font-size:0.84rem;line-height:1.45;">Une fois cette étape finie, fais des recherches pour comprendre les critères d’évaluation.</p>'
+        + '<p style="margin:0.8rem 0 0;padding:0.7rem 0.75rem;border-radius:0.8rem;background:white;color:#1c1917;font-size:0.84rem;line-height:1.45;">' + eeEchap(eeTr('ee.criteria', 'Une fois cette étape finie, fais des recherches pour comprendre les critères d’évaluation.')) + '</p>'
         + '</div>';
 }
 
@@ -349,8 +353,8 @@ function eePanneauPlan(kind, index, plan, accent) {
     var av = eeAvancement(plan);
     var html = '<div style="margin-top:0.85rem;">'
         + '<div style="display:flex;gap:0.45rem;">'
-        + '<input id="eeIn-' + kind + '-' + index + '" maxlength="80" placeholder="Ex. : Introduction" onkeydown="if(event.key===\'Enter\'){event.preventDefault();eeAjouterPartie(\'' + kind + '\',' + index + ');}" style="flex:1;min-width:0;border:1.5px solid #e7e5e4;border-radius:0.8rem;padding:0.7rem 0.75rem;font-size:0.9rem;">'
-        + '<button type="button" onclick="eeAjouterPartie(\'' + kind + '\',' + index + ')" style="border:none;background:' + accent + ';color:white;border-radius:0.8rem;padding:0.7rem 0.85rem;font-weight:800;cursor:pointer;">Ajouter</button>'
+        + '<input id="eeIn-' + kind + '-' + index + '" maxlength="80" placeholder="' + eeEchap(eeTr('ee.placeholder', 'Ex. : Introduction')) + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();eeAjouterPartie(\'' + kind + '\',' + index + ');}" style="flex:1;min-width:0;border:1.5px solid #e7e5e4;border-radius:0.8rem;padding:0.7rem 0.75rem;font-size:0.9rem;">'
+        + '<button type="button" onclick="eeAjouterPartie(\'' + kind + '\',' + index + ')" style="border:none;background:' + accent + ';color:white;border-radius:0.8rem;padding:0.7rem 0.85rem;font-weight:800;cursor:pointer;">' + eeEchap(eeTr('ee.add', 'Ajouter')) + '</button>'
         + '</div>';
     if (!av.n) {
         html += '</div>';
@@ -363,10 +367,10 @@ function eePanneauPlan(kind, index, plan, accent) {
             + '<span style="flex:1;min-width:0;color:#1c1917;font-size:0.88rem;">' + eeEchap(partie.text) + '</span>'
             + '<strong style="color:' + accent + ';font-size:0.85rem;">' + av.parts[i] + ' %</strong>'
             + '</button>'
-            + '<button type="button" onclick="eeRetirerPartie(\'' + kind + '\',' + index + ',\'' + partie.id + '\')" title="Retirer" style="border:none;background:transparent;color:#a8a29e;cursor:pointer;font-size:1rem;padding:0.35rem;">×</button>'
+            + '<button type="button" onclick="eeRetirerPartie(\'' + kind + '\',' + index + ',\'' + partie.id + '\')" title="' + eeEchap(eeTr('ee.remove', 'Retirer')) + '" style="border:none;background:transparent;color:#a8a29e;cursor:pointer;font-size:1rem;padding:0.35rem;">×</button>'
             + '</div>';
     });
-    html += '<p style="margin:0.7rem 0 0;color:#78716c;font-size:0.78rem;line-height:1.4;">Les parties non cochées de ton plan seront mises dans ton emploi du temps pour que tu puisses avancer dans tes travaux.</p></div>';
+    html += '<p style="margin:0.7rem 0 0;color:#78716c;font-size:0.78rem;line-height:1.4;">' + eeEchap(eeTr('ee.unchecked', 'Les parties non cochées de ton plan seront mises dans ton emploi du temps pour que tu puisses avancer dans tes travaux.')) + '</p></div>';
     return html;
 }
 
@@ -385,11 +389,11 @@ function eeCarteTravail(opts) {
         + '<span style="font-size:1.35rem;font-weight:800;color:' + opts.accent + ';white-space:nowrap;">' + av.pourcent + ' %</span>'
         + '</div>'
         + eeBarre(av.pourcent, opts.accent)
-        + (niveau !== 'final' && av.n ? '<p style="margin:0.45rem 0 0.8rem;color:#78716c;font-size:0.76rem;">' + av.nFait + ' partie' + (av.nFait > 1 ? 's' : '') + ' terminée' + (av.nFait > 1 ? 's' : '') + ' sur ' + av.n + '</p>' : '')
+        + (niveau !== 'final' && av.n ? '<p style="margin:0.45rem 0 0.8rem;color:#78716c;font-size:0.76rem;">' + eeEchap(eeTr(av.nFait > 1 ? 'ee.progressMany' : 'ee.progressOne', av.nFait > 1 ? '{done} parties terminées sur {total}' : '{done} partie terminée sur {total}', {done: av.nFait, total: av.n})) + '</p>' : '')
         + '<div style="display:flex;flex-direction:column;gap:0.4rem;' + (niveau === 'final' || !av.n ? 'margin-top:0.8rem;' : '') + '">'
-        + eeBoutonChoix('Pas commencé', niveau === 'debut', opts.accent, opts.wash, 'eeChoisirDebut(\'' + opts.kind + '\',' + opts.index + ')')
-        + eeBoutonChoix('Plan', niveau === 'plan', opts.accent, opts.wash, 'eeChoisirPlan(\'' + opts.kind + '\',' + opts.index + ')')
-        + eeBoutonChoix('Finalisation', niveau === 'final', opts.accent, opts.wash, 'eeChoisirFinal(\'' + opts.kind + '\',' + opts.index + ')')
+        + eeBoutonChoix(eeTr('ee.notStarted', 'Pas commencé'), niveau === 'debut', opts.accent, opts.wash, 'eeChoisirDebut(\'' + opts.kind + '\',' + opts.index + ')')
+        + eeBoutonChoix(eeTr('ee.plan', 'Plan'), niveau === 'plan', opts.accent, opts.wash, 'eeChoisirPlan(\'' + opts.kind + '\',' + opts.index + ')')
+        + eeBoutonChoix(eeTr('ee.final', 'Finalisation'), niveau === 'final', opts.accent, opts.wash, 'eeChoisirFinal(\'' + opts.kind + '\',' + opts.index + ')')
         + '</div>';
     if (niveau === 'debut') html += eePanneauSolutions();
     if (niveau === 'plan') html += eePanneauPlan(opts.kind, opts.index, plan, opts.accent);
@@ -397,32 +401,32 @@ function eeCarteTravail(opts) {
     return html;
 }
 
-function renderEEia() {
+function renderEEia(sansSuivi) {
     var body = document.getElementById('eeiaBody');
     if (!body) return;
-    var html = '<p style="margin:0 0 1rem;color:#57534e;font-size:0.86rem;line-height:1.45;">Le pourcentage suit les parties de ton plan. Appuie sur Pas commencé pour les pistes de départ, puis sur Plan pour saisir tes parties.</p>';
+    var html = '<p style="margin:0 0 1rem;color:#57534e;font-size:0.86rem;line-height:1.45;">' + eeEchap(eeTr('ee.intro', 'Le pourcentage suit les parties de ton plan. Appuie sur Pas commencé pour les pistes de départ, puis sur Plan pour saisir tes parties.')) + '</p>';
     html += eeCarteTravail({
         kind: 'memoir',
         index: -1,
         kicker: 'EE',
-        titre: 'Mémoire',
+        titre: eeTr('ee.title', 'Mémoire'),
         icon: '',
         accent: '#9f1239',
         wash: '#fff1f2'
     });
     html += '<section style="margin-top:0.4rem;">'
         + '<p style="margin:0 0 0.2rem;font-size:0.68rem;letter-spacing:0.18em;text-transform:uppercase;font-weight:800;color:#1d4ed8;">IA</p>'
-        + '<h2 style="margin:0 0 0.75rem;font-size:1.15rem;color:#1c1917;">Évaluations internes</h2>';
+        + '<h2 style="margin:0 0 0.75rem;font-size:1.15rem;color:#1c1917;">' + eeEchap(eeTr('ee.assessments', 'Évaluations internes')) + '</h2>';
     var sujets = eeSujets();
     if (!sujets.length) {
-        html += '<p style="margin:0;color:#6b7280;font-size:0.88rem;">Choisis d’abord tes matières pour suivre chaque évaluation interne.</p>';
+        html += '<p style="margin:0;color:#6b7280;font-size:0.88rem;">' + eeEchap(eeTr('ee.chooseSubjects', 'Choisis d’abord tes matières pour suivre chaque évaluation interne.')) + '</p>';
     }
     sujets.forEach(function (sujet, index) {
         html += eeCarteTravail({
             kind: 'ia',
             index: index,
             kicker: 'IA',
-            titre: sujet.name,
+            titre: typeof subjectDisplayName === 'function' ? subjectDisplayName(sujet.name) : sujet.name,
             icon: sujet.icon || '📋',
             accent: '#1d4ed8',
             wash: '#eff6ff'
@@ -430,7 +434,7 @@ function renderEEia() {
     });
     html += '</section>';
     body.innerHTML = html;
-    eeSuiviPlanning();
+    if (!sansSuivi) eeSuiviPlanning();
 }
 
 function eeApresChangement() {
@@ -457,11 +461,11 @@ function eeChoisirPlan(kind, index) {
 function eeChoisirFinal(kind, index) {
     if (!eeDefinirNiveau(kind, index, 'final')) return;
     eePlanDe(kind, index).forEach(function (p) { if (p) p.done = true; });
-    var nom = 'ton mémoire';
+    var nom = eeTr('ee.yourEssay', 'ton mémoire');
     var sujet = null;
     if (kind !== 'memoir') {
         sujet = eeSujets()[index];
-        nom = sujet ? ('l’évaluation interne de ' + sujet.name) : 'cette évaluation interne';
+        nom = sujet ? eeTr('ee.yourAssessment', 'l’évaluation interne de {subject}', {subject: typeof subjectDisplayName === 'function' ? subjectDisplayName(sujet.name) : sujet.name}) : eeTr('ee.thisAssessment', 'cette évaluation interne');
     }
     eeRetirerDuPlanning(kind === 'memoir' ? 'memoir' : 'ia', sujet ? sujet.name : '');
     eeOuvrirMessage(eeHtmlFinal(nom));
@@ -523,28 +527,28 @@ function eeFermerMessage() {
 }
 
 function eeHtmlFinal(nom) {
-    return '<p style="margin:0 0 0.35rem;font-size:0.72rem;letter-spacing:0.16em;text-transform:uppercase;font-weight:800;color:#059669;">Félicitations</p>'
-        + '<h3 style="margin:0 0 0.55rem;font-size:1.28rem;color:#1c1917;line-height:1.3;">Tu passes à la finalisation de ' + eeEchap(nom) + '.</h3>'
-        + '<p style="margin:0 0 1.1rem;color:#44403c;font-size:0.95rem;line-height:1.45;">C’est un pas de plus vers l’obtention de l’IB.</p>'
-        + '<button type="button" onclick="eeFermerMessage()" style="width:100%;border:none;background:#059669;color:white;border-radius:0.85rem;padding:0.8rem 1rem;font-weight:800;cursor:pointer;">Continuer</button>';
+    return '<p style="margin:0 0 0.35rem;font-size:0.72rem;letter-spacing:0.16em;text-transform:uppercase;font-weight:800;color:#059669;">' + eeEchap(eeTr('ee.congratulations', 'Félicitations')) + '</p>'
+        + '<h3 style="margin:0 0 0.55rem;font-size:1.28rem;color:#1c1917;line-height:1.3;">' + eeEchap(eeTr('ee.finalMessage', 'Tu passes à la finalisation de {name}.', {name: nom})) + '</h3>'
+        + '<p style="margin:0 0 1.1rem;color:#44403c;font-size:0.95rem;line-height:1.45;">' + eeEchap(eeTr('ee.progressMessage', 'C’est un pas de plus vers l’obtention de l’IB.')) + '</p>'
+        + '<button type="button" onclick="eeFermerMessage()" style="width:100%;border:none;background:#059669;color:white;border-radius:0.85rem;padding:0.8rem 1rem;font-weight:800;cursor:pointer;">' + eeEchap(eeTr('ee.continue', 'Continuer')) + '</button>';
 }
 
 function eeHtmlBravo(texte) {
-    return '<p style="margin:0 0 0.35rem;font-size:0.72rem;letter-spacing:0.16em;text-transform:uppercase;font-weight:800;color:#059669;">Bravo</p>'
-        + '<h3 style="margin:0 0 0.55rem;font-size:1.28rem;color:#1c1917;line-height:1.3;">Tu as terminé « ' + eeEchap(texte) + ' ».</h3>'
-        + '<p style="margin:0 0 1.1rem;color:#44403c;font-size:0.95rem;line-height:1.45;">C’est un pas de plus vers l’obtention de l’IB.</p>'
-        + '<button type="button" onclick="eeFermerMessage()" style="width:100%;border:none;background:#059669;color:white;border-radius:0.85rem;padding:0.8rem 1rem;font-weight:800;cursor:pointer;">Continuer</button>';
+    return '<p style="margin:0 0 0.35rem;font-size:0.72rem;letter-spacing:0.16em;text-transform:uppercase;font-weight:800;color:#059669;">' + eeEchap(eeTr('ee.wellDone', 'Bravo')) + '</p>'
+        + '<h3 style="margin:0 0 0.55rem;font-size:1.28rem;color:#1c1917;line-height:1.3;">' + eeEchap(eeTr('ee.completed', 'Tu as terminé « {text} ».', {text: texte})) + '</h3>'
+        + '<p style="margin:0 0 1.1rem;color:#44403c;font-size:0.95rem;line-height:1.45;">' + eeEchap(eeTr('ee.progressMessage', 'C’est un pas de plus vers l’obtention de l’IB.')) + '</p>'
+        + '<button type="button" onclick="eeFermerMessage()" style="width:100%;border:none;background:#059669;color:white;border-radius:0.85rem;padding:0.8rem 1rem;font-weight:800;cursor:pointer;">' + eeEchap(eeTr('ee.continue', 'Continuer')) + '</button>';
 }
 
 function eeHtmlQuestion(q) {
-    var ou = q.kind === 'memoir' ? 'Mémoire' : ('Évaluation interne · ' + (q.subject || ''));
-    return '<p style="margin:0 0 0.35rem;font-size:0.72rem;letter-spacing:0.16em;text-transform:uppercase;font-weight:800;color:#9f1239;">Après le créneau</p>'
-        + '<h3 style="margin:0 0 0.55rem;font-size:1.22rem;color:#1c1917;line-height:1.3;">As-tu validé cette partie de ton plan ?</h3>'
-        + '<p style="margin:0 0 0.3rem;font-size:1.02rem;font-weight:800;color:#1c1917;">tâche (' + eeEchap(q.text) + ')</p>'
+    var ou = q.kind === 'memoir' ? eeTr('ee.title', 'Mémoire') : (eeTr('ee.assessment', 'Évaluation interne') + ' · ' + (typeof subjectDisplayName === 'function' ? subjectDisplayName(q.subject || '') : (q.subject || '')));
+    return '<p style="margin:0 0 0.35rem;font-size:0.72rem;letter-spacing:0.16em;text-transform:uppercase;font-weight:800;color:#9f1239;">' + eeEchap(eeTr('ee.afterSlot', 'Après le créneau')) + '</p>'
+        + '<h3 style="margin:0 0 0.55rem;font-size:1.22rem;color:#1c1917;line-height:1.3;">' + eeEchap(eeTr('ee.question', 'As-tu validé cette partie de ton plan ?')) + '</h3>'
+        + '<p style="margin:0 0 0.3rem;font-size:1.02rem;font-weight:800;color:#1c1917;">' + eeEchap(eeTr('ee.task', 'tâche ({text})', {text: q.text})) + '</p>'
         + '<p style="margin:0 0 1.1rem;color:#78716c;font-size:0.84rem;">' + eeEchap(ou) + ' · ' + eeEchap(q.startTime || '') + ' → ' + eeEchap(q.endTime || '') + '</p>'
         + '<div style="display:flex;flex-direction:column;gap:0.5rem;">'
-        + '<button type="button" onclick="eeRepondreValidation(true)" style="width:100%;border:none;background:#9f1239;color:white;border-radius:0.85rem;padding:0.8rem 1rem;font-weight:800;cursor:pointer;">Oui, c’est fait</button>'
-        + '<button type="button" onclick="eeRepondreValidation(false)" style="width:100%;border:1.5px solid #e7e5e4;background:white;color:#44403c;border-radius:0.85rem;padding:0.75rem 1rem;font-weight:700;cursor:pointer;">Pas encore</button>'
+        + '<button type="button" onclick="eeRepondreValidation(true)" style="width:100%;border:none;background:#9f1239;color:white;border-radius:0.85rem;padding:0.8rem 1rem;font-weight:800;cursor:pointer;">' + eeEchap(eeTr('ee.yes', 'Oui, c’est fait')) + '</button>'
+        + '<button type="button" onclick="eeRepondreValidation(false)" style="width:100%;border:1.5px solid #e7e5e4;background:white;color:#44403c;border-radius:0.85rem;padding:0.75rem 1rem;font-weight:700;cursor:pointer;">' + eeEchap(eeTr('ee.notYet', 'Pas encore')) + '</button>'
         + '</div>';
 }
 
@@ -686,3 +690,19 @@ if (typeof document !== 'undefined') {
         eeSuiviPlanning();
     }, 20000);
 }
+
+// Repeindre les libellés sans perdre les parties en cours de saisie.
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('studyplan:langue', function () {
+    var panel = document.getElementById('panelEEia');
+    var body = document.getElementById('eeiaBody');
+    if (!panel || !panel.classList.contains('active') || !body || eeModalOuvert) return;
+    var brouillons = {};
+    var actif = document.activeElement;
+    var actifId = actif && body.contains(actif) ? actif.id : '';
+    var selection = actifId && typeof actif.selectionStart === 'number' ? [actif.selectionStart, actif.selectionEnd] : null;
+    body.querySelectorAll('input[id^="eeIn-"]').forEach(function (champ) { brouillons[champ.id] = champ.value; });
+    renderEEia(true);
+    Object.keys(brouillons).forEach(function (id) { var champ = document.getElementById(id); if (champ) champ.value = brouillons[id]; });
+    var nouveau = actifId && document.getElementById(actifId);
+    if (nouveau) { nouveau.focus(); if (selection && nouveau.setSelectionRange) nouveau.setSelectionRange(selection[0], selection[1]); }
+});

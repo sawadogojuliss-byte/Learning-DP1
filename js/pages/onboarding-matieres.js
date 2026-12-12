@@ -263,6 +263,22 @@ function levelChoiceHTML(subject) {
     return '<div style="display:flex;gap:0.3rem;">' + btn('HL') + btn('SL') + '</div>';
 }
 
+// Les noms d'origine restent les identifiants enregistrés et les clés métier.
+function subjectDisplayName(name) {
+    var noms = {
+        'Mathématiques AA': 'Mathematics: analysis and approaches',
+        'Anglais A': 'English A', 'Anglais B': 'English B',
+        'Français A': 'French A', 'Français B': 'French B',
+        'Biologie': 'Biology', 'Physique': 'Physics', 'Chimie': 'Chemistry',
+        'Histoire': 'History', 'Géographie': 'Geography', 'Économie': 'Economics',
+        'Philosophie': 'Philosophy', 'ESS': 'ESS'
+    };
+    return window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' && Object.prototype.hasOwnProperty.call(noms, name) ? noms[name] : name;
+}
+function subjectText(key, fallback) {
+    return window.StudyplanI18n ? window.StudyplanI18n.t(key) : fallback;
+}
+
 function subjectCardHTML(subject) {
     const removeBtn = '<button onclick="removeOptionalSubject(\'' + subject.name + '\')" class="remove-btn">✕</button>';
     var note = '';
@@ -270,7 +286,7 @@ function subjectCardHTML(subject) {
         var valeur = subject.grade == null || subject.grade === '' ? '' : subject.grade;
         note = '<div class="grade-input-wrapper"><input type="number" min="1" max="7" value="' + valeur + '" onchange="updateSubjectGrade(\'' + subject.name + '\', this.value)" class="grade-input" inputmode="numeric"><span class="grade-suffix">/7</span></div>';
     }
-    return '<div class="subject-card"><div class="subject-info"><div class="subject-icon">' + iconeHtml(subject.icon, '1.7rem') + '</div><span class="subject-name">' + subject.name + '</span></div><div class="subject-controls">' + levelChoiceHTML(subject) + note + removeBtn + '</div></div>';
+    return '<div class="subject-card"><div class="subject-info"><div class="subject-icon">' + iconeHtml(subject.icon, '1.7rem') + '</div><span class="subject-name">' + iconeEchap(subjectDisplayName(subject.name)) + '</span></div><div class="subject-controls">' + levelChoiceHTML(subject) + note + removeBtn + '</div></div>';
 }
 
 function updateSubjectsUI() {
@@ -282,8 +298,8 @@ function updateSubjectsUI() {
     var sousTitre = document.getElementById('subjectsSubtitle');
     if (sousTitre) {
         sousTitre.textContent = notesSur7()
-            ? 'Choisis tes matières, le niveau de tes matières et la note sur 7 obtenue sur ton dernier bulletin.'
-            : 'Choisis tes matières et le niveau de tes matières de l\'IB ci-dessous.';
+            ? subjectText('subjects.subtitleGrades', 'Choisis tes matières, le niveau de tes matières et la note sur 7 obtenue sur ton dernier bulletin.')
+            : subjectText('subjects.subtitle', 'Choisis tes matières et le niveau de tes matières de l\'IB ci-dessous.');
     }
     document.getElementById('hlCounter').textContent = 'HL: ' + hlCount + '/3';
     document.getElementById('hlCounter').className = 'counter-badge ' + (hlCount === 3 ? 'valid' : 'invalid-hl');
@@ -295,7 +311,7 @@ function updateSubjectsUI() {
 
     const list = document.getElementById('subjectsList');
     list.innerHTML = total === 0
-        ? '<p style="margin:0;color:#6b7280;font-size:0.9rem;text-align:center;">Aucune matière pour l’instant. Ajoute celles que tu suis.</p>'
+        ? '<p style="margin:0;color:#6b7280;font-size:0.9rem;text-align:center;">' + iconeEchap(subjectText('subjects.empty', 'Aucune matière pour l’instant. Ajoute celles que tu suis.')) + '</p>'
         : subjects.map(function (subject) { return subjectCardHTML(subject); }).join('')
             + optionalSubjects.map(function (subject) { return subjectCardHTML(subject); }).join('');
     if (!notesSur7()) {
@@ -307,7 +323,7 @@ function updateSubjectsUI() {
         addSubjectListe.innerHTML = available.map(function (s) {
             return '<button type="button" onclick="addOptionalSubject(decodeURIComponent(\'' + encodeURIComponent(s.name) + '\'))" style="width:100%;display:flex;align-items:center;gap:0.75rem;padding:0.75rem 0.9rem;border:1.5px dashed #d1d5db;border-radius:0.9rem;background:white;cursor:pointer;text-align:left;">'
                 + iconeHtml(s.icon, '1.45rem')
-                + '<span style="font-weight:700;color:#374151;">' + iconeEchap(s.name) + '</span></button>';
+                + '<span style="font-weight:700;color:#374151;">' + iconeEchap(subjectDisplayName(s.name)) + '</span></button>';
         }).join('');
     }
     const addWrap = document.getElementById('addSubjectWrap');
@@ -317,10 +333,10 @@ function updateSubjectsUI() {
     const validationMsg = document.getElementById('validationMsg');
     if (isSubjectsValid()) {
         validationMsg.className = 'validation-box valid';
-        validationMsg.innerHTML = '✅ Configuration valide ! Tu as 6 matières avec 3 HL et 3 SL';
+        validationMsg.textContent = subjectText('subjects.valid', '✅ Configuration valide ! Tu as 6 matières avec 3 HL et 3 SL');
     } else {
         validationMsg.className = 'validation-box invalid';
-        validationMsg.innerHTML = '⚠️ Configuration incomplète. Il te faut exactement 6 matières (3 HL et 3 SL)';
+        validationMsg.textContent = subjectText('subjects.invalid', '⚠️ Configuration incomplète. Il te faut exactement 6 matières (3 HL et 3 SL)');
     }
     
     // Update continue button

@@ -47,11 +47,67 @@ let showAddModal = false;
 let showEditModal = false;
 let editingEvent = null;
 
+function planningTr(key, fallback, values) {
+    return window.StudyplanI18n ? window.StudyplanI18n.t(key, values) : fallback.replace(/\{(\w+)\}/g, function (_, k) { return values && values[k] != null ? String(values[k]) : _; });
+}
+function planningTexte(fr, en) { return typeof window !== 'undefined' && window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' ? en : fr; }
+
+// Translate generated labels for display only; titles remain stable for scheduling and saving.
+function planningTitreAffiche(ev) {
+    var titre = String(ev && ev.title || '');
+    if (!ev || planningTexte('fr', 'en') !== 'en') return titre;
+    var id = String(ev.id || '');
+    var fixes = { wakeup:['Réveil','Wake up'], sleep:['Coucher','Bedtime'], breakfast:['Petit-déjeuner','Breakfast'], lunch:['Déjeuner','Lunch'], dinner:['Dîner','Dinner'], prep:['Préparation','Getting ready'], prepSoir:['Préparation du soir','Evening routine'], commute1:['Trajet école','Travel to school'], commute2:['Trajet maison','Travel home'], school1:['Cours','Classes'], school2:['Cours','Classes'], phone:['Téléphone','Phone time'], freetime:['Temps libre','Free time'] };
+    if (fixes[id] && fixes[id][0] === titre) return fixes[id][1];
+    if (/^(devoir-|exam-|devrev-)/.test(id) && ev.devoirsBloc) {
+        var ep = titre.match(/^(Devoir|Examen|Révision|Exercices) · (.*)$/);
+        if (ep) return ({'Devoir':'Assignment', 'Examen':'Exam', 'Révision':'Study', 'Exercices':'Exercises'})[ep[1]] + ' · ' + ep[2];
+    }
+    if (ev.source === 'custom') {
+        // Only labels marked at creation are generated; custom titles remain untouched.
+        if (ev.studySubject && (ev.studyKind === 'revision' || ev.studyKind === 'exercises')) {
+            var attendu = (ev.studyKind === 'revision' ? 'Révision ' : 'Exercices ') + ev.studySubject;
+            if (titre === attendu) return (ev.studyKind === 'revision' ? 'Study ' : 'Exercises ') +
+                (typeof subjectDisplayName === 'function' ? subjectDisplayName(ev.studySubject) : ev.studySubject);
+        }
+        return titre;
+    }
+    if (/^libre-autre-/.test(id) && titre === 'Temps libre') return 'Free time';
+    if (/^revgap-/.test(id) && titre === 'Révisions') return 'Study';
+    var prefixe = titre.match(/^(Révisions?|Exercices|Évaluation interne)( · | )(.+)$/);
+    var auto = /^(study|exercises|revgap-|rev-autre-|emploi-rev-|emploi-exo-|ia-page-|ia-)/.test(id);
+    if (prefixe && auto) {
+        var nom = typeof subjectDisplayName === 'function' ? subjectDisplayName(prefixe[3]) : prefixe[3];
+        return (prefixe[1].indexOf('Révision') === 0 ? 'Study' : prefixe[1] === 'Exercices' ? 'Exercises' : 'Internal assessment') + prefixe[2] + nom;
+    }
+    if (/^(memoir|emploi-memoir)/.test(id) && titre === 'Mémoire') return 'Extended essay';
+    if (/^(ia|emploi-ia)/.test(id) && titre === 'Évaluation interne') return 'Internal assessment';
+    if (/^emploi-rev-/.test(id) && titre === 'Révisions') return 'Study';
+    return titre;
+}
+function planningSousTitreAffiche(ev) {
+    var texte = String(ev && ev.subtitle || '');
+    if (planningTexte('fr', 'en') !== 'en') return texte;
+    if (ev && ev.devoirsBloc && /^(devoir-|exam-|devrev-)/.test(String(ev.id || ''))) {
+        var jours = {'dim.':'Sun','lun.':'Mon','mar.':'Tue','mer.':'Wed','jeu.':'Thu','ven.':'Fri','sam.':'Sat'};
+        return texte.replace(/^Composition$/, 'Assignment').replace(/^Épreuve$/, 'Exam').replace(/^Heure à confirmer$/, 'Time to be confirmed')
+            .replace(/^Devoir le /, 'Assignment on ').replace(/^Épreuve le /, 'Exam on ')
+            .replace(/\b(dim|lun|mar|mer|jeu|ven|sam)\./, function (m) { return jours[m] || m; })
+            .replace(/ à /g, ' at ').replace(/aujourd'hui/g, 'today').replace(/demain/g, 'tomorrow')
+            .replace(/c'est maintenant/g, 'now').replace(/dans (\d+) j/g, function (_, n) { return 'in ' + n + (n === '1' ? ' day' : ' days'); })
+            .replace(/ · séance /g, ' · session ');
+    }
+    var fixes = { 'Activité':'Activity', 'Cours et exercices':'Classes and exercises', 'Avant le prochain cours':'Before the next class', 'Avancer pendant le creux':'Make progress during the free period' };
+    if (Object.prototype.hasOwnProperty.call(fixes, texte)) return fixes[texte];
+    return texte.replace(/^(\d+ min) · départ /, '$1 · departure ');
+}
+function planningLocale() { return window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' ? 'en-GB' : 'fr-FR'; }
+
 function getGreeting() {
     const hour = new Date().getHours();
-    if (hour < 12) return 'Bonjour';
-    if (hour < 18) return 'Bon après-midi';
-    return 'Bonsoir';
+    if (hour < 12) return planningTr('planning.morning', 'Bonjour');
+    if (hour < 18) return planningTr('planning.afternoon', 'Bon après-midi');
+    return planningTr('planning.evening', 'Bonsoir');
 }
 
 function cleJourLocal(date) {
@@ -411,7 +467,7 @@ function getNextActivity() {
             const mins = diff % 60;
             return {
                 ...event,
-                countdown: hours > 0 ? 'Dans ' + hours + 'h ' + mins + 'min' : 'Dans ' + mins + 'min'
+                countdown: planningTexte('Dans ', 'In ') + (hours > 0 ? hours + 'h ' : '') + mins + 'min'
             };
         }
     }
@@ -461,7 +517,7 @@ function compterJourConnecte() {
 function initPlanning() {
     // Set greeting with user name
     const greeting = getGreeting();
-    document.getElementById('greetingText').textContent = greeting + ', ' + (userName || 'là') + ' ! 👋';
+    document.getElementById('greetingText').textContent = greeting + ', ' + (userName || planningTr('planning.someone', 'là')) + ' ! 👋';
     if (typeof compterJourConnecte === 'function') compterJourConnecte();
     if (typeof reporterModificationsSemaine === 'function' && reporterModificationsSemaine() && typeof v3Save === 'function') v3Save();
     renderPlanning();
@@ -483,7 +539,7 @@ function buildNextActivityHTML(nextActivity) {
     return '<div style="max-width: 56rem; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 1rem;">'
         + '<div style="display: flex; align-items: center; gap: 0.75rem;">'
         + '<div style="width: 2.5rem; height: 2.5rem; background: rgba(255,255,255,0.2); border-radius: 0.75rem; display: flex; align-items: center; justify-content: center;"><span style="font-size: 1.25rem;">' + iconeHtml(nextActivity.icon, '1.35rem') + '</span></div>'
-        + '<div><p style="font-weight: 600; font-size: 0.95rem;">⏰ Prochaine aujourd’hui : ' + nextActivity.title + '</p>'
+        + '<div><p style="font-weight: 600; font-size: 0.95rem;">⏰ ' + planningTexte('Prochaine aujourd’hui : ', 'Next today: ') + (typeof v3Escape === 'function' ? v3Escape(planningTitreAffiche(nextActivity)) : planningTitreAffiche(nextActivity)) + '</p>'
         + '<p style="font-size: 0.8rem; color: rgba(255,255,255,0.85);">' + nextActivity.startTime + ' → ' + nextActivity.endTime + '</p></div></div>'
         + '<div style="background: rgba(255,255,255,0.2); border-radius: 0.5rem; padding: 0.375rem 0.75rem;"><p style="font-weight: 700; font-size: 0.9rem;">' + nextActivity.countdown + '</p></div>'
         + '</div>';
@@ -561,7 +617,7 @@ function renderPlanning() {
 function openAddModal() {
     if (!planningJourModifiable(selectedDay)) return;
     const dayNames = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
-    document.getElementById('addModalDayLabel').textContent = dayNames[selectedDay];
+    document.getElementById('addModalDayLabel').textContent = window.StudyplanI18n ? window.StudyplanI18n.jours()[selectedDay] : dayNames[selectedDay];
     resetAddWorkflow();
     document.getElementById('addEventModal').style.display = 'flex';
 }
@@ -631,7 +687,7 @@ function buildSubjectPicker() {
             + '<div style="display: flex; align-items: center; gap: 0.75rem;">'
             + '<span style="font-size: 1.5rem;">' + iconeHtml(s.icon, '1.5rem') + '</span>'
             + '<div>'
-            + '<span style="font-weight: 600; color: #111827; font-size: 0.9rem;">' + s.name + '</span>'
+            + '<span style="font-weight: 600; color: #111827; font-size: 0.9rem;">' + (typeof v3Escape === 'function' ? v3Escape(typeof subjectDisplayName === 'function' ? subjectDisplayName(s.name) : s.name) : s.name) + '</span>'
             + '<div style="font-size: 0.75rem; color: #6b7280; margin-top: 0.1rem;">' + s.level + '</div>'
             + '</div></div>'
             + noteHtml
@@ -768,17 +824,17 @@ function generateEventId(type, title, dayIndex) {
 function validateNewEventTime(startTime, endTime, dayIndex) {
     const startMins = timeToMinutes(startTime);
     const endMins = timeToMinutes(endTime);
-    if (endMins <= startMins) return { valid: false, error: "L'heure de fin doit être après l'heure de début" };
+    if (endMins <= startMins) return { valid: false, error: planningTexte("L'heure de fin doit être après l'heure de début", "The end time must be after the start time") };
     function coupe(debut, fin) { return startMins < fin && debut < endMins; }
     if (dayIndex < 5) {
         if (coupe(COURS_DEBUT, COURS_FIN_MATIN))
-            return { valid: false, error: "⏰ Impossible pendant les cours du matin (" + coursTexte(COURS_DEBUT) + "-" + coursTexte(COURS_FIN_MATIN) + ")" };
+            return { valid: false, error: planningTexte("⏰ Impossible pendant les cours du matin (", "⏰ Not available during morning classes (") + coursTexte(COURS_DEBUT) + "-" + coursTexte(COURS_FIN_MATIN) + ")" };
         if (coupe(13 * 60 + 30, COURS_FIN))
-            return { valid: false, error: "⏰ Impossible pendant les cours de l'après-midi (13h30-" + coursTexte(COURS_FIN) + ")" };
+            return { valid: false, error: planningTexte("⏰ Impossible pendant les cours de l'après-midi (13h30-", "⏰ Not available during afternoon classes (13h30-") + coursTexte(COURS_FIN) + ")" };
     }
     if (chevaucheSommeil(startMins, endMins, dayIndex)) {
         var coucher = (typeof bedtimeForDay === 'function') ? bedtimeForDay(dayIndex) : '';
-        return { valid: false, error: '😴 Ce créneau tombe dans ton temps de sommeil' + (coucher ? ' (coucher à ' + coucher + ')' : '') + '. Le sommeil garde au minimum 5 h.' };
+        return { valid: false, error: planningTexte('😴 Ce créneau tombe dans ton temps de sommeil', '😴 This time slot overlaps your sleep') + (coucher ? planningTexte(' (coucher à ', ' (bedtime at ') + coucher + ')' : '') + planningTexte('. Le sommeil garde au minimum 5 h.', '. Sleep must remain at least 5 hours.') };
     }
     return { valid: true, error: '' };
 }
