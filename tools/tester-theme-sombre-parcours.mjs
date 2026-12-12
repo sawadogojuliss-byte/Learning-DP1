@@ -13,6 +13,8 @@ try { for(const width of [320,1280]) {
  page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>r.request().url().startsWith(site)?r.continue():r.abort());
  await page.addInitScript(()=>{window.__STUDYPLAN_E2E=true;localStorage.setItem('studyPlanIB_apparence','sombre')});
  await page.goto(site,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__STUDYPLAN_READY&&!document.body.classList.contains('booting'),{timeout:60000});
+ // Laisser finir les chargements initiaux avant d'injecter les données fictives.
+ await page.waitForTimeout(600);
  for(const id of pages){
   const result=await page.evaluate(id=>{document.querySelectorAll('.app-panel.active,.context-modal.active').forEach(e=>e.classList.remove('active'));const el=document.getElementById(id);if(!el)return null;el.classList.add('active');return {theme:document.documentElement.dataset.apparence,bg:getComputedStyle(el).backgroundColor}},id);
   assert.ok(result,`Page absente : ${id}`);assert.equal(result.theme,'sombre');
@@ -20,6 +22,7 @@ try { for(const width of [320,1280]) {
  }
  await page.evaluate(()=>{document.querySelectorAll('.app-panel.active,.context-modal.active').forEach(e=>e.classList.remove('active'));document.getElementById('classeModal').classList.add('active');ibYear='DP1';renderClasse()});
  assert.equal(await page.locator('#classeChoices button').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(40, 84, 60)');
+ assert.equal(await page.locator('#classeChoices button').first().locator('span span').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(4, 120, 87)');
  await page.evaluate(()=>{document.getElementById('classeModal').classList.remove('active');document.getElementById('panelEEia').classList.add('active');subjects=[];optionalSubjects=[];memoirLevel='plan';memoirPlan=[{id:'fictif',text:'Recherche personnelle',done:false}];renderEEia(true)});
  assert.equal(await page.locator('#panelEEia .eeia-carte').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(24, 48, 37)');
  await page.locator('#eeIn-memoir--1').fill('Brouillon fictif');const draft=await page.locator('#eeIn-memoir--1').inputValue();

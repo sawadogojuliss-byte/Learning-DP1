@@ -8,6 +8,8 @@ const base=process.env.STUDY_SITE||'http://127.0.0.1:8508/';
  try {for(const width of [320,1280]){
   const page=await browser.newPage({viewport:{width,height:850}});const erreurs=[];page.on('pageerror',e=>erreurs.push(String(e)));
   await page.setContent('<header><span id="joursFlamme"></span></header><div><button id="salonCreer">Créer</button></div>');
+  for(const fichier of ['css/pages/salons-planifies.css','css/pages/parametres.css']){const css=await (await page.request.get(base+fichier)).text();await page.addStyleTag({content:css});}
+  await page.evaluate(()=>{document.documentElement.dataset.apparence='sombre'});
   await page.evaluate(()=>{
    window.langue='fr';window.StudyplanI18n={langue:()=>window.langue};window.__calls=[];window.__reponse='attente';window.__erreur='';window.__confirmations=[];
    window.confirm=s=>{window.__confirmations.push(s);return false};
@@ -36,7 +38,7 @@ const base=process.env.STUDY_SITE||'http://127.0.0.1:8508/';
   assert.equal(await page.locator('#salonsPlanifiesBadge').innerText(),'1','la bascule ne marque pas la demande comme lue');
   assert.equal(await page.locator('#salonsPlanifiesAnnonce').getAttribute('aria-label'),'Sessions: 1 unread request');
   await page.click('#salonsPlanifiesAnnonce');await page.waitForSelector('#salonsPlanifiesBandeau.active');
-  const c=page.locator('[data-salon-id="i1"]');await c.getByRole('button',{name:'Accept'}).focus();
+  const c=page.locator('[data-salon-id="i1"]');assert.equal(await c.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(24, 48, 37)');await c.getByRole('button',{name:'Accept'}).focus();
   assert.match(await c.innerText(),/REQUEST/);assert.match(await c.innerText(),/Awa Personnelle wants to study with you/);assert.match(await c.innerText(),/Nom personnel à conserver/);
   assert.equal(await page.locator('#salonsOngletavenir').innerText(),'Pomodoro sessions · 5');
   assert.match(await page.locator('[data-salon-id="i2"]').innerText(),/REQUEST ACCEPTED/);assert.match(await page.locator('[data-salon-id="i3"]').innerText(),/REQUEST DECLINED/);
@@ -51,12 +53,14 @@ const base=process.env.STUDY_SITE||'http://127.0.0.1:8508/';
   await page.locator('[data-salon-id="i5"]').getByRole('button',{name:'Cancel'}).click();
   assert.equal(await page.evaluate(()=>__confirmations.at(-1)),'Cancel this session and close the room?');
   await page.click('#salonsOnglethistoire');assert.equal(await page.locator('#salonsPlanifiesHistorique').isVisible(),true);
+  assert.equal(await page.locator('[data-salon-id="h1"]').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(24, 48, 37)');
   assert.match(await page.locator('[data-salon-id="h1"]').innerText(),/ROOM JOINED/);assert.match(await page.locator('[data-salon-id="h1"]').innerText(),/With Awa Personnelle/);assert.match(await page.locator('[data-salon-id="h1"]').innerText(),/Titre personnel ancien/);
   assert.match(await page.locator('[data-salon-id="h2"]').innerText(),/ORGANISED BY YOU/);
   await page.click('#salonsEffacerHistoire');assert.equal(await page.evaluate(()=>__confirmations.at(-1)),'Clear your personal history of scheduled rooms?');
   await page.click('#salonsOngletavenir');await page.evaluate(()=>{__erreur='annuaire-indisponible'});
   await page.locator('[data-salon-id="i1"]').getByRole('button',{name:'Decline'}).click();
   await page.waitForFunction(()=>document.querySelector('#salonsPlanifiesErreur').textContent.includes('Unable to load'));
+  assert.equal(await page.locator('#salonsPlanifiesErreur').evaluate(e=>getComputedStyle(e).color),'rgb(255, 191, 182)');
   await page.evaluate(()=>{langue='fr';document.dispatchEvent(new Event('studyplan:langue'))});
   assert.equal(await page.locator('#salonsPlanifiesErreur').innerText(),'Impossible de charger l’annuaire. Réessaie plus tard.');
   await page.evaluate(()=>{__erreur='';__donnees={salons:[],historique:[],limiteAtteinte:true};window.salonsOuvrirPage()});

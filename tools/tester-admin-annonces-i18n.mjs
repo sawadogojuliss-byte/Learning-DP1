@@ -12,6 +12,8 @@ try {for(const width of [320,1280]){
  await page.route('**/*',r=>r.request().url().startsWith(site)?r.continue():r.abort());
  await page.addInitScript(()=>{window.__STUDYPLAN_E2E=true;});
  await page.goto(site,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__STUDYPLAN_READY&&!document.body.classList.contains('booting'),{timeout:60000});
+ // Laisser finir les chargements initiaux avant d'injecter les données fictives.
+ await page.waitForTimeout(600);
  await page.evaluate(()=>{
   window.boiteEstAdmin=()=>true;window.annonceEstAdmin=()=>true;window.annonceMoi=()=> 'farid';
   window.annonceCharger=()=>Promise.resolve([]);window.annonceLireBrouillons=()=>Promise.resolve([]);window.annonceEnvoyerDues=()=>{};window.boiteSignalerOuverture=()=>{};window.__votes=0;
@@ -23,6 +25,8 @@ try {for(const width of [320,1280]){
   document.getElementById('annonceTitre').value='Texte en cours';document.getElementById('annonceTexte').value='Mon texte en cours';
   window.__mailAvant=annonceTexteMail(window.__annonce);
  });
+ await page.evaluate(()=>document.documentElement.dataset.apparence='sombre');
+ assert.equal(await page.locator('.annonce-brouillon').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(32, 60, 45)');
  const button=page.locator('[data-annonce-voir="fictive"]');await button.focus();
  await page.evaluate(()=>StudyplanI18n.choisir('en'));
  assert.equal(await button.innerText(),'Read and approve the announcement');
@@ -34,6 +38,7 @@ try {for(const width of [320,1280]){
  assert.equal(await page.locator('#annonceTitre').inputValue(),'Texte en cours');assert.equal(await page.locator('#annonceTexte').inputValue(),'Mon texte en cours');
  assert.equal(await page.evaluate(()=>annonceTexteMail(__annonce)),await page.evaluate(()=>__mailAvant),'le contenu des emails reste inchangé');
  await button.click();assert.equal(await page.locator('#annonceValidationTitre').innerText(),'An announcement needs your approval');
+ assert.equal(await page.locator('#annonceAlerte .annonce-validation').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(23, 49, 38)');
  assert.match(await page.locator('#annonceAlerte').innerText(),/Message personnel/);
  await page.locator('[data-annonce-plus-tard]').focus();await page.evaluate(()=>StudyplanI18n.choisir('fr'));
  assert.equal(await page.locator('#annonceValidationTitre').innerText(),'Une annonce attend ta validation');

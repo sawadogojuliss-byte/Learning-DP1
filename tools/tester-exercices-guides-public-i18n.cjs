@@ -20,7 +20,9 @@ for(const width of [320,1280]) for(const lang of ['fr','en']){
  assert.match(await content.innerText(),lang==='en'?/Number of sessions/ : /Nombre de séances/);
  assert.match(await content.innerText(),/Texte personnel/);
  const before=await page.evaluate(()=>({exos:JSON.stringify(exercices),events:JSON.stringify(customEvents),saved:localStorage.getItem('studyPlanIB_exercices')}));
+ await page.evaluate(()=>document.documentElement.dataset.apparence='sombre');
  await content.locator('[data-exo-action=auto]').click();assert.ok(await content.locator('[data-exo-action=choisir]').count()>0);
+ assert.equal(await content.locator('.ed-slot-part').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(16, 41, 29)');
  assert.match(await content.innerText(),lang==='en'?/Here are your suggestions/ : /Voici tes propositions/);
  assert.match(await content.innerText(),lang==='en'?/Nothing changes until you confirm/ : /Rien ne change avant confirmation/);
  assert.deepEqual(await page.evaluate(()=>({exos:JSON.stringify(exercices),events:JSON.stringify(customEvents),saved:localStorage.getItem('studyPlanIB_exercices')})),before);

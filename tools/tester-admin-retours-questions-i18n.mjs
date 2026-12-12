@@ -21,6 +21,9 @@ try {for(const width of [320,1280]){
   document.getElementById('panelQuestions').classList.add('active');
   boiteRendreQuestions(boiteListesCache);
  });
+ await page.evaluate(()=>document.documentElement.dataset.apparence='sombre');
+ assert.equal(await page.locator('#questionsListe > section').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(24, 48, 37)');
+ assert.equal(await page.locator('#questionsListe article').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(29, 57, 43)');
  const textarea=page.locator('#questionsListe [data-reponse-texte="q1"]');await textarea.fill('Brouillon personnel à conserver');await textarea.focus();await textarea.evaluate(e=>e.setSelectionRange(2,8));
  const source=await textarea.evaluateHandle(e=>e);
  await page.evaluate(()=>StudyplanI18n.choisir('en'));

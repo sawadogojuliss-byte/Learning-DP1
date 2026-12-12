@@ -274,3 +274,195 @@ html[data-apparence="sombre"] .carousel-wrapper { background:linear-gradient(145
 html[data-apparence="sombre"] :is(.slide-title,.feature-title) { color:#e8f6ed; }
 html[data-apparence="sombre"] .slide-desc { color:#c0d7c8; }
 html[data-apparence="sombre"] #panelRetours h3 { color:#e2f1e7; }
+
+/* Compléments de lisibilité sur les contenus secondaires et les états vides. */
+html[data-apparence="sombre"] #emploiModal.routine-page .emploi-vide { background:#10271c !important; border-color:#3c7554; color:#cce5d4 !important; }
+html[data-apparence="sombre"] :is(#panelRetours,#panelQuestions,#panelAnnonce) :is(.admin-page-surtitre,.admin-page-note) { color:#b8d2c0; }
+html[data-apparence="sombre"] #panelExercices :is(.ed-dropzone strong,#exoDurationLabel,.ed-tip strong) { color:#b4e9c9; }
+html[data-apparence="sombre"] #panelExercices .ed-dropzone small { color:#b8d0bf; }
+html[data-apparence="sombre"] #panelExercices .ed-tip { background:#17372a; border-color:#3b6b50; }
+html[data-apparence="sombre"] #panelExercices .ed-tip :is(p,span) { color:#c2ddca; }
+html[data-apparence="sombre"] :is(#panelSoutien,#panelAide,#panelFeedback) .care-hero > div > p { color:#b9d1c1; }
+html[data-apparence="sombre"] :is(#panelSoutien,#panelAide,#panelFeedback) :is(.care-mood-kicker,.care-field-foot) { color:#a6cbb3; }
+html[data-apparence="sombre"] #panelSoutien .care-empty-icon { background:#2b503d; color:#b7eccb; }
+html[data-apparence="sombre"] #panelFeries .holiday-eyebrow { color:#8cdbb1; }
+html[data-apparence="sombre"] #panelFeries .holiday-heading > p:last-child { color:#b9d1c1; }
+html[data-apparence="sombre"] :is(#carConfigModal,#motoConfigModal) p[style*="color: #f59e0b"] { color:#ffc36b !important; }
+html[data-apparence="sombre"] :is(#panelSoutien,#panelAide,#panelFeedback) .care-page-title > div > p { color:#b9d1c1; }
+html[data-apparence="sombre"] :is(#carConfigModal,#motoConfigModal) p[style*="color: #d97706"] { color:#ffc36b !important; }
+html[data-apparence="sombre"] :is(#carConfigModal,#motoConfigModal) .progress-step[style*="background: #059669"] { background:#087d59 !important; }
+
+/* Les conseils sont créés après le choix d'une humeur : ne pas réintroduire
+   leurs dégradés clairs lorsque le visiteur utilise l'apparence sombre. */
+html[data-apparence="sombre"] #panelSoutien #encouragementCard { background:linear-gradient(135deg,#214a37,#173329) !important; border-color:#568c6b !important; }
+html[data-apparence="sombre"] #panelSoutien #encouragementCard h3 { color:#e5f7eb !important; }
+html[data-apparence="sombre"] #panelSoutien #encouragementCard p { color:#d0e7d7 !important; }
+html[data-apparence="sombre"] #panelSoutien #moodTipsList > div > div { background:#2c5d41 !important; color:#e0f9e7; }
+html[data-apparence="sombre"] #panelSoutien #moodTipsList p { color:#cfe4d5 !important; }
+html[data-apparence="sombre"] #panelSoutien #quoteText { color:#e0f3e6; }
+html[data-apparence="sombre"] #panelSoutien #quoteAuthor { color:#b4cfbc; }
+html[data-apparence="sombre"] #panelSoutien .care-button-secondary { background:#234b36; border-color:#528062; color:#e0f3e6; }
+html[data-apparence="sombre"] #planningStats #statSubjects { color:#9ac9ff !important; }
+
+/* Les cartes du planning sont produites dynamiquement : conserver leur liseré
+   de catégorie tout en remplaçant leurs fonds pastel pour la lecture nocturne. */
+html[data-apparence="sombre"] #eventsContainer [data-v3-idx] { background:#1b392b !important; box-shadow:0 4px 14px #0003 !important; }
+html[data-apparence="sombre"] #eventsContainer [data-v3-idx] > div:first-child { background:#294f3a !important; border-color:#49765a !important; }
+html[data-apparence="sombre"] #eventsContainer [data-v3-idx] :is(h3,p) { color:#e1f2e6 !important; }
+html[data-apparence="sombre"] #eventsContainer [data-v3-idx] > div:nth-child(3) p:last-child { color:#a4d9b7 !important; }
+html[data-apparence="sombre"] #panelEmplois [data-emploi-supprimer-demande] { background:#47302d !important; border-color:#ad716a !important; color:#ffe0d8 !important; }
+html[data-apparence="sombre"] #panelEmplois p:has(+ [data-emploi-confirmer]) { color:#ffe0d8 !important; }
+html[data-apparence="sombre"] #panelEmplois [data-emploi-annuler] { background:#284637 !important; border-color:#577964 !important; color:#e1f3e7 !important; }
+html[data-apparence="sombre"] .routine-page .routine-choice button[style*="background: rgb(243, 244, 246)"],
+html[data-apparence="sombre"] .routine-page .routine-choice button[style*="background: #f3f4f6"] { background:#3b7352 !important; border-color:#8bd8a9 !important; color:#f3fff6 !important; }
+html[data-apparence="sombre"] .routine-page .progress-step-inactive { background:#2c4839; color:#bdd7c5; }
+html[data-apparence="sombre"] .routine-page .progress-line-inactive { background:#365447; }
+html[data-apparence="sombre"] #panelFeries .holiday-choice-state { color:#c4f5d5; }
+
+/* Exercices : liste et planification guidée sont rendues après ouverture. */
+html[data-apparence="sombre"] #panelExercices :is(.exo-liste-carte,.epn-exercice,.epn-selected,.epn-setup,.epn-option,.epn-success,.epn-no-slot) { background:#203c2d !important; border-color:#426950 !important; color:#d8eddf !important; }
+html[data-apparence="sombre"] #panelExercices :is(.epn-exo-icon,.epn-selected-icon,.epn-count,.epn-setup-heading > span,.epn-results-head > span,.epn-empty > span) { background:#315c42; color:#d8f4e1; }
+html[data-apparence="sombre"] #panelExercices :is(.epn-intro h3,.epn-setup h3,.epn-results h3,.epn-selected h3,.epn-exo-info strong,.epn-option-top strong,.epn-success strong,.epn-empty h3) { color:#e8f6ed; }
+html[data-apparence="sombre"] #panelExercices :is(.epn-intro p,.epn-setup p,.epn-results p,.epn-selected p,.epn-exo-info,.epn-exo-info small,.epn-fields label,.epn-hint,.epn-empty,.epn-back) { color:#bed8c6 !important; }
+html[data-apparence="sombre"] #panelExercices :is(.epn-secondary,.exo-filter) { background:#254a36; border-color:#4a765a; color:#dcefe2; }
+html[data-apparence="sombre"] #panelExercices .exo-filter[aria-pressed="true"] { background:#3b7352; border-color:#8bd8a9; color:#f3fff6; }
+html[data-apparence="sombre"] #panelExercices .exo-liste-carte button[data-exo-action="fait"] { background:#315c42 !important; border-color:#76ba8d !important; color:#e3f7e9 !important; }
+html[data-apparence="sombre"] #panelExercices .exo-liste-carte button[data-exo-action="supprimer"] { background:#503333 !important; color:#ffd0c9 !important; }
+html[data-apparence="sombre"] #panelExercices .exo-liste-carte span[style*="background:#ecfdf5"],
+html[data-apparence="sombre"] #panelExercices .exo-liste-carte span[style*="background:#dcfce7"] { background:#315c42 !important; color:#e3f7e9 !important; }
+
+/* Aperçu des documents à vérifier, avant toute écriture dans le planning. */
+html[data-apparence="sombre"] #devoirsConfirmation > div { background:#1b3d2d !important; border-color:#4c8060 !important; color:#dff2e4 !important; }
+html[data-apparence="sombre"] #devoirsConfirmation [data-prop] { background:#10291d !important; border-color:#426950 !important; color:#dbefe1; }
+html[data-apparence="sombre"] #devoirsConfirmation :is(p,span,label) { color:#d7ecdd !important; }
+html[data-apparence="sombre"] #devoirsConfirmation [data-prop] span[style*="color:#92400e"] { color:#ffda9d !important; }
+html[data-apparence="sombre"] #activitiesConfig button[style*="background: #fee2e2"] { background:#503333 !important; color:#ffd0c9 !important; }
+html[data-apparence="sombre"] #panelExercices .ed-filters .exo-filter { background:#254a36 !important; border-color:#4a765a !important; color:#dcefe2 !important; }
+html[data-apparence="sombre"] #panelExercices .ed-filters .exo-filter[aria-pressed="true"] { background:#3b7352 !important; border-color:#8bd8a9 !important; color:#f3fff6 !important; }
+html[data-apparence="sombre"] #devoirsConfirmation :is(button[onclick^="devoirsAppliquerAnnee"],button[onclick^="devoirsUtiliserPlage"]) { padding:.35rem .55rem; border:1px solid #538668; border-radius:.5rem; background:#315d43; color:#effff3; cursor:pointer; }
+
+/* Administration : cartes créées à partir des messages et brouillons. */
+html[data-apparence="sombre"] #panelQuestions #questionsListe > section { background:#183025 !important; border-color:#365744 !important; color:#e3f2e7; }
+html[data-apparence="sombre"] #panelQuestions #questionsListe > section > h3 { color:#eaf8ee !important; }
+html[data-apparence="sombre"] #panelQuestions #questionsListe article { background:#1d392b !important; border-color:#426950 !important; }
+html[data-apparence="sombre"] #panelAnnonce .annonce-brouillon { background:#203c2d !important; border-color:#ad8054 !important; color:#e4f3e8; }
+html[data-apparence="sombre"] #panelAnnonce .annonce-brouillon :is(h4,p) { color:#e4f3e8; }
+html[data-apparence="sombre"] #panelAnnonce .annonce-brouillon-tag { color:#f1c396; }
+html[data-apparence="sombre"] #panelAnnonce .annonce-brouillon button { background:#315440; border-color:#60826a; color:#e5f7ea; }
+html[data-apparence="sombre"] #panelAnnonce :is(label,.admin-page-note) { color:#c0d8c8; }
+html[data-apparence="sombre"] #annonceAlerte .annonce-validation { background:#173126; border-color:#4c795b; color:#e6f6eb; }
+html[data-apparence="sombre"] #annonceAlerte .annonce-validation-lecture { background:#10271c; border-color:#416b52; color:#e1f2e6; }
+html[data-apparence="sombre"] #annonceAlerte :is(.annonce-validation-surtitre,.annonce-validation-auteur,.annonce-validation-note) { color:#bddbc7; }
+html[data-apparence="sombre"] #annonceAlerte .annonce-validation-erreur { color:#ffc3b8; }
+html[data-apparence="sombre"] #annonceAlerte .annonce-validation-actions button:last-child { background:#294b38; border-color:#57886a; color:#e1f5e7; }
+html[data-apparence="sombre"] #panelTutoriel #tutorielInsertion button { background:#2b573d !important; border-color:#659a76 !important; color:#e2f7e8 !important; }
+html[data-apparence="sombre"] #panelTutoriel #tutorielPublier:disabled { background:#435b4c !important; color:#c7d9cc !important; }
+html[data-apparence="sombre"] #panelTutoriel #tutorielManque { color:#f4c48b !important; }
+html[data-apparence="sombre"] #panelAnnonce #annonceComposer label { color:#c0d8c8; }
+html[data-apparence="sombre"] #panelAnnonce #annonceListe article p[style*="0.75rem"] { color:#b6d0bf !important; }
+html[data-apparence="sombre"] #panelAnnonce #annonceListe article :is(strong,span)[style*="color:#047857"] { color:#96ddb3 !important; }
+html[data-apparence="sombre"] #panelExercices :is(.ed-slot-part,.ed-slot-option,.ed-slot-details,.ed-slot-note) { background:#10291d !important; border-color:#426950 !important; color:#d7ecdd !important; }
+html[data-apparence="sombre"] #panelExercices .ed-slot-number { background:#315c42; color:#e2f6e8; }
+html[data-apparence="sombre"] #panelExercices :is(.ed-slot-part-info,.ed-slot-part-info strong,.ed-slot-fallback,.ed-slots-heading,.ed-slot-option-head strong,.ed-slot-option-head small,.ed-slot-expand,.ed-slot-choose) { color:#d1e9d8; }
+
+/* Fenêtres générées hors des panneaux : devoirs et conflits d'activités. */
+html[data-apparence="sombre"] :is(#bacQuestionModal,#seancesQuestionModal,#seancesEditModal,#activiteChevauchement) > div,
+html[data-apparence="sombre"] #devoirsEditionModal .devoirs-dialogue { background:#173126 !important; border:1px solid #4c795b; color:#e2f3e7; }
+html[data-apparence="sombre"] :is(#bacQuestionModal,#seancesQuestionModal,#seancesEditModal,#activiteChevauchement) :is(h3,p,span,label),
+html[data-apparence="sombre"] #devoirsEditionModal :is(h3,label) { color:#d8eddf !important; }
+html[data-apparence="sombre"] :is(#bacQuestionModal,#seancesQuestionModal,#seancesEditModal,#activiteChevauchement) :is(input,select),
+html[data-apparence="sombre"] #devoirsEditionModal :is(input,select) { background:#10271c !important; border-color:#4d785d !important; color:#e6f5eb !important; }
+html[data-apparence="sombre"] :is(#bacQuestionNon,#bacQuestionAnnuler,#seancesQuestionModal [data-n],#seancesEditModal [data-n],#seancesEditAuto,#activiteChevauchement [data-annuler],#devoirsEditAnnuler,#seancesEditAnnuler,#seancesQuestionAnnuler,#seancesQuestionAucune) { background:#284b38 !important; border-color:#5d896a !important; color:#e1f4e7 !important; }
+html[data-apparence="sombre"] #seancesEditModal [data-n][style*="background:#ecfdf5"],
+html[data-apparence="sombre"] #seancesEditModal #seancesEditAuto[style*="background:#fffbeb"] { background:#3b7352 !important; border-color:#9bd6aa !important; color:#f5fff7 !important; }
+html[data-apparence="sombre"] #activiteChevauchement [data-choix] { background:#10291d !important; border-color:#426950 !important; }
+html[data-apparence="sombre"] #activiteChevauchement [data-propositions] button { background:#315c42 !important; border-color:#77b98d !important; color:#e5f8eb !important; }
+html[data-apparence="sombre"] :is(#activiteChevauchement [data-erreur],#devoirsEditErreur,#seancesEditErreur) { color:#ffbfb6 !important; }
+
+/* Chevauchements : conserver avertissements et confirmations explicites. */
+html[data-apparence="sombre"] #chevauchementPopup .chev-dialogue,
+html[data-apparence="sombre"] #chevauchementExplication .cv-explication { background:#173126; border:1px solid #4c795b; color:#e3f3e8; }
+html[data-apparence="sombre"] #chevauchementPopup :is(h2,.chev-carte-corps strong,.chev-intro strong),
+html[data-apparence="sombre"] #chevauchementExplication :is(h2,strong) { color:#ecf9f0; }
+html[data-apparence="sombre"] #chevauchementPopup :is(.chev-intro,.chev-section,.chev-carte-corps,.chev-etiquette,.chev-note,.chev-periode,.chev-proposition-effet),
+html[data-apparence="sombre"] #chevauchementExplication :is(p,.cv-evenement span:last-child) { color:#c1dcca; }
+html[data-apparence="sombre"] #chevauchementPopup :is(.chev-carte,.chev-mode,.chev-proposition,.chev-resultat),
+html[data-apparence="sombre"] #chevauchementExplication :is(.cv-evenement,.cv-indication) { background:#203e2f; border-color:#466e54; color:#d7eddd; }
+html[data-apparence="sombre"] #chevauchementPopup :is(.chev-carte-deja,.chev-retrait,.chev-retrait-apercu,.chev-confirm-essentiels,.chev-proposition-occupee) { background:#49391f; border-color:#a57a3e; color:#ffe1ae; }
+html[data-apparence="sombre"] #chevauchementPopup :is(.chev-retrait-titre,.chev-verdict,.chev-proposition-occupee .chev-proposition-effet) { color:#ffda9d; }
+html[data-apparence="sombre"] #chevauchementPopup .chev-verdict[data-valide="true"] { color:#a9e9c0; }
+html[data-apparence="sombre"] #chevauchementPopup :is(.chev-symbole,.chev-icone),
+html[data-apparence="sombre"] #chevauchementExplication .cv-explication-entete > span { background:#315c42; color:#ddf5e5; }
+html[data-apparence="sombre"] #chevauchementPopup :is(.chev-bouton:not(.chev-bouton-vert),.chev-filtres button),
+html[data-apparence="sombre"] #chevauchementExplication :is(.cv-fermer,.cv-annuler) { background:#284b38; border-color:#5d896a; color:#e1f4e7; }
+html[data-apparence="sombre"] #chevauchementPopup :is(.chev-mode:has(input:checked),.chev-filtres button[aria-pressed="true"]) { background:#3b7352; border-color:#9bd6aa; color:#f5fff7; }
+html[data-apparence="sombre"] #chevauchementPopup :is(input:not([type="checkbox"]):not([type="radio"]),select) { background:#10271c; border-color:#4d785d; color:#e6f5eb; }
+html[data-apparence="sombre"] #chevauchementPopup .chev-erreur { color:#ffbfb6; }
+html[data-apparence="sombre"] #chevauchementJour.cv-alerte,
+html[data-apparence="sombre"] #eventsContainer .cv-sommeil-avertissement { background:#203e2f; border-color:#4b795a; color:#d9eee0; }
+html[data-apparence="sombre"] #chevauchementJour :is(.cv-alerte-icone,.cv-voir),
+html[data-apparence="sombre"] #eventsContainer .cv-sommeil-avertissement button { background:#315c42; border-color:#60906e; color:#e1f5e7; }
+html[data-apparence="sombre"] #chevauchementJour .cv-alerte-texte span { color:#bdd8c5; }
+
+/* Page des séances planifiées (distincte du salon et du minuteur). */
+html[data-apparence="sombre"] #salonsPlanifiesBandeau.app-panel,
+html[data-apparence="sombre"] #salonsPlanifiesBandeau.app-panel.active::before,
+html[data-apparence="sombre"] #salonsPlanifiesBandeau .salons-page-layout { background:#0d1b16 !important; color:#e0f1e5; }
+html[data-apparence="sombre"] #salonsPlanifiesBandeau .salons-page-rail { background:#193d2d; }
+html[data-apparence="sombre"] #salonsPlanifiesBandeau .salons-annonces-hero { border-color:#355b44; }
+html[data-apparence="sombre"] #salonsPlanifiesBandeau .salons-annonces-hero h1 { color:#eaf8ee; }
+html[data-apparence="sombre"] #salonsPlanifiesBandeau :is(.salons-page-chemin,.salons-annonces-intro,.salons-annonces-explication,.salons-programme-date,.salons-programme-attente) { color:#b9d1c1; }
+html[data-apparence="sombre"] #salonsPlanifiesBandeau :is(.salons-annonces-kicker,.salons-annonces-hero h1 em,.salons-programme-surtexte) { color:#8cd9ad; }
+html[data-apparence="sombre"] #salonsPlanifiesBandeau :is(.salons-annonces-stats div,.salons-programme-carte,.salons-programme-histoire,.salons-programme-vide-clair) { background:#183025; border-color:#3b6249; color:#d9eddf; box-shadow:0 12px 30px #0003; }
+html[data-apparence="sombre"] #salonsPlanifiesBandeau :is(.salons-annonces-stats strong,.salons-programme-nom,.salons-programme-organisateur) { color:#e3f4e8; }
+html[data-apparence="sombre"] #salonsPlanifiesBandeau .salons-annonces-stats span { color:#bed7c5; }
+html[data-apparence="sombre"] #salonsPlanifiesBandeau .salons-annonces-tabs { background:#142b20; border-color:#355b44; }
+html[data-apparence="sombre"] #salonsPlanifiesBandeau .salons-annonces-tabs button { color:#c4ddcc; }
+html[data-apparence="sombre"] #salonsPlanifiesBandeau .salons-annonces-tabs button[aria-selected="true"] { background:#315f43; color:#f0fff4; }
+html[data-apparence="sombre"] #salonsPlanifiesBandeau :is(.salons-programme-annuler,.salons-programme-histoire-icone) { background:#284b38; color:#e1f4e7; }
+html[data-apparence="sombre"] #salonsPlanifiesBandeau .salons-effacer-histoire { color:#c2dfca; }
+html[data-apparence="sombre"] #salonsPlanifiesBandeau #salonsPlanifiesErreur { color:#ffbfb6; }
+html[data-apparence="sombre"] #salonsPlanifiesAnnonce { background:#234b36; border-color:#5b9770; color:#dcf6e5; }
+
+/* Retours EE/IA et alerte de messages, ajoutés directement au document. */
+html[data-apparence="sombre"] :is(#eeRetourCarte,#boiteAlerteRetours > div) { background:#173126 !important; border:1px solid #4c795b; color:#e1f2e6; }
+html[data-apparence="sombre"] :is(#eeRetourCarte,#boiteAlerteRetours) :is(h3,p) { color:#d7eddd !important; }
+html[data-apparence="sombre"] :is(#eeRetourCarte,#boiteAlerteRetours) p[style*="color:#059669"] { color:#9de4b4 !important; }
+html[data-apparence="sombre"] #eeRetourCarte p[style*="color:#9f1239"] { color:#ffbccc !important; }
+html[data-apparence="sombre"] :is(#eeRetourCarte button[style*="background:white"],#boiteAlerteFermer) { background:#284b38 !important; border-color:#5d896a !important; color:#e1f4e7 !important; }
+
+/* Choix quotidiens et liste des matières supplémentaires. */
+html[data-apparence="sombre"] #freeTimeModal #freeTimeChoices > div { background:#203c2d !important; border-color:#41664e !important; }
+html[data-apparence="sombre"] #freeTimeModal #freeTimeChoices > div > span,
+html[data-apparence="sombre"] #freeTimeModal #freeTimeChoices p { color:#d3e9d9 !important; }
+html[data-apparence="sombre"] #freeTimeModal #freeTimeChoices button,
+html[data-apparence="sombre"] #subjectsModal #addSubjectListe button { background:#284b38 !important; border-color:#5d896a !important; color:#e1f4e7 !important; }
+html[data-apparence="sombre"] #subjectsModal #addSubjectListe button span { color:#e1f4e7 !important; }
+@media (max-width:420px) {
+  html[data-apparence="sombre"] #freeTimeModal #freeTimeChoices > div { gap:.4rem !important; padding:.7rem .6rem !important; }
+  html[data-apparence="sombre"] #freeTimeModal #freeTimeChoices > div > div:last-child { gap:.25rem !important; flex-shrink:0; }
+  html[data-apparence="sombre"] #freeTimeModal #freeTimeChoices button { width:1.8rem !important; height:1.8rem !important; }
+  html[data-apparence="sombre"] #freeTimeModal #freeTimeChoices div:last-child > span { min-width:2.6rem !important; }
+}
+
+/* Accueil public : accents doux et navigation du carrousel lisible. */
+html[data-apparence="sombre"] :is(.welcome-badge,.section-badge) { background:#234936; border-color:#4e8463; color:#c8f0d5; }
+html[data-apparence="sombre"] .welcome-badge span:last-child { color:#c8f0d5; }
+html[data-apparence="sombre"] .carousel-nav { background:#315c42; color:#e4f7e9; }
+html[data-apparence="sombre"] .carousel-nav:hover { background:#427655; color:#f4fff7; }
+html[data-apparence="sombre"] .carousel-dot:not(.active) { background:#718e7c; }
+@media (max-width:420px) {
+  html[data-apparence="sombre"] .carousel-wrapper { padding-bottom:1.5rem; }
+  html[data-apparence="sombre"] .carousel-nav { top:auto; bottom:.9rem; transform:none; width:2.5rem; height:2.5rem; }
+  html[data-apparence="sombre"] .carousel-dots { align-items:center; min-height:2.5rem; margin-top:1rem; }
+}
+html[data-apparence="sombre"] footer:has(.footer-brand) { background:#0a1913; color:#edf8f0; }
+html[data-apparence="sombre"] footer:has(.footer-brand) :is(.footer-desc,.footer-copy) { color:#bbd1c2; }
+html[data-apparence="sombre"] footer:has(.footer-brand) a { color:#99dfb4; }
+html[data-apparence="sombre"] #chevauchementPopup .chev-close { background:#284b38; border-color:#5d896a; color:#e1f4e7; }
+html[data-apparence="sombre"] #chevauchementPopup .chev-kicker { color:#9bdcb0; }
+html[data-apparence="sombre"] #classeChoices span[style*="background:#059669"] { background:#047857 !important; }
+html[data-apparence="sombre"] :is(#panelAide,#panelFeedback) .care-side-card li span { background:#315c42; color:#e7f8ed; }
+@media (max-width:420px) {
+  html[data-apparence="sombre"] #seancesEditModal :is(#seancesEditDebut,#seancesEditFin) { min-width:0; width:0; box-sizing:border-box; }
+}

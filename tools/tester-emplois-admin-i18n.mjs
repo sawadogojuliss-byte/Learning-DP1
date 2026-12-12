@@ -23,7 +23,11 @@ try { for(const width of [320,1280]) {
  assert.match(await page.locator('#emploisStatut').textContent(),/1 person · 1 timetable received/);assert.match(await page.locator('.emploi-atelier-flamme').getAttribute('aria-label'),/3 days streak/);
  assert.equal(await page.locator('[data-emploi-jour="Lundi"]').textContent(),'Monday');assert.equal(await page.locator('[data-emploi-supprimer-demande]').textContent(),'Delete timetable');
  await page.locator('.emploi-atelier-historique summary').click();assert.equal(await page.locator('.emploi-atelier-historique').evaluate(e=>e.open),true);
- await page.locator('[data-emploi-supprimer-demande]').click();await page.locator('[data-emploi-annuler]').focus();
+ await page.evaluate(()=>document.documentElement.dataset.apparence='sombre');
+ assert.equal(await page.locator('[data-emploi-supprimer-demande]').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(71, 48, 45)');
+ await page.locator('[data-emploi-supprimer-demande]').click();
+ assert.equal(await page.locator('p:has(+ [data-emploi-confirmer])').evaluate(e=>getComputedStyle(e).color),'rgb(255, 224, 216)');
+ await page.locator('[data-emploi-annuler]').focus();
  await page.evaluate(()=>StudyplanI18n.choisir('fr'));assert.equal(await page.locator('[data-emploi-annuler]').textContent(),'Annuler');assert.equal(await page.locator('[data-emploi-annuler]').evaluate(e=>document.activeElement===e),true);assert.equal(await page.locator('.emploi-atelier-historique').evaluate(e=>e.open),true);assert.equal(await page.evaluate(()=>__deletes.length),0);
  await page.locator('[data-emploi-annuler]').click();assert.equal(await page.evaluate(()=>__deletes.length),0);await page.locator('[data-emploi-version="0"]').click();assert.match(await page.locator('#emploisDetail').textContent(),/Version archivée/);
  await page.evaluate(()=>StudyplanI18n.choisir('en'));assert.match(await page.locator('#emploisDetail').textContent(),/Archived version/);
