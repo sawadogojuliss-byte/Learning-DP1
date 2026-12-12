@@ -190,3 +190,87 @@ html[data-apparence="sombre"] #panelFeries :is(.holiday-week-head h4,.holiday-da
 html[data-apparence="sombre"] #panelFeries :is(.holiday-day span,.holiday-choice small,.holiday-week-head span,.holiday-activity-list > p,.holiday-empty p) { color:#bdd7c5 !important; }
 html[data-apparence="sombre"] #panelFeries :is(.holiday-date-badge,.holiday-choice-icon,.holiday-empty-icon) { background:#315c42; color:#d8f4e1; }
 html[data-apparence="sombre"] :is(.app-panel:not(#panelPomodoro),.context-modal) :is(input,select,textarea) { color-scheme:dark; }
+
+/* Parcours de configuration : une même palette nocturne, sans perdre les
+   couleurs qui différencient les états, les jours et les avertissements. */
+html[data-apparence="sombre"] :is(#contextModal,#classeModal,#objectivesModal,#subjectsModal,#transportModal,#carConfigModal,#motoConfigModal,#sleepModal,#screenTimeModal,#freeTimeModal,#activitiesModal) .context-card { background:#10251c !important; border:1px solid #294a39; box-shadow:0 24px 70px #0004; }
+html[data-apparence="sombre"] :is(#contextModal,#classeModal,#objectivesModal,#subjectsModal,#transportModal,#carConfigModal,#motoConfigModal,#sleepModal,#screenTimeModal,#freeTimeModal,#activitiesModal) .progress-step-inactive { background:#2c4839; color:#bdd7c5; }
+html[data-apparence="sombre"] :is(#contextModal,#classeModal,#objectivesModal,#subjectsModal,#transportModal,#carConfigModal,#motoConfigModal,#sleepModal,#screenTimeModal,#freeTimeModal,#activitiesModal) .progress-line-inactive { background:#365447; }
+html[data-apparence="sombre"] :is(#objectivesModal,#subjectsModal) .context-card > div:not(.context-icon)[style*="linear-gradient"] { background:linear-gradient(135deg,#1a3a2a,#163125) !important; border-color:#416b52 !important; }
+html[data-apparence="sombre"] #objectivesModal #scoreValue { background:transparent !important; color:#f1fff5 !important; }
+html[data-apparence="sombre"] #objectivesModal :is(#motivationText,.context-card div:has(> #scoreValue) p) { color:#d0e6d6 !important; }
+html[data-apparence="sombre"] #objectivesModal .feedback-badge { background:#285a40 !important; color:#d9f9e3 !important; }
+html[data-apparence="sombre"] #subjectsModal .validation-box.invalid { background:#4b2928 !important; color:#ffd2cc !important; border-color:#98615b !important; }
+html[data-apparence="sombre"] #subjectsModal .validation-box.valid { background:#204d36 !important; color:#c8f4d8 !important; border-color:#508b68 !important; }
+html[data-apparence="sombre"] #subjectsModal .counter-badge.invalid-hl { background:#512b2f !important; color:#ffd1d1 !important; }
+html[data-apparence="sombre"] #subjectsModal .counter-badge.invalid-sl { background:#293f5b !important; color:#d5e8ff !important; }
+html[data-apparence="sombre"] #subjectsModal #subjectsCount { background:#2a6041 !important; color:#d9f9e3 !important; }
+html[data-apparence="sombre"] :is(#carConfigModal,#motoConfigModal) div[style*="background: #eff6ff"] { background:#203b4a !important; border-color:#466c80 !important; color:#d7eaf6 !important; }
+html[data-apparence="sombre"] #sleepModal .context-card > div[style*="linear-gradient(to right, #ecfdf5"] { background:linear-gradient(120deg,#1b4532,#18372d) !important; border-color:#477b5d !important; }
+html[data-apparence="sombre"] #sleepModal :is(label,[id$="SleepLabel"],h4[style],p[style*="color:#56665e"]) { color:#d3e9da !important; }
+html[data-apparence="sombre"] #sleepModal .context-card > div[style*="linear-gradient(to right, #ecfdf5"] p { color:#c1e1ce !important; }
+html[data-apparence="sombre"] #activitiesModal .context-card > div[style*="linear-gradient(to right, #fef3c7"] { background:linear-gradient(120deg,#4d3a20,#443120) !important; border-color:#95713f !important; }
+html[data-apparence="sombre"] #activitiesModal .context-card > div[style*="linear-gradient(to right, #fef3c7"] :is(p,strong) { color:#ffe0ad !important; }
+
+/* Mémoire et évaluations : les cartes évoluent après chaque étape du plan. */
+html[data-apparence="sombre"] #panelEEia :is(.eeia-hero h1,.eeia-section-head h2,.eeia-carte h3) { color:#edf8f0 !important; }
+html[data-apparence="sombre"] #panelEEia :is(.eeia-hero h1 em,.eeia-eyebrow,.eeia-section-head p,.eeia-carte-kicker) { color:#7ed9ae !important; }
+html[data-apparence="sombre"] #panelEEia :is(.eeia-hero > div > p:last-child,.eeia-progress-head,.eeia-progress-caption,.eeia-stage-label,.eeia-plan > label,.eeia-solutions ol,.eeia-solutions p,.eeia-plan-info,.eeia-plan-vide) { color:#c0d9c8 !important; }
+html[data-apparence="sombre"] #panelEEia :is(.eeia-carte,.is-memoire,.eeia-intro,.eeia-solutions,.eeia-plan,.eeia-vide) { background:#183025 !important; border-color:#365744 !important; color:#d8ecdf !important; }
+html[data-apparence="sombre"] #panelEEia :is(.eeia-stage,.eeia-partie-action) { background:#203c2d !important; border-color:#426950 !important; color:#d8eddf !important; }
+html[data-apparence="sombre"] #panelEEia :is(.eeia-stage.is-active,.eeia-partie-action.is-done) { background:#315f43 !important; border-color:#83d5a3 !important; color:#f0fff4 !important; }
+html[data-apparence="sombre"] #panelEEia :is(.eeia-carte-icon,.eeia-section-head > span,.eeia-statut,.eeia-stage span) { background:#2a503b !important; color:#c6ebd3 !important; border-color:#47765b !important; }
+html[data-apparence="sombre"] #panelEEia .eeia-progress { background:#2d4d3a !important; }
+html[data-apparence="sombre"] #panelEEia :is(.eeia-progress-head strong,.eeia-intro span,.eeia-solutions strong,.eeia-partie-action strong) { color:#86ddb0 !important; }
+html[data-apparence="sombre"] #screenTimeModal div[style*="background: rgb(209, 250, 229)"],
+html[data-apparence="sombre"] #screenTimeModal div[style*="background: #d1fae5"] { background:#285c40 !important; color:#e3f8e9 !important; }
+html[data-apparence="sombre"] .compte-card { background:#142c20; color:#e8f7ed; border:1px solid #3d6c50; box-shadow:0 24px 70px #0009; }
+html[data-apparence="sombre"] .compte-card h2 { color:#f0fbf3; }
+html[data-apparence="sombre"] .compte-card :is(.compte-profil,.compte-setup,.compte-actions button,.compte-file) { background:#203e2e; border-color:#476f55; color:#e4f3e8; }
+html[data-apparence="sombre"] .compte-card :is(#compteInviteTexte,#compteEmail,p[style*="color:#6b7280"]) { color:#c0d8c8 !important; }
+html[data-apparence="sombre"] .compte-card a { color:#82ddae !important; }
+html[data-apparence="sombre"] .compte-card > div > button { background:#294e38 !important; color:#e3f6e9; }
+html[data-apparence="sombre"] .parametres :is(.parametres-etiquette,.parametres-lien,.parametres-message) { color:#8ce2b3; }
+html[data-apparence="sombre"] .parametres-navigation button > span:first-child { color:#a0ecc2; background:#254b35; }
+html[data-apparence="sombre"] :is(.parametres-navigation button small,.parametres-choix small,.parametres-langues small) { color:#b3cbbb; }
+html[data-apparence="sombre"] .parametres .parametres-navigation { background:#10261c !important; }
+html[data-apparence="sombre"] .compte-card #compteMessage { color:#ffc29e; }
+html[data-apparence="sombre"] .context-modal .btn-back { color:#c3ddca; }
+html[data-apparence="sombre"] .context-modal .btn-back:hover { color:#ecfff3; }
+html[data-apparence="sombre"] #classeChoices button { background:#1b3829 !important; border-color:#416b52 !important; }
+html[data-apparence="sombre"] #classeChoices button[style*="border:2px solid #059669"],
+html[data-apparence="sombre"] #classeChoices button[style*="border:2px solid #0f766e"] { background:#28543c !important; border-color:#7edba7 !important; }
+html[data-apparence="sombre"] #classeChoices button > span:nth-child(2) { color:#effbf2 !important; }
+html[data-apparence="sombre"] #classeChoices button > span:nth-child(3) { color:#c1d9c8 !important; }
+html[data-apparence="sombre"] #subjectsModal .subject-card { background:#203c2d; border-color:#416b52; color:#e2f5e8; }
+html[data-apparence="sombre"] #subjectsModal :is(.subject-name,.grade-suffix) { color:#d8ecdf; }
+html[data-apparence="sombre"] #activitiesModal button[onclick^="toggleActivity("][style*="linear-gradient"] { background:linear-gradient(135deg,#28583e,#1b4434) !important; border-color:#7edba7 !important; }
+html[data-apparence="sombre"] #activitiesModal button[onclick^="toggleActivity("] span { color:#e4f6e9 !important; }
+html[data-apparence="sombre"] :is(#freeTimeModal,#activitiesModal) [style*="color:#047857"],
+html[data-apparence="sombre"] :is(#freeTimeModal,#activitiesModal) [style*="color: #047857"] { color:#a8e6be !important; }
+html[data-apparence="sombre"] #screenTimeModal .context-card > div[style*="linear-gradient(to right, #eff6ff"],
+html[data-apparence="sombre"] #screenTimeModal #weeklySummary { background:linear-gradient(120deg,#1c4032,#17362c) !important; border-color:#456e55 !important; }
+html[data-apparence="sombre"] #screenTimeModal .context-card > div[style*="linear-gradient(to right, #eff6ff"] :is(h4,p),
+html[data-apparence="sombre"] #screenTimeModal #weeklySummary span { color:#d1ecda !important; }
+html[data-apparence="sombre"] #screenTimeModal .context-card > div[style*="linear-gradient(to right, #eff6ff"] div[style*="background: #dbeafe"] { background:#2f5944 !important; }
+html[data-apparence="sombre"] :is(#screenTimeModal,#activitiesModal) :is(label,span,p,ul)[style*="color: #4b5563"] { color:#c4ddcb !important; }
+html[data-apparence="sombre"] .context-modal .progress-step-active { background:#087d59 !important; color:#fff; }
+html[data-apparence="sombre"] #classeModal p[style*="color:#047857"],
+html[data-apparence="sombre"] #classeModal p[style*="color: #047857"] { color:#90dfb2 !important; }
+html[data-apparence="sombre"] :is(#carConfigModal,#motoConfigModal,#freeTimeModal) :is(label,span,p)[style*="color: #4b5563"],
+html[data-apparence="sombre"] :is(#carConfigModal,#motoConfigModal,#freeTimeModal) :is(label,span,p)[style*="color:#4b5563"],
+html[data-apparence="sombre"] :is(#carConfigModal,#motoConfigModal) [style*="color: #2563eb"],
+html[data-apparence="sombre"] #freeTimeModal :is(p[style*="color:#064e3b"],p[style*="color: #166534"]) { color:#d0e6d6 !important; }
+html[data-apparence="sombre"] #screenTimeModal :is(#phoneDaysGrid,#durationSelection) button[style*="background: #10b981"],
+html[data-apparence="sombre"] #activitiesModal button[onclick="addCustomActivity()"] { background:#087d59 !important; color:#fff !important; }
+html[data-apparence="sombre"] :is(#panelRetours,#panelQuestions,#panelAnnonce) .admin-page-carte h3 { color:#eaf8ee !important; }
+html[data-apparence="sombre"] #panelAdmin .admin-atelier-fleche { color:#a7d4b6; }
+
+/* Accueil : les cartes et le carrousel restent lisibles sans éclats blancs. */
+html[data-apparence="sombre"] .before-after .card-before { background:linear-gradient(145deg,#392824,#251f1d); border-color:#735045; }
+html[data-apparence="sombre"] .before-after .card-after { background:linear-gradient(145deg,#1c4031,#173126); border-color:#416e56; }
+html[data-apparence="sombre"] .before-after :is(.card-name,.card-list li,.meter-label) { color:#e2f1e7; }
+html[data-apparence="sombre"] .carousel-wrapper { background:linear-gradient(145deg,#203c2f,#152d23); border:1px solid #416b52; }
+html[data-apparence="sombre"] :is(.slide-title,.feature-title) { color:#e8f6ed; }
+html[data-apparence="sombre"] .slide-desc { color:#c0d7c8; }
+html[data-apparence="sombre"] #panelRetours h3 { color:#e2f1e7; }

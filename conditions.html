@@ -11,7 +11,16 @@
         h1 { color: #047857; font-size: 1.8rem; }
         h2 { color: #065f46; font-size: 1.05rem; margin-top: 1.6rem; }
         a { color: #047857; }
+        html[data-apparence="sombre"] { color-scheme: dark; background: #0d1b16; }
+        html[data-apparence="sombre"] body { background: radial-gradient(90% 32rem at 100% 0%, #173d2d, transparent 75%), #0d1b16; color: #dcefe2; }
+        html[data-apparence="sombre"] h1 { color: #b1efca; }
+        html[data-apparence="sombre"] h2 { color: #83d9aa; }
+        html[data-apparence="sombre"] a { color: #9be5b9; }
+        html[data-apparence="sombre"] a:focus-visible { outline: 3px solid #77d9a5; outline-offset: 3px; }
     </style>
+    <script>
+        try { if (localStorage.getItem('studyPlanIB_apparence') === 'sombre') document.documentElement.dataset.apparence = 'sombre'; } catch (e) { /* conserver le thème clair si le stockage est bloqué */ }
+    </script>
 </head>
 <body>
     <main>
