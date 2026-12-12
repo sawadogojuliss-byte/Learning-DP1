@@ -8,7 +8,7 @@ jobs:
   importer:
     if: contains(github.event.head_commit.message, '[import-video]')
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,8 +30,11 @@ jobs:
             echo "Préparation vidéo $n"
             gdown --id "$id" -O "$RUNNER_TEMP/source.mp4"
             ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$RUNNER_TEMP/source.mp4"
-            ffmpeg -v error -y -ss 1 -i "$RUNNER_TEMP/source.mp4" -frames:v 1 -vf 'scale=480:-2' "images/pomodoro/nouveaux/video-$n.jpg"
-            ffmpeg -v error -y -i "$RUNNER_TEMP/source.mp4" -an -vf 'scale=960:-2:force_original_aspect_ratio=decrease,fps=24' -c:v libx264 -preset veryfast -crf 29 -movflags +faststart -pix_fmt yuv420p "images/pomodoro/nouveaux/video-$n.mp4"
+            ffmpeg -v error -y -ss 1 -i "$RUNNER_TEMP/source.mp4" -frames:v 1 -vf 'scale=1280:-2:force_original_aspect_ratio=decrease' -q:v 3 "images/pomodoro/nouveaux/video-$n.jpg"
+            ffmpeg -v error -y -i "$RUNNER_TEMP/source.mp4" -an -vf 'scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos,fps=24' -c:v libx264 -preset veryfast -crf 23 -maxrate 4M -bufsize 8M -movflags +faststart -pix_fmt yuv420p "images/pomodoro/nouveaux/video-$n.mp4"
+            resolution=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "images/pomodoro/nouveaux/video-$n.mp4")
+            test "$resolution" = '1920,1080' || { echo "Résolution inattendue : $resolution"; exit 1; }
+            ffmpeg -v error -i "images/pomodoro/nouveaux/video-$n.mp4" -f null -
             rm "$RUNNER_TEMP/source.mp4"
           done
           du -h images/pomodoro/nouveaux/*
@@ -43,5 +46,5 @@ jobs:
           git config user.name 'Studyplan automation'
           git config user.email 'studyplan-automation@users.noreply.github.com'
           git add images/pomodoro/nouveaux
-          git commit -m 'Préparer les vidéos de thèmes optimisées'
+          git commit -m 'Améliorer la netteté des thèmes vidéo'
           git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"

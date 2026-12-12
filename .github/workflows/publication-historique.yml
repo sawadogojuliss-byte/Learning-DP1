@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   regles-voix:
+    if: ${{ !contains(github.event.head_commit.message, '[import-video]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -92,7 +93,7 @@ jobs:
               echo "Un autre déploiement est en cours : arrêt avant publication."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "21945f647b23eafbec4c12d46e4e3969eabc274b" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
+          test "$actif" = "2ad8ecd3b40bde384c2e7a6d5f514307ded057a9" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
           type=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type)
           test "$type" = workflow || { echo "Configurer d'abord GitHub Pages sur GitHub Actions."; exit 1; }
       - name: Assembler les changements publiés et la légende
@@ -330,7 +331,7 @@ jobs:
               echo "Un autre déploiement est en cours : publication annulée."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "21945f647b23eafbec4c12d46e4e3969eabc274b" || { echo "Le site public a changé : publication annulée."; exit 1; }
+          test "$actif" = "2ad8ecd3b40bde384c2e7a6d5f514307ded057a9" || { echo "Le site public a changé : publication annulée."; exit 1; }
       - name: Publier le site testé
         id: deploiement
         uses: actions/deploy-pages@v4

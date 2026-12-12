@@ -22,8 +22,8 @@ for theme in themes:
         fichier = source / 'images/pomodoro/nouveaux' / (identifiant + '.' + ext)
         if not fichier.is_file() or not fichier.stat().st_size:
             raise SystemExit('Fichier de thème absent : ' + str(fichier))
-    img = 'images/pomodoro/nouveaux/' + identifiant + '.jpg'
-    video = 'images/pomodoro/nouveaux/' + identifiant + '.mp4'
+    img = 'images/pomodoro/nouveaux/' + identifiant + '.jpg?v=hd202612'
+    video = 'images/pomodoro/nouveaux/' + identifiant + '.mp4?v=hd202612'
     ligne = {'id': identifiant, 'cat': 'anime', 'nom': theme['nom'], 'src': img, 'mini': img, 'video': video, 'precharger': False}
     lignes.append('    ' + json.dumps(ligne, ensure_ascii=False) + ',')
 avant = texte[:fin].rstrip()
