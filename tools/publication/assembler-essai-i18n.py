@@ -55,6 +55,29 @@ with tempfile.TemporaryDirectory(prefix='study-i18n-analyse-') as tmp:
     patch_planification = ROOT / 'tools/publication/i18n/js_pages_salons-planifies.js.patch'
     subprocess.run(['patch', '--batch', '--forward', '--dry-run', '-p1', '-i', str(patch_planification)], cwd=sortie, check=True)
     subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(patch_planification)], cwd=sortie, check=True)
+    # La boîte publique contient des parcours sensibles absents de la branche
+    # historique : refuser toute version différente avant de traduire ses listes.
+    boite = sortie / 'js/pages/boite.js'
+    attendu_boite = 'b4fda1042e6744e5bb78c03d587f961d7334db89b7d9c99e6592e53f23d52dc5'
+    if not boite.is_file() or hashlib.sha256(boite.read_bytes()).hexdigest() != attendu_boite:
+        raise SystemExit('Version publique de la boîte différente : réconciliation manuelle obligatoire.')
+    patch_boite = ROOT / 'tools/publication/i18n/js_pages_boite_admin.js.patch'
+    subprocess.run(['patch', '--batch', '--forward', '--dry-run', '-p1', '-i', str(patch_boite)], cwd=sortie, check=True)
+    subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(patch_boite)], cwd=sortie, check=True)
+    annonce = sortie / 'js/pages/annonce.js'
+    attendu_annonce = 'bce99fb3b3a90b55d2b6a7bec04856c9854de778f86221b6d237dd6f5d2189a6'
+    if not annonce.is_file() or hashlib.sha256(annonce.read_bytes()).hexdigest() != attendu_annonce:
+        raise SystemExit('Version publique des annonces différente : réconciliation manuelle obligatoire.')
+    patch_annonce = ROOT / 'tools/publication/i18n/js_pages_annonce_admin.js.patch'
+    subprocess.run(['patch', '--batch', '--forward', '--dry-run', '-p1', '-i', str(patch_annonce)], cwd=sortie, check=True)
+    subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(patch_annonce)], cwd=sortie, check=True)
+    tutoriel = sortie / 'js/pages/tutoriel.js'
+    attendu_tutoriel = 'cc494554967a3afdc8d64aaf97958b565a51b5fa0e304c4047bb7c3163c2ae44'
+    if not tutoriel.is_file() or hashlib.sha256(tutoriel.read_bytes()).hexdigest() != attendu_tutoriel:
+        raise SystemExit('Version publique du tutoriel différente : réconciliation manuelle obligatoire.')
+    patch_tutoriel = ROOT / 'tools/publication/i18n/js_pages_tutoriel_admin.js.patch'
+    subprocess.run(['patch', '--batch', '--forward', '--dry-run', '-p1', '-i', str(patch_tutoriel)], cwd=sortie, check=True)
+    subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(patch_tutoriel)], cwd=sortie, check=True)
     # Versionner les nouveaux médias seulement après réconciliation de la
     # base historique hashée ; ne pas altérer les thèmes ou leurs indices.
     themes_video = sortie / 'js/pages/pomodoro-page.js'

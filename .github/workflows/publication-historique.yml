@@ -93,7 +93,7 @@ jobs:
               echo "Un autre déploiement est en cours : arrêt avant publication."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "2ad8ecd3b40bde384c2e7a6d5f514307ded057a9" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
+          test "$actif" = "2d08f7119a4fc104114fcc8cfbd165a57a7214ef" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
           type=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type)
           test "$type" = workflow || { echo "Configurer d'abord GitHub Pages sur GitHub Actions."; exit 1; }
       - name: Assembler les changements publiés et la légende
@@ -221,6 +221,11 @@ jobs:
           executer_test correctif/tools/tester-minuteur-salon-reglages-i18n.cjs
           executer_test correctif/tools/tester-salon-invitation-groupe-i18n.mjs
           executer_test correctif/tools/tester-planification-salon-i18n.cjs
+          executer_test correctif/tools/tester-seances-planifiees-i18n.cjs
+          executer_test correctif/tools/tester-admin-retours-questions-i18n.mjs
+          executer_test correctif/tools/tester-admin-annonces-i18n.mjs
+          executer_test correctif/tools/tester-admin-tutoriel-i18n.mjs
+          executer_test correctif/tools/tester-admin-calendrier-i18n.mjs
           executer_test correctif/tools/tester-ocr-public-i18n.cjs
           executer_test correctif/tools/tester-accessibilite.cjs
           executer_test correctif/tools/tester-navigation-statistiques.cjs
@@ -332,7 +337,7 @@ jobs:
               echo "Un autre déploiement est en cours : publication annulée."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "2ad8ecd3b40bde384c2e7a6d5f514307ded057a9" || { echo "Le site public a changé : publication annulée."; exit 1; }
+          test "$actif" = "2d08f7119a4fc104114fcc8cfbd165a57a7214ef" || { echo "Le site public a changé : publication annulée."; exit 1; }
       - name: Publier le site testé
         id: deploiement
         uses: actions/deploy-pages@v4

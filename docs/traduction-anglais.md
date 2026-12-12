@@ -1,5 +1,19 @@
 # Traduction anglaise de Studyplan — travail en cours
 
+## Administration : retours et questions — travail local non publié
+
+Les listes de retours et de questions, leurs états vides ou indisponibles, les cartes de réponses, les libellés de rédaction et les indicateurs accessibles sont traduits FR/EN ; les dates de ces cartes sont localisées à l'affichage. Les noms, adresses, questions, réponses et brouillons ne sont pas traduits. Le changement de langue utilise les données déjà chargées pour l'administrateur et conserve les éditeurs actifs, le focus et la sélection ; il ne provoque pas lui-même de lecture ou d'envoi.
+
+Tests à 320 et 1280 px avec données et rôle fictifs : bascule de langue, brouillon et focus conservés, échappement des contenus, erreurs de lecture et absence d'accès réseau supplémentaire ; tests publics de non-régression des brouillons, envois simulés et images jointes. Le traitement de texte et les courriels envoyés restent inchangés. Les messages de validation/envoi, les annonces, les emplois, les tutoriels et d'autres écrans d'administration ne sont pas intégralement traduits ; les statuts ou analyses déjà affichés dans un éditeur conservé peuvent rester dans leur langue précédente.
+
+La reconstruction locale ne comprend pas les 60 annonces vocales et ne doit pas être publiée directement. Le correctif de la boîte ne s'applique qu'après contrôle de son empreinte publique ; revérifier le déploiement public et les gardes avant toute publication.
+
+## Séances planifiées : invitations et historique — travail local non publié
+
+La page des séances planifiées dispose maintenant de textes FR/EN pour les invitations, les séances à venir, l'historique, les rôles et réponses, les liens, les états vides et de limite, les confirmations, les erreurs du service et les libellés accessibles. Les dates sont localisées à l'affichage, dans le fuseau de la séance. Changer de langue ne refait pas d'appel réseau et ne marque pas de demande comme lue ; les boutons et leur focus sont conservés, de même que les titres et noms personnels. Les courriels et rappels envoyés par le service externe ne sont pas couverts par ce lot.
+
+Tests sur reconstruction locale sans les 60 annonces vocales : comptes et transport fictifs, invitation acceptée, états refusé et annulé, lien, historique, confirmations et erreurs, états vides et bascule à 320 et 1280 px ; tests du formulaire de planification, du salon et de l'interface publique historique. Cette copie incomplète ne doit pas être publiée directement. Avant tout déploiement, revérifier la version publique et lancer l'assemblage et les contrôles complets.
+
 ## Salon : invitation et groupe — traduction en cours
 
 Sur la base de la publication `21945f647b23eafbec4c12d46e4e3969eabc274b`, les textes dynamiques de l'invitation, les titres des rubriques de séance, les rôles et actions sur les participants, les résumés de groupe et de concentration ainsi que les conseils du minuteur commun ont reçu des traductions FR/EN. Les noms et objectifs partagés restent ceux saisis par les participants. Les confirmations de retrait et de transfert affichent les noms originaux.
@@ -185,3 +199,11 @@ Tests sur la reconstruction publique : parcours guidé FR/EN à 320 et 1280 px a
 ### Planifier une séance Pomodoro
 
 Le formulaire de planification, sa recherche de camarades, ses libellés accessibles et les principaux messages de validation et de service disposent de textes français et anglais. Le changement de langue conserve le nom saisi et les camarades sélectionnés ; leurs données ne sont pas traduites. Le test utilise exclusivement un service et des comptes fictifs. La page distincte des invitations et de l'historique des séances planifiées conserve encore des textes français ; les annonces vocales restent en français.
+
+### Séances et administration — réconciliation du 11 décembre 2026
+
+Les invitations et l'historique des séances planifiées, ainsi que les cartes Retours/Questions, leurs commandes d'analyse, les erreurs et statuts d'envoi sont préparés en français et en anglais. Les brouillons et le focus restent en place ; la bascule ne charge pas de données supplémentaires. L'analyse linguistique reste française et les messages personnels ou courriels ne sont pas traduits automatiquement.
+
+Les cartes d'annonces, les brouillons privés, les actions de validation et les principaux statuts d'envoi sont traduits ; le titre, le contenu personnel, les autorisations et le contenu des courriels restent inchangés. Pour les tutoriels, les messages de validation, les commandes et les aperçus sont traduits sans réinitialiser les lecteurs. Dans le calendrier privé de l'administration, les jours et les états sans créneaux sont traduits sans modifier les cours reçus. Le reste des fiches d'emplois administrateur demeure partiellement français.
+
+Les tests fictifs FR/EN à 320 et 1280 px couvrent ces éléments, la préservation des champs, du focus, des lecteurs et des données, sans accord, publication, envoi ni téléversement réels. Les transformations sont appliquées à la version publique vérifiée par empreinte et refusées en cas d'évolution non réconciliée. Certaines modales et certains états déjà affichés peuvent garder la langue précédente ; les autres sections dynamiques et les voix restent à traiter. Les voix du minuteur restent en français conformément à la demande. Seul le workflow complet avec récupération et vérification des 60 voix peut servir à publier : les assemblages locaux `--sans-voix` sont des essais incomplets.
