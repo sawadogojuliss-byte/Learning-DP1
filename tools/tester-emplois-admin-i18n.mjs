@@ -18,7 +18,10 @@ try { for(const width of [320,1280]) {
   boiteListesCache={emplois:[__fixture],emploisVersions:[__fixture],questions:[],feedbacks:[],flammesComptes:{fake:{nombre:3}}};
   boiteBrancherAdmin();boiteRendreEmplois(boiteListesCache);
  });
- await page.locator('#emploisFiltre').fill('Awa');await page.evaluate(()=>{__reads=0;StudyplanI18n.choisir('en')});assert.equal(await page.evaluate(()=>__reads),0);
+ await page.locator('#emploisFiltre').fill('Awa');
+ // Mesurer la bascule dans la même tâche : la surveillance périodique de
+ // l'administration peut autrement lancer sa propre lecture entre deux appels.
+ assert.equal(await page.evaluate(()=>{__reads=0;StudyplanI18n.choisir('en');return __reads}),0);
  assert.equal(await page.locator('#emploisFiltre').inputValue(),'Awa');assert.match(await page.locator('#emploisDetail').textContent(),/PRIVATE TIMETABLE · ADMIN VIEW/);assert.match(await page.locator('#emploisDetail').textContent(),/Cours personnel <privé>/);assert.equal(await page.locator('#emploisDetail privé').count(),0);
  assert.match(await page.locator('#emploisStatut').textContent(),/1 person · 1 timetable received/);assert.match(await page.locator('.emploi-atelier-flamme').getAttribute('aria-label'),/3 days streak/);
  assert.equal(await page.locator('[data-emploi-jour="Lundi"]').textContent(),'Monday');assert.equal(await page.locator('[data-emploi-supprimer-demande]').textContent(),'Delete timetable');
