@@ -78,6 +78,13 @@ with tempfile.TemporaryDirectory(prefix='study-i18n-analyse-') as tmp:
     patch_tutoriel = ROOT / 'tools/publication/i18n/js_pages_tutoriel_admin.js.patch'
     subprocess.run(['patch', '--batch', '--forward', '--dry-run', '-p1', '-i', str(patch_tutoriel)], cwd=sortie, check=True)
     subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(patch_tutoriel)], cwd=sortie, check=True)
+    habitudes = sortie / 'js/pages/onboarding-habitudes.js'
+    attendu_habitudes = 'cba96d921a1238d375a841975e090a14527e9896e0ddfc9b11dcdce6c62625ba'
+    if not habitudes.is_file() or hashlib.sha256(habitudes.read_bytes()).hexdigest() != attendu_habitudes:
+        raise SystemExit('Version publique des habitudes différente : réconciliation manuelle obligatoire.')
+    patch_habitudes = ROOT / 'tools/publication/i18n/js_pages_onboarding-habitudes.js.patch'
+    subprocess.run(['patch', '--batch', '--forward', '--dry-run', '-p1', '-i', str(patch_habitudes)], cwd=sortie, check=True)
+    subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(patch_habitudes)], cwd=sortie, check=True)
     # Versionner les nouveaux médias seulement après réconciliation de la
     # base historique hashée ; ne pas altérer les thèmes ou leurs indices.
     themes_video = sortie / 'js/pages/pomodoro-page.js'
@@ -89,6 +96,44 @@ with tempfile.TemporaryDirectory(prefix='study-i18n-analyse-') as tmp:
                 raise SystemExit(f'Références vidéo inattendues : {ancien}')
             texte_video = texte_video.replace(ancien, ancien + '?v=hd202612')
     themes_video.write_text(texte_video, encoding='utf-8')
+# Compléments dynamiques contrôlés après tous les correctifs précédents.
+for nom, empreinte in {
+    'onboarding-libre': '14091ac100bac44d82230512db331dbcf7c109d0b6f4085235e51f6ca1df9a5a',
+    'onboarding-sommeil': '747358c10e5173a20c5896058e3c7e6afd2c7d57061d7c4bd7b51ed39c3090fe',
+    'planning-base': 'c1c7881d6038384400cae1b305bdba0248cfe9a98555c99c1c6e6e9eac1a5fdb',
+    'exercices': '97e03ff849fa7aa90f0d17f3a1736dd88fe0728bce8bb529135379a3febbdca9',
+    'boite': 'dc6134072d1abcedc60262265dbab6b73036b07e92f7898e603c330b40aa5046',
+    'devoirs': '88da0916c9c81ee3f55df763ce014e9f11a60afff3a175ab068e2a7651215836',
+    'pomodoro-page': '25592e69edee8ffb041e1bc350a6c7882f4d38a6f349b9ecbc99a825f0fb2e38',
+    'salon-focus': '89aefd9f464214728fee30034eb6434421dafe6dea83b7a6dc921fab2f5fbb0c',
+    'salons-planifies': '0cbb16967b0eaa0a90e7bfa51f1d6b97ca9f84d5fe6de543cc5d4201b1cba696',
+}.items():
+    fichier = sortie / 'js/pages' / (nom + '.js')
+    if not fichier.is_file() or hashlib.sha256(fichier.read_bytes()).hexdigest() != empreinte:
+        raise SystemExit(f'Version publique modifiée pour {nom} : réconciliation manuelle obligatoire.')
+    correctif = ROOT / 'tools/publication/i18n' / ('js_pages_' + nom + '_complement.js.patch')
+    subprocess.run(['patch', '--batch', '--forward', '--dry-run', '-p1', '-i', str(correctif)], cwd=sortie, check=True)
+    subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(correctif)], cwd=sortie, check=True)
+# Le module de compte est sensible : n'accepter que la version précise auditée.
+compte = sortie / 'js/compte.js'
+if not compte.is_file() or hashlib.sha256(compte.read_bytes()).hexdigest() != 'bff4679f20b277f48872e5c144d85609e3e3eb8a0ddfadb862fab9890e04e4d9':
+    raise SystemExit('Version publique du compte différente : réconciliation manuelle obligatoire.')
+patch_compte = ROOT / 'tools/publication/i18n/js_compte_complement.js.patch'
+subprocess.run(['patch', '--batch', '--forward', '--dry-run', '-p1', '-i', str(patch_compte)], cwd=sortie, check=True)
+subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(patch_compte)], cwd=sortie, check=True)
+memoire = sortie / 'js/memoire.js'
+if not memoire.is_file() or hashlib.sha256(memoire.read_bytes()).hexdigest() != '99f561feb30a4e31d32d176acc5f7286e936d7b38d1369ad59905968c54edc37':
+    raise SystemExit('Version publique de la mémoire différente : réconciliation manuelle obligatoire.')
+patch_memoire = ROOT / 'tools/publication/i18n/js_memoire_complement.js.patch'
+subprocess.run(['patch', '--batch', '--forward', '--dry-run', '-p1', '-i', str(patch_memoire)], cwd=sortie, check=True)
+subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(patch_memoire)], cwd=sortie, check=True)
+accessibilite = sortie / 'js/accessibilite.js'
+if not accessibilite.is_file() or hashlib.sha256(accessibilite.read_bytes()).hexdigest() != 'c9e5b304c78cf25eee735987591c57cb3a08a77d59a999bcd3becf002d5743b4':
+    raise SystemExit('Version publique de l’accessibilité différente : réconciliation manuelle obligatoire.')
+patch_accessibilite = ROOT / 'tools/publication/i18n/js_accessibilite_complement.js.patch'
+subprocess.run(['patch', '--batch', '--forward', '--dry-run', '-p1', '-i', str(patch_accessibilite)], cwd=sortie, check=True)
+subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(patch_accessibilite)], cwd=sortie, check=True)
+subprocess.run([sys.executable, str(ROOT / 'tools/publication/annoter-surfaces-i18n.py'), str(sortie)], check=True)
 print(f'Copie locale créée : {sortie}')
 if manquantes:
     print(f'ATTENTION : essai incomplet, {len(manquantes)} annonces vocales absentes ou vides. Ne pas publier.')

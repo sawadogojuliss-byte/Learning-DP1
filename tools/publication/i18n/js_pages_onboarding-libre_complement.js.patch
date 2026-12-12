@@ -1,0 +1,37 @@
+--- a/js/pages/onboarding-libre.js
++++ b/js/pages/onboarding-libre.js
+@@ -21,11 +21,13 @@
+     return Math.min(FREE_MAX_MINUTES, Math.round(n));
+ }
+ 
+-function showFreeTimeError(message) {
++function showFreeTimeError(message, cle) {
+     const el = document.getElementById('freeTimeError');
+     if (!el) return;
+     el.style.display = message ? 'block' : 'none';
+     el.textContent = message || '';
++    if (message && cle === 'onboarding.freeMaximum') el.dataset.i18nErreur = cle;
++    else delete el.dataset.i18nErreur;
+ }
+ 
+ function setSameFreeTime(checked) {
+@@ -39,7 +41,7 @@
+ 
+ function clampFreeMinutes(next) {
+     if (next > FREE_MAX_MINUTES) {
+-        showFreeTimeError(window.StudyplanI18n ? window.StudyplanI18n.t('onboarding.freeMaximum') : 'Le temps libre ne peut pas dépasser 3 h par jour.');
++        showFreeTimeError(window.StudyplanI18n ? window.StudyplanI18n.t('onboarding.freeMaximum') : 'Le temps libre ne peut pas dépasser 3 h par jour.', 'onboarding.freeMaximum');
+         return FREE_MAX_MINUTES;
+     }
+     if (next < 0) return 0;
+@@ -114,6 +116,10 @@
+ 
+ // Repeindre uniquement la page visible sans changer la configuration.
+ document.addEventListener('studyplan:langue', function () {
++    var erreur = document.getElementById('freeTimeError');
++    if (erreur && erreur.dataset.i18nErreur === 'onboarding.freeMaximum' && window.StudyplanI18n) {
++        erreur.textContent = window.StudyplanI18n.t('onboarding.freeMaximum');
++    }
+     var page = document.getElementById('freeTimeModal');
+     if (page && page.classList.contains('active')) renderFreeTime();
+ });

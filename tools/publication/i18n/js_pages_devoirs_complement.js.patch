@@ -1,0 +1,29 @@
+--- a/js/pages/devoirs.js
++++ b/js/pages/devoirs.js
+@@ -1371,7 +1371,7 @@
+     var statut = document.getElementById('devoirsAnneeGrilleStatut');
+     var annee = Number(anneeEl && anneeEl.value), rempli = 0, incertain = 0;
+     if (!Number.isInteger(annee) || annee < 1900 || annee > 2100) {
+-        if (statut) statut.textContent = 'Indique une année complète entre 1900 et 2100.';
++        if (statut) statut.textContent = devoirsTr('work.fullYear', 'Indique une année complète entre 1900 et 2100.');
+         return;
+     }
+     devoirsPropositions.forEach(function (p) {
+@@ -1382,7 +1382,7 @@
+         if ((l.anneeSource && l.anneeSource !== annee) || date.getFullYear() !== annee || date.getMonth() !== l.mois || date.getDate() !== l.numero || date.getDay() !== l.jour) { incertain++; return; }
+         champ.value = devoirsCle(date); rempli++;
+     });
+-    if (statut) statut.textContent = rempli + ' date(s) complétée(s).' + (incertain ? ' ' + incertain + ' date(s) ne correspondent pas au jour indiqué : vérifie-les manuellement.' : ' Vérifie-les dans le document.');
++    if (statut) statut.textContent = devoirsTr('work.datesCompleted', '{count} date(s) complétée(s).', {count: rempli}) + (incertain ? ' ' + devoirsTr('work.datesUncertain', '{count} date(s) ne correspondent pas au jour indiqué : vérifie-les manuellement.', {count: incertain}) : ' ' + devoirsTr('work.checkDocument', 'Vérifie-les dans le document.'));
+ }
+ function devoirsUtiliserPlage(cle) {
+     var p = devoirsPropositions.find(function (v) { return v.cle === cle; });
+@@ -1970,7 +1970,7 @@
+     if (bacReglage) {
+         bacReglage.hidden = typeof ibYear === 'undefined' || ibYear !== 'DP2';
+         var bacEtat = document.getElementById('devoirsBacEtat');
+-        if (bacEtat) bacEtat.textContent = store.bac === true ? 'Oui' : store.bac === false ? 'Non' : 'Pas encore répondu';
++        if (bacEtat) bacEtat.textContent = store.bac === true ? devoirsTr('work.yes', 'Oui') : store.bac === false ? devoirsTr('work.no', 'Non') : devoirsTr('work.notAnswered', 'Pas encore répondu');
+     }
+     var listeM = document.getElementById('devoirsMatiereListe');
+     if (listeM) {

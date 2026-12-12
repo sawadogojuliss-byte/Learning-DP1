@@ -1,0 +1,42 @@
+--- a/js/memoire.js
++++ b/js/memoire.js
+@@ -1009,14 +1009,34 @@
+     location.replace(propre + location.search);
+ }
+ 
+-function memoireEffacer() {
+-    confirmerAction({
++function memoireEffacerTextes() {
++    var en = !!(window.StudyplanI18n && window.StudyplanI18n.langue() === 'en');
++    return en ? {
++        titre: 'Delete progress from this device?',
++        detail: 'Your profile and data saved on this device will be deleted. This action cannot be undone.',
++        action: 'Delete my progress'
++    } : {
+         titre: 'Effacer la progression de cet appareil ?',
+         detail: 'Ton profil et les données enregistrées sur cet appareil seront supprimés. Cette action est irréversible.',
+-        action: 'Effacer ma progression',
+-        confirmer: memoireEffacerConfirme
+-    });
++        action: 'Effacer ma progression'
++    };
++}
++function memoireEffacer() {
++    var textes = memoireEffacerTextes();
++    confirmerAction({ titre: textes.titre, detail: textes.detail, action: textes.action, confirmer: memoireEffacerConfirme });
++    var dialogue = document.getElementById('confirmationAction');
++    if (dialogue) dialogue.dataset.memoireEffacer = 'oui';
+ }
++document.addEventListener('studyplan:langue', function () {
++    var dialogue = document.querySelector('#confirmationAction[data-memoire-effacer="oui"]');
++    if (!dialogue) return;
++    var textes = memoireEffacerTextes(), titre = dialogue.querySelector('h3'), detail = dialogue.querySelector('p');
++    var boutons = dialogue.querySelectorAll('button');
++    if (titre) titre.textContent = textes.titre;
++    if (detail) detail.textContent = textes.detail;
++    if (boutons.length) boutons[boutons.length - 1].textContent = textes.action;
++    if (boutons.length > 1) boutons[0].textContent = window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' ? 'Cancel' : 'Annuler';
++});
+ 
+ function memoireEffacerConfirme() {
+     /* Pendant l'effacement, plus rien n'écrit les données : sinon la sauvegarde

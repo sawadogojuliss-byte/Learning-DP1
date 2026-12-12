@@ -36,10 +36,10 @@ const base = process.env.STUDY_SITE || 'http://127.0.0.1:8508/';
                     subject: document.querySelector('.subject-name').textContent,
                     grade: document.querySelector('.grade-input').value,
                     timetable: document.querySelector('#sideMenu button[onclick*="emploi"] p').textContent,
-                    weekPrevious: document.querySelector('#planningSemainePrecedente').getAttribute('aria-label'),
+                    weekPrevious: document.querySelector('#planningSemainePrecedente, [onclick="planningChangerSemaine(-1)"]').getAttribute('aria-label'),
                     score: document.querySelector('#welcomeName').textContent,
-                    exerciseSubject: document.querySelector('#exoListContainer .exo-card p').textContent,
-                    exerciseBody: document.querySelector('#exoListContainer .exo-card').textContent.includes('Mon devoir & notes'),
+                    exerciseSubject: document.querySelector('#exoListContainer :is(.exo-card, .exo-liste-carte) p').textContent,
+                    exerciseBody: document.querySelector('#exoListContainer :is(.exo-card, .exo-liste-carte)').textContent.includes('Mon devoir & notes'),
                     exerciseAction: document.querySelector('[data-exo-action="fait"]').textContent,
                     mood: document.querySelector('#encouragementCard h3').textContent,
                     sameQuote: soutienCitationIndex === quoteBefore

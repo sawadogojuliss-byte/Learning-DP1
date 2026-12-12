@@ -1,0 +1,11 @@
+--- a/js/pages/planning-base.js
++++ b/js/pages/planning-base.js
+@@ -801,7 +801,7 @@
+     const errEl = document.getElementById('activityTimeError');
+ 
+     if (!name) {
+-        errEl.textContent = 'Merci d\'entrer un nom d\'activité.';
++        errEl.textContent = planningTr('planning.activityNameRequired', 'Merci d’entrer un nom d’activité.');
+         errEl.style.display = 'block';
+         return;
+     }

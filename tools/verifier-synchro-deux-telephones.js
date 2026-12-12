@@ -110,6 +110,19 @@ function creerNuage() {
   }
   const db = { collection: (c) => ({ doc: (id) => doc(c, id), get: () => Promise.resolve({ docs: [], empty: true, forEach() {} }),
     where: () => ({ orderBy: () => ({ limit: () => ({ get: () => Promise.resolve({ docs: [], empty: true, forEach() {} }) }) }), get: () => Promise.resolve({ docs: [], empty: true, forEach() {} }) }) }) };
+  // Transactions fictives sérialisées : aucune écriture avant succès du callback.
+  let fileTransactions = Promise.resolve();
+  db.runTransaction = function (callback) {
+    const operation = fileTransactions.then(async function () {
+      const ecritures = [];
+      const tx = { get: ref => ref.get(), set: (ref, data, opts) => { ecritures.push({ref, data, opts}); } };
+      const resultat = await callback(tx);
+      for (const e of ecritures) await e.ref.set(e.data, e.opts);
+      return resultat;
+    });
+    fileTransactions = operation.catch(() => {});
+    return operation;
+  };
   return { docs, journal, ecoutes, db };
 }
 function firebaseFactice(nuage, uid, user) {

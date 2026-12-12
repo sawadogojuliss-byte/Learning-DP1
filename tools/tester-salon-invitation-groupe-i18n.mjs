@@ -72,6 +72,16 @@ try {
   assert.match(await hp.locator('#salonGroupeInfo').textContent(),/2 inscrits/);
   assert.match(await hp.locator('#salonListeMembres').innerText(),/Objectif : Finir mon devoir personnel/);
   assert.equal(await gp.locator('#salonObjectif').inputValue(),'Finir mon devoir personnel');
+  // Simuler une fin de séance sans serveur : le dialogue reste ouvert pendant la bascule.
+  room.chrono={mode:'focus',total:60,restant:60,running:true,fin:Date.now()+2000};room.revision++;
+  await hp.waitForFunction(()=>document.getElementById('salonCelebrationDialog').open, null, {timeout:10000});
+  assert.match(await hp.locator('#salonCelebrationTexte').textContent(),/séance de concentration/);
+  await hp.evaluate(()=>StudyplanI18n.choisir('en'));
+  assert.match(await hp.locator('#salonCelebrationTexte').textContent(),/focus session of 1 minute/);
+  assert.match(await hp.locator('#salonCelebrationProgression').textContent(),/session tracked on this device/);
+  assert.match(await hp.locator('#salonCelebrationPersonnes').textContent(),/Camille Étudiante/);
+  await hp.evaluate(()=>StudyplanI18n.choisir('fr'));
+  assert.match(await hp.locator('#salonCelebrationTexte').textContent(),/séance de concentration de 1 minute/);
   assert.deepEqual(host.errors,[]);assert.deepEqual(guest.errors,[]);
   await host.context.close();await guest.context.close();
   console.log(`Salon invitation et groupe FR/EN : saisies et données protégées à ${viewport.width} px`);

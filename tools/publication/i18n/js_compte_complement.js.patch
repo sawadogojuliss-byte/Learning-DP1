@@ -1,0 +1,173 @@
+--- a/js/compte.js
++++ b/js/compte.js
+@@ -24,11 +24,28 @@
+     return JSON.parse(json);
+ }
+ 
++// Libellés d'interface uniquement : jamais le nom ou la progression de l'élève.
++function compteLangue(fr, anglais) {
++    return window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' ? anglais : fr;
++}
++function compteMessageTraduit(texte) {
++    if (!window.StudyplanI18n || window.StudyplanI18n.langue() !== 'en') return texte || '';
++    var messages = {
++        'Connecté, mais la copie Google n’a pas pu être enregistrée. Réessaie.': 'Signed in, but the Google backup could not be saved. Please try again.',
++        'La connexion Google n’a pas pu s’ouvrir. Réessaie.': 'Google sign-in could not be opened. Please try again.',
++        'Réponse Google illisible.': 'The response from Google could not be read.',
++        'L’ID doit se terminer par .apps.googleusercontent.com.': 'The ID must end in .apps.googleusercontent.com.',
++        'Client ID enregistré. Choisis ton compte Google.': 'Client ID saved. Choose your Google account.',
++        'Ce fichier n’est pas une progression Studyplan.': 'This file is not a Studyplan progress backup.'
++    };
++    return messages[texte] || texte || '';
++}
+ function compteMessage(texte) {
+     var el = document.getElementById('compteMessage');
+     if (!el) return;
+     el.hidden = !texte;
+-    el.textContent = texte || '';
++    el.dataset.compteMessage = texte || '';
++    el.textContent = compteMessageTraduit(texte);
+ }
+ 
+ function compteChargerGIS() {
+@@ -1222,7 +1239,7 @@
+ function comptePoserBoutonCopie() {
+     if (window.compteSession && window.compteSession.sub) return;
+     var texte = document.getElementById('compteInviteTexte');
+-    if (texte) texte.textContent = COMPTE_INVITE;
++    if (texte) texte.textContent = compteLangue(COMPTE_INVITE, 'Sign in with Google again to restore your timetable and information.');
+     var invite = document.getElementById('compteInvite');
+     if (invite) invite.hidden = false;
+     var slot = document.getElementById('googleBtnSlot');
+@@ -1399,17 +1416,17 @@
+         if (window.__profilComplet) fermerCompte();
+         if (options.silencieux) return etat;
+         if (etat === 'restored' || etat === 'local') {
+-            if (typeof v3Toast === 'function') v3Toast(nom ? ('Emploi du temps de ' + nom + '.') : 'Progression retrouvée.', 'success');
++            if (typeof v3Toast === 'function') v3Toast(nom ? compteLangue('Emploi du temps de ' + nom + '.', nom + '’s timetable.') : compteLangue('Progression retrouvée.', 'Progress restored.'), 'success');
+         } else if (etat === 'uploaded' || etat === 'same') {
+-            if (typeof v3Toast === 'function') v3Toast(nom ? (nom + ' est lié à ce compte Google.') : 'Sauvegarde liée à ton compte Google.', 'success');
++            if (typeof v3Toast === 'function') v3Toast(nom ? compteLangue(nom + ' est lié à ce compte Google.', nom + ' is linked to this Google account.') : compteLangue('Sauvegarde liée à ton compte Google.', 'Backup linked to your Google account.'), 'success');
+         } else if (etat === 'echec') {
+             if (choisi && compteUtile(choisi)) {
+-                if (typeof v3Toast === 'function') v3Toast(nom ? ('Emploi du temps de ' + nom + '.') : 'Progression retrouvée.', 'success');
++                if (typeof v3Toast === 'function') v3Toast(nom ? compteLangue('Emploi du temps de ' + nom + '.', nom + '’s timetable.') : compteLangue('Progression retrouvée.', 'Progress restored.'), 'success');
+             } else {
+                 compteMessage('Connecté, mais la copie Google n’a pas pu être enregistrée. Réessaie.');
+             }
+         } else if (typeof v3Toast === 'function') {
+-            v3Toast(nom ? ('Compte de ' + nom + '.') : 'Choisis ton prénom.', 'info');
++            v3Toast(nom ? compteLangue('Compte de ' + nom + '.', nom + '’s account.') : compteLangue('Choisis ton prénom.', 'Choose your first name.'), 'info');
+         }
+         return etat;
+     });
+@@ -2594,7 +2611,7 @@
+             compteGisPret = true;
+         }
+         var texteInvite = document.getElementById('compteInviteTexte');
+-        if (texteInvite && !compteCopieEnAttente) texteInvite.textContent = COMPTE_INVITE;
++        if (texteInvite && !compteCopieEnAttente) texteInvite.textContent = compteLangue(COMPTE_INVITE, 'Sign in with Google again to restore your timetable and information.');
+         if (window.compteSession && window.compteSession.sub) {
+             var deja = document.getElementById('googleBtnSlot');
+             if (deja) deja.innerHTML = '';
+@@ -2617,7 +2634,7 @@
+             btn.appendChild(img);
+         }
+         var nomUtilisateur = (typeof userName !== 'undefined' && userName) || (session && compteNomLie(session.sub)) || '';
+-        btn.appendChild(document.createTextNode(session ? (nomUtilisateur || session.given_name || 'Compte') : 'Se connecter'));
++        btn.appendChild(document.createTextNode(session ? (nomUtilisateur || session.given_name || compteLangue('Compte', 'Account')) : compteLangue('Se connecter', 'Sign in')));
+     }
+     var profil = document.getElementById('compteProfil');
+     var invite = document.getElementById('compteInvite');
+@@ -2639,7 +2656,7 @@
+         var email = document.getElementById('compteEmail');
+         var avatar = document.getElementById('compteAvatar');
+ var nomLie = compteNomLie(session.sub) || (typeof userName !== 'undefined' ? userName : '');
+-        if (nom) nom.textContent = nomLie || session.name || session.given_name || 'Compte Google';
++        if (nom) nom.textContent = nomLie || session.name || session.given_name || compteLangue('Compte Google', 'Google account');
+         if (email) email.textContent = session.email || '';
+         if (avatar) {
+             avatar.hidden = !session.picture;
+@@ -2655,9 +2672,9 @@
+     if (input && !input.value) input.value = compteClientId();
+     var menuNom = document.getElementById('menuCompteNom');
+     var menuDetail = document.getElementById('menuCompteDetail');
+-    var nomMenu = session ? ((typeof userName !== 'undefined' && userName) || compteNomLie(session.sub) || session.given_name || 'Mon compte') : 'Mon compte';
++    var nomMenu = session ? ((typeof userName !== 'undefined' && userName) || compteNomLie(session.sub) || session.given_name || compteLangue('Mon compte', 'My account')) : compteLangue('Mon compte', 'My account');
+     if (menuNom) menuNom.textContent = nomMenu;
+-    if (menuDetail) menuDetail.textContent = session ? (session.email || 'Connecté avec Google') : 'Connexion Google';
++    if (menuDetail) menuDetail.textContent = session ? (session.email || compteLangue('Connecté avec Google', 'Signed in with Google')) : compteLangue('Connexion Google', 'Google sign-in');
+     var setup = document.getElementById('compteSetup');
+     if (setup && !compteClientId()) setup.open = true;
+ }
+@@ -2734,16 +2751,16 @@
+         if (typeof boiteMajMenu === 'function') boiteMajMenu();
+     }
+     compteRafraichir();
+-    if (typeof v3Toast === 'function') v3Toast('Compte Google déconnecté. Le nom et l’emploi du temps restent liés à ce compte.', 'info');
++    if (typeof v3Toast === 'function') v3Toast(compteLangue('Compte Google déconnecté. Le nom et l’emploi du temps restent liés à ce compte.', 'Signed out of Google. The name and timetable remain linked to this account.'), 'info');
+ }
+ 
+ function compteImprimerSemaine() {
+     var bouton = document.querySelector('#compteOutils button[onclick="compteImprimerSemaine()"]');
+     if (bouton && bouton.disabled) return;
+-    var libelle = 'Imprimer mon emploi du temps de la semaine';
++    var libelle = function () { return compteLangue('Imprimer mon emploi du temps de la semaine', 'Print my weekly timetable'); };
+     if (bouton) {
+         bouton.disabled = true;
+-        bouton.textContent = 'Préparation…';
++        bouton.textContent = compteLangue('Préparation…', 'Preparing…');
+     }
+     var polices = Promise.resolve();
+     if (document.fonts && document.fonts.load) {
+@@ -2761,7 +2778,7 @@
+         var zone = document.createElement('div');
+         zone.id = 'impressionSemaine';
+         var image = new Image();
+-        image.alt = 'Emploi du temps de la semaine';
++        image.alt = compteLangue('Emploi du temps de la semaine', 'Weekly timetable');
+         image.src = url;
+         zone.appendChild(image);
+         document.body.appendChild(zone);
+@@ -2776,11 +2793,11 @@
+         else lancer();
+     }).catch(function (e) {
+         console.error(e);
+-        if (typeof v3Toast === 'function') v3Toast('L’impression n’a pas pu être préparée.', 'info');
++        if (typeof v3Toast === 'function') v3Toast(compteLangue('L’impression n’a pas pu être préparée.', 'Could not prepare the printout.'), 'info');
+     }).then(function () {
+         if (bouton) {
+             bouton.disabled = false;
+-            bouton.textContent = libelle;
++            bouton.textContent = libelle();
+         }
+     });
+ }
+@@ -2842,7 +2859,7 @@
+                 var plus = compteRichesse(fusion) > compteRichesse(courant);
+                 compteBasculer(fusion, window.compteSession);
+                 compteArchiverProgression(fusion);
+-                if (plus && typeof v3Toast === 'function') v3Toast('Progression retrouvée.', 'success');
++                if (plus && typeof v3Toast === 'function') v3Toast(compteLangue('Progression retrouvée.', 'Progress restored.'), 'success');
+             }
+         };
+         try {
+@@ -2890,3 +2907,18 @@
+ if (typeof window.addEventListener === 'function') window.addEventListener('online', function () {
+     if (window.compteSession && window.compteSession.sub) compteProgressionPlanifier();
+ });
++
++// Mise à jour ciblée : aucun remplacement des noms, champs ou données de compte.
++document.addEventListener('studyplan:langue', function () {
++    var statut = document.getElementById('compteMessage');
++    if (statut && statut.dataset.compteMessage !== undefined) statut.textContent = compteMessageTraduit(statut.dataset.compteMessage);
++    var invite = document.getElementById('compteInviteTexte');
++    if (invite) invite.textContent = compteLangue(COMPTE_INVITE, 'Sign in with Google again to restore your timetable and information.');
++    var session = window.compteSession || null;
++    var btn = document.getElementById('navCompteBtn');
++    if (btn && !session) btn.textContent = compteLangue('Se connecter', 'Sign in');
++    var menuNom = document.getElementById('menuCompteNom');
++    if (menuNom && !session) menuNom.textContent = compteLangue('Mon compte', 'My account');
++    var detail = document.getElementById('menuCompteDetail');
++    if (detail) detail.textContent = session ? (session.email || compteLangue('Connecté avec Google', 'Signed in with Google')) : compteLangue('Connexion Google', 'Google sign-in');
++});
