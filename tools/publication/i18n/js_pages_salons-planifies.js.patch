@@ -1,0 +1,132 @@
+--- a/js/pages/salons-planifies.js
++++ b/js/pages/salons-planifies.js
+@@ -4,12 +4,40 @@
+     'use strict';
+     var URL_SERVICE = 'https://script.google.com/macros/s/AKfycbyj9XN-o0AJa34uk7e98ZTcVNGovwWVcZSeKIitj9iOGPQmjnCCd3_hwApgJXlYAmAqjA/exec', cleEssai = 'studyPlanIB_essaiSalons', essaiActif = null;
+     var endpoint = '', rafraichit = false, rafraichirEncore = false, annuaire = [], demandeId = '', signature = '', invitationsVues = Object.create(null), demandesEnAttente = [], compteNotifications = '', configCharge = null, chargerConfiguration = null, generationCompte = 0;
++    function en() { return !!(window.StudyplanI18n && window.StudyplanI18n.langue()==='en'); }
++    function tr(fr, anglais) { return en() ? anglais : fr; }
++    function traduireFormulaire() {
++        var textes = {
++            '.salons-rendezvous-surtitre':['UN MOMENT POUR AVANCER','TIME TO MAKE PROGRESS'],
++            '.salons-programme-surtitre':['BIEN MIEUX ENSEMBLE','BETTER TOGETHER'],
++            '.salons-programme-liste-titre':['Choisis tes camarades','Choose your classmates'],
++            '.salons-programme-liste-aide':['Compose ton équipe · 20 personnes maximum','Build your team · up to 20 people'],
++            '.salons-programme-visibilite span':['Je souhaite apparaître dans la liste et recevoir des demandes de séance. Mon adresse reste privée.','I want to appear in the list and receive session requests. My email address remains private.'],
++            'label[for="salonsPlanifiesRecherche"]':['Rechercher un camarade','Search for a classmate'],
++            '#salonsPlanifiesLimite':['La liste atteint sa limite : tous les membres ne sont pas affichés.','The list has reached its limit: not all members are shown.']
++        };
++        Object.keys(textes).forEach(function(sel){var e=document.querySelector(sel);if(e)e.textContent=tr(textes[sel][0],textes[sel][1]);});
++        function noeud(sel, index, fr, anglais){var e=document.querySelector(sel);if(e && e.childNodes[index])e.childNodes[index].nodeValue=tr(fr,anglais);}
++        noeud('#salonsPlanifiesOuvrir',0,'✦ Planifier une séance à l’avance ','✦ Schedule a session in advance ');
++        noeud('.salons-rendezvous-entete h3',0,'Ta prochaine séance','Your next session');
++        noeud('label[for="salonsPlanifiesNom"]',1,' Nom de la séance',' Session name');
++        noeud('label[for="salonsPlanifiesDate"]',1,' Début',' Start');
++        noeud('label[for="salonsPlanifiesFin"]',1,' Fin',' End');
++        noeud('.salons-fuseau',1,' Date et heure de ton appareil',' Date and time on your device');
++        noeud('#salonsPlanifiesAnnuaireInfo',1,' Noms et classes visibles · adresses e-mail privées',' Names and classes visible · email addresses private');
++        noeud('#salonsPlanifiesValider',0,'Planifier ma séance ','Schedule my session ');
++        $('salonsPlanifiesNom').placeholder=tr('Ex. Révisions de mathématiques','E.g. Maths revision');
++        $('salonsPlanifiesRecherche').placeholder=tr('Un prénom ou une classe…','A first name or class…');
++        $('salonsPlanifiesEffacerRecherche').setAttribute('aria-label',tr('Effacer la recherche','Clear search'));
++        $('salonsPlanifiesChoix').setAttribute('aria-label',tr('Camarades sélectionnés','Selected classmates'));
++        majSelection(); filtrerAnnuaire();
++    }
+     function $(id) { return document.getElementById(id); }
+     function el(tag, classe, texte) { var e=document.createElement(tag);if(classe)e.className=classe;if(texte!==undefined)e.textContent=texte;return e; }
+     function statut(texte, erreur) { var e=$('salonsPlanifiesStatut');if(e){e.textContent=texte;e.classList.toggle('erreur',!!erreur);} }
+     function idDemande() { var a=new Uint8Array(16);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return x.toString(16).padStart(2,'0');}).join(''); }
+     function message(code) {
+-        return ({'auth-requise':'Connecte-toi avec Google pour utiliser les salons planifiés.', 'google-requis':'Connecte-toi avec ton compte Google.', 'classe-requise':'Choisis d’abord ton année DP1 ou DP2 dans ton profil.', 'date-invalide':'Choisis une date comprise entre 15 minutes et 30 jours à partir de maintenant.', 'fin-invalide':'Choisis une heure de fin après le début, dans une limite de 12 heures.', 'inscription-requise':'Inscris-toi dans la liste des camarades pour accepter.', 'invitation-terminee':'Cette demande est annulée ou la séance a déjà commencé.', 'invite-indisponible':'Un camarade n’est plus disponible ou a atteint la limite de demandes.', 'annuaire-indisponible':'Impossible de charger l’annuaire. Réessaie plus tard.', 'annuaire-limite':'L’annuaire est trop volumineux pour être chargé.', 'limite-quotidienne':'La limite quotidienne de salons planifiés est atteinte.', 'identifiant-utilise':'Cette demande a déjà été utilisée avec d’autres informations.'})[code] || 'Service indisponible. Vérifie ta connexion ou réessaie plus tard.';
++        return ({'auth-requise':tr("Connecte-toi avec Google pour utiliser les salons planifiés.","Sign in with Google to use scheduled sessions."), 'google-requis':tr("Connecte-toi avec ton compte Google.","Sign in with your Google account."), 'classe-requise':tr("Choisis d’abord ton année DP1 ou DP2 dans ton profil.","First choose DP1 or DP2 in your profile."), 'date-invalide':tr("Choisis une date comprise entre 15 minutes et 30 jours à partir de maintenant.","Choose a date between 15 minutes and 30 days from now."), 'fin-invalide':tr("Choisis une heure de fin après le début, dans une limite de 12 heures.","Choose an end time after the start, within 12 hours."), 'inscription-requise':tr("Inscris-toi dans la liste des camarades pour accepter.","Join the classmates list to accept."), 'invitation-terminee':tr("Cette demande est annulée ou la séance a déjà commencé.","This request was cancelled or the session has already started."), 'invite-indisponible':tr("Un camarade n’est plus disponible ou a atteint la limite de demandes.","A classmate is no longer available or has reached the request limit."), 'annuaire-indisponible':tr("Impossible de charger l’annuaire. Réessaie plus tard.","Unable to load the directory. Please try again later."), 'annuaire-limite':tr("L’annuaire est trop volumineux pour être chargé.","The directory is too large to load."), 'limite-quotidienne':tr("La limite quotidienne de salons planifiés est atteinte.","The daily limit for scheduled sessions has been reached."), 'identifiant-utilise':tr("Cette demande a déjà été utilisée avec d’autres informations.","This request has already been used with different details.")})[code] || tr("Service indisponible. Vérifie ta connexion ou réessaie plus tard.","Service unavailable. Check your connection or try again later.");
+     }
+     function utilisateur() {
+         var user=window.firebase && firebase.auth && firebase.auth().currentUser;
+@@ -126,11 +154,11 @@
+     }
+     function majSelection() {
+         var coches=document.querySelectorAll('#salonsPlanifiesEleves input[name=salonsInvite]:checked'), n=coches.length, choix=$('salonsPlanifiesChoix');
+-        $('salonsPlanifiesSelection').textContent=n+' / 20 sélectionné'+(n>1?'s':'');
++        $('salonsPlanifiesSelection').textContent=en() ? n+' / 20 selected' : n+' / 20 sélectionné'+(n>1?'s':'');
+         choix.textContent='';choix.hidden=!n;
+         coches.forEach(function(check){
+             var nom=check.closest('label').querySelector('.salons-programme-personne-nom').textContent;
+-            var bouton=el('button','salons-choix-personne');bouton.type='button';bouton.setAttribute('aria-label','Retirer '+nom+' de la séance');
++            var bouton=el('button','salons-choix-personne');bouton.type='button';bouton.setAttribute('aria-label',tr('Retirer ','Remove ')+nom+tr(' de la séance',' from the session'));
+             bouton.appendChild(el('span','',nom));var croix=el('span','salons-choix-croix','×');croix.setAttribute('aria-hidden','true');bouton.appendChild(croix);
+             bouton.addEventListener('click',function(){check.checked=false;check.dispatchEvent(new Event('change',{bubbles:true}));$('salonsPlanifiesRecherche').focus();});choix.appendChild(bouton);
+         });
+@@ -148,9 +176,9 @@
+             total+=trouves;
+             groupe.querySelector('.salons-programme-groupe-compte').textContent=terme ? trouves+' / '+lignes.length : lignes.length+' '+(lignes.length>1?'élèves':'élève');
+             var vide=groupe.querySelector('.salons-programme-vide');vide.hidden=trouves>0;
+-            vide.querySelector('.salons-programme-vide-texte').textContent=terme && lignes.length ? 'Aucun résultat dans cette classe.' : 'Pas encore de camarades à afficher.';
++            vide.querySelector('.salons-programme-vide-texte').textContent=terme && lignes.length ? tr("Aucun résultat dans cette classe.","No results in this class.") : tr("Pas encore de camarades à afficher.","No classmates to display yet.");
+         });
+-        $('salonsPlanifiesResultats').textContent=terme ? total+' '+(total>1?'camarades trouvés':'camarade trouvé') : '';
++        $('salonsPlanifiesResultats').textContent=terme ? total+' '+(total>1?tr("camarades trouvés","classmates found"):tr("camarade trouvé","classmate found")) : '';
+     }
+     function afficherAnnuaire(data) {
+         annuaire=data.eleves||[];var cont=$('salonsPlanifiesEleves');
+@@ -159,7 +187,7 @@
+             var groupe=annuaire.filter(function(e){return e.classe===classe;});var field=el('fieldset','salons-programme-groupe');
+             var legend=el('legend','salons-programme-classe',classe);field.appendChild(legend);
+             var entete=el('div','salons-programme-groupe-entete');
+-            entete.appendChild(el('span','salons-programme-groupe-titre','La promo '+classe));
++            entete.appendChild(el('span','salons-programme-groupe-titre',tr("La promo ","Class of ")+classe));
+             entete.appendChild(el('span','salons-programme-groupe-compte'));field.appendChild(entete);
+             var vide=el('div','salons-programme-vide');vide.appendChild(el('span','salons-programme-vide-icone','✦'));vide.appendChild(el('span','salons-programme-vide-texte'));field.appendChild(vide);
+             groupe.forEach(function(membre){
+@@ -232,33 +260,33 @@
+         } finally {rafraichit=false;if(rafraichirEncore){rafraichirEncore=false;actualiser();}}
+     }
+     async function ouvrir() {
+-        statut('Connexion au service de planification…',false);
+-        if(!chargerConfiguration || !await chargerConfiguration()) {statut('Impossible de vérifier le service. Vérifie ta connexion puis réessaie.',true);return;}
+-        if(!endpoint){statut('La planification n’est pas disponible sur cet onglet. Les salons immédiats restent disponibles.',true);return;}
+-        statut('Préparation de la séance…',false);
++        statut(tr("Connexion au service de planification…","Connecting to the scheduling service…"),false);
++        if(!chargerConfiguration || !await chargerConfiguration()) {statut(tr("Impossible de vérifier le service. Vérifie ta connexion puis réessaie.","Unable to check the service. Check your connection and try again."),true);return;}
++        if(!endpoint){statut(tr("La planification n’est pas disponible sur cet onglet. Les salons immédiats restent disponibles.","Scheduling is unavailable in this tab. Immediate rooms are still available."),true);return;}
++        statut(tr("Préparation de la séance…","Preparing the session…"),false);
+         try {afficherAnnuaire(await appeler('membres'));statut('',false);$('salonsPlanifiesForm').hidden=false;}
+         catch(e){if(e.message!=='compte-change')statut(message(e.message),true);}
+     }
+     async function sauvegarderVisibilite(event) {
+         var toggle=event.target, valeur=toggle.checked;toggle.disabled=true;
+-        try{await appeler('inscription',{visible:valeur});statut(valeur?'Tu apparais dans la liste et tu acceptes les demandes de séance.':'Tu n’apparais plus dans la liste et les futurs rappels de séance sont désactivés.',false);await ouvrir();}
++        try{await appeler('inscription',{visible:valeur});statut(valeur?tr("Tu apparais dans la liste et tu acceptes les demandes de séance.","You appear in the list and accept session requests."):tr("Tu n’apparais plus dans la liste et les futurs rappels de séance sont désactivés.","You no longer appear in the list and future session reminders are disabled."),false);await ouvrir();}
+         catch(e){toggle.checked=!valeur;statut(message(e.message),true);}finally{toggle.disabled=false;}
+     }
+     async function programmer(event) {
+         event.preventDefault();var bouton=$('salonsPlanifiesValider'), nom=$('salonsPlanifiesNom').value.trim(), debut=new Date($('salonsPlanifiesDate').value).getTime(), fin=new Date($('salonsPlanifiesFin').value).getTime();
+         var invites=Array.prototype.map.call(document.querySelectorAll('#salonsPlanifiesEleves input:checked'),function(e){return e.value;});
+         var fuseau=Intl.DateTimeFormat().resolvedOptions().timeZone;
+-        if(!nom || !Number.isFinite(debut) || debut<Date.now()+15*60000 || debut>Date.now()+30*86400000) {statut('Choisis un nom et une date entre 15 minutes et 30 jours à partir de maintenant.',true);return;}
++        if(!nom || !Number.isFinite(debut) || debut<Date.now()+15*60000 || debut>Date.now()+30*86400000) {statut(tr("Choisis un nom et une date entre 15 minutes et 30 jours à partir de maintenant.","Choose a name and a date between 15 minutes and 30 days from now."),true);return;}
+         if(!Number.isFinite(fin) || fin<=debut || fin>debut+12*3600000){statut(message('fin-invalide'),true);return;}
+-        if(invites.length>20){statut('Choisis au maximum 20 camarades.',true);return;}
++        if(invites.length>20){statut(tr("Choisis au maximum 20 camarades.","Choose up to 20 classmates."),true);return;}
+         var contenu=JSON.stringify([nom,debut,fin,fuseau,invites]);
+         if(signature!==contenu){signature=contenu;demandeId=idDemande();}
+-        bouton.disabled=true;statut('Enregistrement de la séance…',false);
++        bouton.disabled=true;statut(tr("Enregistrement de la séance…","Saving the session…"),false);
+         try {
+             var resultat=await appeler('creer',{nom:nom,debut:debut,fin:fin,fuseau:fuseau,invites:invites,demandeId:demandeId});
+-            statut(resultat.annule ? 'Cette séance identique a déjà été annulée. Change les détails pour en créer une nouvelle.' : resultat.deja ? 'Cette séance existe déjà : aucun rappel supplémentaire n’a été créé.' : 'Séance enregistrée. Retrouve-la dans tes séances.',!!resultat.annule);
++            statut(resultat.annule ? tr("Cette séance identique a déjà été annulée. Change les détails pour en créer une nouvelle.","This identical session has already been cancelled. Change the details to create a new one.") : resultat.deja ? tr("Cette séance existe déjà : aucun rappel supplémentaire n’a été créé.","This session already exists: no extra reminder was created.") : tr("Séance enregistrée. Retrouve-la dans tes séances.","Session saved. Find it in your sessions."),!!resultat.annule);
+             $('salonsPlanifiesForm').hidden=true;$('salonsPlanifiesNom').value='';$('salonsPlanifiesDate').value='';$('salonsPlanifiesFin').value='';$('salonsPlanifiesRecherche').value='';$('salonsPlanifiesEleves').textContent='';majSelection();demandeId='';signature='';await actualiser();
+-        } catch(e) {statut(message(e.message)+' Si l’enregistrement n’a pas été confirmé, utilise le même formulaire pour réessayer.',true);}
++        } catch(e) {statut(message(e.message)+tr(" Si l’enregistrement n’a pas été confirmé, utilise le même formulaire pour réessayer."," If saving was not confirmed, use the same form to try again."),true);}
+         finally {bouton.disabled=false;}
+     }
+     function init() {
+@@ -287,6 +315,8 @@
+             '</form>';
+ 
+         racine.insertAdjacentElement('afterend',section);
++        traduireFormulaire();
++        document.addEventListener('studyplan:langue', traduireFormulaire);
+         var boutonAnnonce=el('button','salons-programme-notification');boutonAnnonce.type='button';boutonAnnonce.id='salonsPlanifiesAnnonce';boutonAnnonce.hidden=true;boutonAnnonce.setAttribute('aria-label','Séances : aucune demande non lue');boutonAnnonce.setAttribute('aria-expanded','false');boutonAnnonce.setAttribute('aria-controls','salonsPlanifiesBandeau');boutonAnnonce.innerHTML='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="m4.5 7 6.1 4.6a2.3 2.3 0 0 0 2.8 0L19.5 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="salonsPlanifiesBadge" class="salons-programme-badge" aria-hidden="true" hidden></span>';flamme.insertAdjacentElement('beforebegin',boutonAnnonce);
+         var bandeau=el('section','app-panel salons-programme-bandeau');bandeau.id='salonsPlanifiesBandeau';bandeau.setAttribute('aria-labelledby','salonsPageTitre');
+         bandeau.innerHTML='<div class="salons-page-layout">'+

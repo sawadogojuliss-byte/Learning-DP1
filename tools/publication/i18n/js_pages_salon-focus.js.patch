@@ -1,6 +1,6 @@
 --- a/js/pages/salon-focus.js
 +++ b/js/pages/salon-focus.js
-@@ -36,7 +36,113 @@
+@@ -36,7 +36,126 @@
      // barre Pomodoro personnelle (sélecteurs, tests et navigation restent isolés).
      function isolerEcranSalon() { var e=$('salonEcran'),p=$('panelPomodoro');if(e && p && e.parentNode!==p)p.appendChild(e); }
      isolerEcranSalon();
@@ -101,12 +101,25 @@
 +    "Départ du salon…": "Leaving the room…",
 +    "Micro coupé.": "Microphone muted."
 +});
++    Object.assign(salonMessagesReglages, {
++    "Rejoins le salon": "Join the room",
++    "Choisis le nom que les autres verront dans le salon. Tu peux rejoindre sans compte.": "Choose the name others will see in the room. You can join without an account.",
++    "Entrer dans le salon": "Enter the room",
++    "Connexion au salon": "Connecting to the room",
++    "Vérification de ton accès…": "Checking your access…",
++    "Vérification…": "Checking…",
++    "Reprendre ton salon": "Resume your room",
++    "Vérifier ton accès": "Check your access",
++    "Reconnecte-toi pour retrouver ton salon et son minuteur.": "Sign in again to return to your room and its timer.",
++    "La vérification n’a pas abouti. Réessaie avant de rejoindre.": "Verification did not succeed. Try again before joining.",
++    "Réessayer": "Try again"
++});
 +    function salonEn() { return !!(window.StudyplanI18n && window.StudyplanI18n.langue()==='en'); }
 +    function salonTexte(fr,en) { return salonEn()?en:fr; }
 +    function statut(id, message) {
 +        var el=$(id), valeur=message || '';
 +        if (!el) return;
-+        if (['salonStatutCreation','salonDureesStatut','salonVoixStatut','salonVoixDiagnosticResultat','salonMessage','salonInvitationStatut','salonEtatConnexion','salonChatEtat','salonCelebrationTitre','salonRituelInfo','salonQuitterBouton','salonPret','salonVerrou','salonBilan','salonGroupeInfo','salonPhase','salonInfoChrono','salonParticipantsInfo'].indexOf(id)!==-1) {
++        if (['salonStatutCreation','salonDureesStatut','salonVoixStatut','salonVoixDiagnosticResultat','salonMessage','salonInvitationStatut','salonEtatConnexion','salonChatEtat','salonCelebrationTitre','salonRituelInfo','salonQuitterBouton','salonPret','salonVerrou','salonBilan','salonGroupeInfo','salonPhase','salonInfoChrono','salonParticipantsInfo','salonInvitationTitre','salonInvitationDescription','salonRejoindreBouton'].indexOf(id)!==-1) {
 +            el.dataset.salonMessage=valeur;
 +            if (salonEn() && Object.prototype.hasOwnProperty.call(salonMessagesReglages,valeur)) valeur=salonMessagesReglages[valeur];
 +        }
@@ -115,7 +128,7 @@
      function propriete(el, cle, valeur) { if(el && el[cle]!==valeur) el[cle]=valeur; }
      function attribut(el, cle, valeur) { if(el && el.getAttribute(cle)!==valeur) el.setAttribute(cle,valeur); }
      function heure() { return session && typeof session.maintenant === 'function' ? session.maintenant() : Date.now(); }
-@@ -71,8 +177,8 @@
+@@ -71,8 +190,8 @@
          var b=$('salonBtnMicro');if(!b)return;
          b.disabled=!session || microEnCours || (!!conversation && !conversationPrete);
          b.setAttribute('aria-pressed',microActif?'true':'false');
@@ -126,7 +139,7 @@
      }
      function retirerSonVoix(id) {
          var el=sonsVoix.get(id);if(!el)return;versionEcoute++;sonsVoix.delete(id);
-@@ -190,6 +296,11 @@
+@@ -190,17 +309,36 @@
      window.addEventListener('pageshow',function(e){if(e.persisted && session && $('salonEcran') && !$('salonEcran').hidden)demarrerConversation(session);});
      var protections = null, editionPartage = false;
      var fichesSalon = ['objectif','groupe','preferences','bilan'];
@@ -135,10 +148,29 @@
 +        var originals={focusOptNotif:'Dans le salon, choisis le signal de fin dans Préférences. L’annonce vocale et la notification Pomodoro ne sont pas utilisées.',focusVoixActive:'Le salon utilise son propre signal de fin : les annonces vocales du Pomodoro personnel ne s’y déclenchent pas.',focusOptAuto:'Le minuteur commun ne passe pas automatiquement à la phase suivante.'};
 +        return salonEn() ? (en[id] || fr) : (originals[id] || fr);
 +    }
++    function salonLibellesFiches() {
++        return salonEn() ? {objectif:'Goal',groupe:'Group',preferences:'Preferences',bilan:'Summary'} : {objectif:'Objectif',groupe:'Groupe',preferences:'Préférences',bilan:'Bilan'};
++    }
++    function salonDescriptionsFiches() {
++        return salonEn() ? {objectif:'Set your intention for this session.',groupe:'Find the people and tools in your room.',preferences:'Personalise your experience at your own pace.',bilan:'Celebrate the time you have shared.'} : {objectif:'Définis ton intention pour cette séance.',groupe:'Retrouve les personnes et les outils de votre salon.',preferences:'Personnalise ton expérience, à ton rythme.',bilan:'Célèbre le temps que vous avez partagé.'};
++    }
++    function salonTraduireFiches() {
++        var labels=salonLibellesFiches(), descriptions=salonDescriptionsFiches();
++        fichesSalon.forEach(function(nom) {
++            var onglet=document.querySelector('[data-reunion-onglet="'+nom+'"] button span');
++            var page=document.querySelector('#focusReglages [data-page="reunion-'+nom+'"] .focus-page-titre');
++            if(onglet) onglet.textContent=labels[nom];
++            if(page) { var h=page.querySelector('h2'), p=page.querySelector('p'); if(h)h.textContent=labels[nom]; if(p)p.textContent=descriptions[nom]; }
++        });
++    }
      function installerFiches() {
          var menu=document.querySelector('#focusReglages .focus-tiroir-liste');
          var contenu=document.querySelector('#focusReglages .focus-tiroir-contenu');
-@@ -200,7 +311,7 @@
+-        var labels={objectif:'Objectif',groupe:'Groupe',preferences:'Préférences',bilan:'Bilan'};
+-        var descriptions={objectif:'Définis ton intention pour cette séance.',groupe:'Retrouve les personnes et les outils de votre salon.',preferences:'Personnalise ton expérience, à ton rythme.',bilan:'Célèbre le temps que vous avez partagé.'};
++        var labels=salonLibellesFiches(), descriptions=salonDescriptionsFiches();
+         var icones={objectif:'M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4',groupe:'M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM17 4a4 4 0 0 1 0 7M20 21v-2a4 4 0 0 0-2.5-3.7',preferences:'M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4',bilan:'M12 3a9 9 0 1 0 9 9h-9V3ZM15 3.5V9h5.5A9 9 0 0 0 15 3.5Z'};
+         // Les fonctions propres au minuteur individuel ne sont pas présentées
          // comme actives sur le minuteur commun.
          [['focusOptNotif','Dans le salon, choisis le signal de fin dans Préférences. L’annonce vocale et la notification Pomodoro ne sont pas utilisées.'],['focusVoixActive','Le salon utilise son propre signal de fin : les annonces vocales du Pomodoro personnel ne s’y déclenchent pas.'],['focusOptAuto','Le minuteur commun ne passe pas automatiquement à la phase suivante.']].forEach(function(info){
              var input=$(info[0]);if(!input)return;var label=input.closest('label');if(!label || label.nextElementSibling && label.nextElementSibling.classList.contains('salon-limite-reglage'))return;
@@ -147,7 +179,7 @@
          });
          fichesSalon.forEach(function(nom){
              var id='reunion-'+nom, carte=document.querySelector('[data-salon-fiche="'+nom+'"]');
-@@ -260,7 +371,7 @@
+@@ -260,7 +398,7 @@
          try { var memo=JSON.parse(sessionStorage.getItem('studyPlanIB_salon_session')||'{}'); memo.masque=true; sessionStorage.setItem('studyPlanIB_salon_session',JSON.stringify(memo)); } catch(e) {}
          $('salonEcran').hidden=true;$('salonRaccourci').hidden=false;
          if (location.hash.indexOf('#salon=')===0) adresseSalon(null);
@@ -156,7 +188,23 @@
          protegerReglages(session.role==='invite');
          if(focusOngletCourant.indexOf('reunion-')===0)focusChoisirOnglet('themes');
          focusFermer('focusReglages');focusPeindreParametres();chronoChargerReglagesVoix();
-@@ -296,7 +407,7 @@
+@@ -273,7 +411,7 @@
+         return naviguerPersonnel.apply(this,arguments);
+     };
+     window.salonMasquer=function(){if(!session)return;quitterVueSalon();focusMaison();};
+-    window.salonBasculerAstuce=function(){if(!session)return;var el=$('salonAstuce');el.hidden=!el.hidden;$('salonBtnAstuce').classList.toggle('is-on',!el.hidden);if(salle && salle.chrono)el.textContent=FOCUS_ASTUCES[salle.chrono.mode]||'';};
++    window.salonBasculerAstuce=function(){if(!session)return;var el=$('salonAstuce');el.hidden=!el.hidden;$('salonBtnAstuce').classList.toggle('is-on',!el.hidden);if(salle && salle.chrono)el.textContent=focusTr(salle.chrono.mode==='short'?'focus.tipShort':salle.chrono.mode==='long'?'focus.tipLong':'focus.tipFocus',FOCUS_ASTUCES[salle.chrono.mode]||'');};
+     window.salonFermerMini=function(){ $('salonPipLocal').hidden=true;if(miniSalon&&!miniSalon.closed)miniSalon.close();miniSalon=null; };
+     window.salonMiniLecteur=function(){
+         if(!session)return;
+@@ -290,13 +428,13 @@
+         var temps=focusTexte(c.restant), hote=session.role==='hote';
+         statut('salonPipTemps',temps);propriete($('salonPipPlay'),'hidden',!hote);statut('salonPipPlay',c.running?'❚❚':'▶');
+         if(miniSalon&&!miniSalon.closed){var doc=miniSalon.document,t=doc.getElementById('pipTime'),b=doc.getElementById('pipPlay'),scene=doc.getElementById('pipScene');
+-            if(t)t.textContent=temps;if(b){b.style.display=hote?'flex':'none';var play=b.querySelector('.pip-ico-play'),pause=b.querySelector('.pip-ico-pause');if(play)play.style.display=c.running?'none':'block';if(pause)pause.style.display=c.running?'block':'none';b.setAttribute('aria-label',c.running?'Pause':'Démarrer');}
++            if(t)t.textContent=temps;if(b){b.style.display=hote?'flex':'none';var play=b.querySelector('.pip-ico-play'),pause=b.querySelector('.pip-ico-pause');if(play)play.style.display=c.running?'none':'block';if(pause)pause.style.display=c.running?'block':'none';b.setAttribute('aria-label',c.running?'Pause':salonTexte('Démarrer','Start'));}
+             if(scene)scene.style.backgroundImage=$('salonDecor').style.backgroundImage;
+         }
      }
      function resumeSelection() {
          var selection=document.querySelectorAll('[name="salonPartage"]:checked').length;
@@ -165,7 +213,7 @@
      }
      function etatPersonnel() {
          var r = focusLireReglages(), f = FOCUS_FONDS[focusEtat.fond] || FOCUS_FONDS[0];
-@@ -468,7 +579,7 @@
+@@ -468,7 +606,7 @@
          var actif = !!(transport && typeof transport.creer === 'function' && typeof transport.rejoindre === 'function');
          $('salonCreer').disabled = !actif;
          statut('salonStatutCreation', actif ? '' : 'Le service de salon n’est pas encore activé.');
@@ -174,7 +222,50 @@
          if (invitation) {
              var dialog=$('salonInvitation');
              // Le dialogue doit être visible avant d'ouvrir la page Pomodoro.
-@@ -656,7 +767,7 @@
+@@ -476,7 +614,7 @@
+             if (reprise && reprise.role === 'invite') $('salonPseudo').value=coeur.texte(reprise.pseudo,30);
+             // Présenter le salon derrière la carte avant de demander le pseudo.
+             ouvrirPomodoro();adresseSalon(invitation);$('salonEcran').hidden=false;$('salonEcran').classList.add('salon-attente-invitation');
+-            $('salonTitre').textContent='Salon focus';$('salonPhase').textContent='Concentration';$('salonTemps').textContent='--:--';
++            $('salonTitre').textContent=salonTexte('Salon focus','Focus room');$('salonPhase').textContent='Concentration';$('salonTemps').textContent='--:--';
+             decor((FOCUS_FONDS[focusEtat.fond] || FOCUS_FONDS[0]).id,true);
+             if (dialog && !dialog.open) dialog.showModal();
+             if (!actif) { $('salonRejoindreBouton').disabled=true; statut('salonInvitationStatut','Le service de salon n’est pas encore activé.'); }
+@@ -496,25 +634,25 @@
+         }
+     }
+     function formulaireInvite() {
+-        verifierHote=false;$('salonInvitationTitre').textContent='Rejoins le salon';
+-        $('salonInvitationDescription').textContent='Choisis le nom que les autres verront dans le salon. Tu peux rejoindre sans compte.';
++        verifierHote=false;statut('salonInvitationTitre','Rejoins le salon');
++        statut('salonInvitationDescription','Choisis le nom que les autres verront dans le salon. Tu peux rejoindre sans compte.');
+         $('salonPseudo').hidden=false;$('salonPseudo').required=true;$('salonPseudoLabel').hidden=false;
+-        $('salonRejoindreBouton').textContent='Entrer dans le salon';$('salonRejoindreBouton').disabled=false;$('salonInvitationOrganisateur').hidden=false;$('salonInvitationInvite').hidden=true;statut('salonInvitationStatut','');
++        statut('salonRejoindreBouton','Entrer dans le salon');$('salonRejoindreBouton').disabled=false;$('salonInvitationOrganisateur').hidden=false;$('salonInvitationInvite').hidden=true;statut('salonInvitationStatut','');
+     }
+     function verifierOrganisateur() {
+         if(!invitation || occupe || !transport || typeof transport.reprendre!=='function')return;
+         var id=invitation, hoteConnu=!!(reprise && reprise.role==='hote');verifierHote=true;occupe=true;
+-        $('salonInvitationTitre').textContent='Connexion au salon';$('salonInvitationDescription').textContent='Vérification de ton accès…';
++        statut('salonInvitationTitre','Connexion au salon');statut('salonInvitationDescription','Vérification de ton accès…');
+         $('salonPseudo').hidden=true;$('salonPseudo').required=false;$('salonPseudoLabel').hidden=true;
+-        $('salonRejoindreBouton').textContent='Vérification…';$('salonRejoindreBouton').disabled=true;$('salonInvitationOrganisateur').hidden=true;$('salonInvitationInvite').hidden=true;statut('salonInvitationStatut','');
++        statut('salonRejoindreBouton','Vérification…');$('salonRejoindreBouton').disabled=true;$('salonInvitationOrganisateur').hidden=true;$('salonInvitationInvite').hidden=true;statut('salonInvitationStatut','');
+         Promise.resolve().then(function(){return transport.reprendre(id,reprise && reprise.identite);}).then(function(s){
+             if(invitation!==id)return;occupe=false;invitation=null;reprise=null;verifierHote=false;$('salonInvitation').close();ouvrirPomodoro();commencer(s,null,'');
+         }).catch(function(e){
+             if(invitation!==id)return;occupe=false;
+             if(!hoteConnu && e && (e.code==='auth-required' || e.code==='permission-denied')) { formulaireInvite();return; }
+-            $('salonInvitationTitre').textContent=hoteConnu?'Reprendre ton salon':'Vérifier ton accès';
+-            $('salonInvitationDescription').textContent=hoteConnu?'Reconnecte-toi pour retrouver ton salon et son minuteur.':'La vérification n’a pas abouti. Réessaie avant de rejoindre.';
+-            $('salonRejoindreBouton').textContent='Réessayer';$('salonRejoindreBouton').disabled=false;$('salonInvitationInvite').hidden=!hoteConnu;statut('salonInvitationStatut',erreur(e));
++            statut('salonInvitationTitre',hoteConnu?'Reprendre ton salon':'Vérifier ton accès');
++            statut('salonInvitationDescription',hoteConnu?'Reconnecte-toi pour retrouver ton salon et son minuteur.':'La vérification n’a pas abouti. Réessaie avant de rejoindre.');
++            statut('salonRejoindreBouton','Réessayer');$('salonRejoindreBouton').disabled=false;$('salonInvitationInvite').hidden=!hoteConnu;statut('salonInvitationStatut',erreur(e));
+         });
+     }
+     window.salonChoisirInvite=function(){if(!invitation || occupe)return;reprise=null;formulaireInvite();};
+@@ -656,7 +794,7 @@
      window.salonReinitialiser=function () { action('reinitialiser'); };
      window.salonModifierPartage=function () {
          if (!session || session.role !== 'hote') return;
@@ -183,7 +274,87 @@
          $('salonNom').value=salle.nom;$('salonNom').disabled=true;
          Object.keys(salle.options || {}).forEach(function(k){var el=document.querySelector('[name="salonPartage"][value="'+k+'"]');if(el)el.checked=!!salle.options[k];});
          editionPartage=true;resumeSelection();if($('focusReglages').hidden)focusBasculerReglages();focusChoisirOnglet('salon');
-@@ -1003,7 +1114,7 @@
+@@ -836,7 +974,7 @@
+         var plein=Math.min(n,seancesObservees.length+(c.mode==='focus' && c.running?1:0));
+         var html=focusCompteurHtml(reglagesSalon.compteur||'points',n,plein);
+         if(signatureCompteurSalon!==html){signatureCompteurSalon=html;el.innerHTML=html;}
+-        attribut(el,'aria-label',seancesObservees.length+' séances terminées suivies sur cet appareil ; objectif indicatif de '+n);
++        attribut(el,'aria-label',salonEn() ? seancesObservees.length+' completed sessions tracked on this device; indicative goal of '+n : seancesObservees.length+' séances terminées suivies sur cet appareil ; objectif indicatif de '+n);
+     }
+     function publierMembre(changement) {
+         var s=session;
+@@ -886,11 +1024,19 @@
+         propriete($('salonCoupPouce'),'disabled',!connecte || typeof session.demanderAide!=='function');
+         if(typeof session.personnaliser!=='function')statut('salonRituelInfo','Partage de l’objectif et rituel prêts : bientôt disponibles dans le salon.');
+         var bilan=salle.bilan;
+-        statut('salonBilan',bilan && Number.isFinite(bilan.secondes) && Number.isFinite(bilan.sessions) ? Math.floor(Math.max(0,bilan.secondes)/60)+' min de concentration · '+Math.max(0,bilan.sessions)+' session'+(bilan.sessions>1?'s':'')+' terminée'+(bilan.sessions>1?'s':'')+' ensemble' : (seancesObservees.length ? seancesObservees.length+' séance'+(seancesObservees.length>1?'s':'')+' de concentration suivie'+(seancesObservees.length>1?'s':'')+' sur cet appareil · '+Math.round(seancesObservees.reduce(function(t,x){return t+x.secondes;},0)/60)+' min.' : 'Vos séances de concentration suivies sur cet appareil apparaîtront ici.'));
++        var bilanTexte;
++        if(bilan && Number.isFinite(bilan.secondes) && Number.isFinite(bilan.sessions)) {
++            var sessions=Math.max(0,bilan.sessions), minutesBilan=Math.floor(Math.max(0,bilan.secondes)/60);
++            bilanTexte=salonEn() ? minutesBilan+' min of focus · '+sessions+' session'+(sessions===1?'':'s')+' completed together' : minutesBilan+' min de concentration · '+sessions+' session'+(sessions>1?'s':'')+' terminée'+(sessions>1?'s':'')+' ensemble';
++        } else if(seancesObservees.length) {
++            var nombre=seancesObservees.length, minutesObservees=Math.round(seancesObservees.reduce(function(t,x){return t+x.secondes;},0)/60);
++            bilanTexte=salonEn() ? nombre+' focus session'+(nombre===1?'':'s')+' tracked on this device · '+minutesObservees+' min.' : nombre+' séance'+(nombre>1?'s':'')+' de concentration suivie'+(nombre>1?'s':'')+' sur cet appareil · '+minutesObservees+' min.';
++        } else bilanTexte='Vos séances de concentration suivies sur cet appareil apparaîtront ici.';
++        statut('salonBilan',bilanTexte);
+         var etats=membres.map(etatPresence);
+         var recents=etats.filter(function(etat){return etat==='recente';}).length;
+         var prets=membres.filter(function(x){return x.pret;}).length;
+-        statut('salonGroupeInfo',membres.length ? membres.length+' inscrit'+(membres.length>1?'s':'')+' · '+recents+' activité'+(recents>1?'s':'')+' récente'+(recents>1?'s':'')+(prets?' · '+prets+' prêt'+(prets>1?'s':''):'') : 'Les participants apparaîtront ici.');
++        statut('salonGroupeInfo', membres.length ? (salonEn() ? membres.length+' registered · '+recents+' recently active'+(prets?' · '+prets+' ready':'') : membres.length+' inscrit'+(membres.length>1?'s':'')+' · '+recents+' activité'+(recents>1?'s':'')+' récente'+(recents>1?'s':'')+(prets?' · '+prets+' prêt'+(prets>1?'s':''):'')) : 'Les participants apparaîtront ici.');
+         var signature=JSON.stringify([membres.map(function(x){return [x.uid,x.pseudo,x.pret,x.objectifPartage,x.objectif,x.objectifFait,x.aide,x.encouragement];}),etats,discret,hote,connecte,salle.organisateurUid,session.uid,!!session.retirer,!!session.transferer,!!session.encourager]);
+         if(signature===signatureGroupe)return;signatureGroupe=signature;
+         var liste=$('salonListeMembres'), encouragements=$('salonEncouragements');liste.textContent='';encouragements.textContent='';
+@@ -902,19 +1048,19 @@
+             var avatar=document.createElement('span');avatar.className='salon-membre-avatar salon-avatar-'+(index%4);avatar.setAttribute('aria-hidden','true');avatar.textContent=Array.from(nom.trim())[0].toLocaleUpperCase();ligne.appendChild(avatar);
+             var contenu=document.createElement('div');contenu.className='salon-membre-contenu';
+             var nomLigne=document.createElement('div');nomLigne.className='salon-membre-nom';var label=document.createElement('strong');label.textContent=nom;nomLigne.appendChild(label);
+-            if(x.uid===salle.organisateurUid){var badge=document.createElement('span');badge.className='salon-membre-role';badge.textContent='Organisateur';nomLigne.appendChild(badge);}
+-            if(x.uid===session.uid){var vous=document.createElement('span');vous.className='salon-membre-vous';vous.textContent='Vous';nomLigne.appendChild(vous);}
++            if(x.uid===salle.organisateurUid){var badge=document.createElement('span');badge.className='salon-membre-role';badge.textContent=salonTexte('Organisateur','Host');nomLigne.appendChild(badge);}
++            if(x.uid===session.uid){var vous=document.createElement('span');vous.className='salon-membre-vous';vous.textContent=salonTexte('Vous','You');nomLigne.appendChild(vous);}
+             contenu.appendChild(nomLigne);
+-            var presence=document.createElement('span');presence.className='salon-membre-presence salon-presence-'+etats[index];presence.textContent=({recente:'Activité récente',ancienne:'Activité ancienne',inconnue:'Présence non vérifiée'})[etats[index]];contenu.appendChild(presence);
+-            if(x.pret){var pret=document.createElement('span');pret.className='salon-membre-detail';pret.textContent='Prêt';contenu.appendChild(pret);}
+-            if(x.objectifPartage && x.objectif){var objectif=document.createElement('p');objectif.className='salon-membre-objectif';objectif.textContent='Objectif : '+coeur.texte(x.objectif,160)+(x.objectifFait?' ✓':'');contenu.appendChild(objectif);}
+-            if(x.aide) { var info=document.createElement('p');info.className='salon-membre-detail';info.textContent='A besoin d’un coup de pouce';contenu.appendChild(info); }
++            var presence=document.createElement('span');presence.className='salon-membre-presence salon-presence-'+etats[index];presence.textContent=(salonEn()?{recente:'Recently active',ancienne:'Inactive',inconnue:'Presence unverified'}:{recente:'Activité récente',ancienne:'Activité ancienne',inconnue:'Présence non vérifiée'})[etats[index]];contenu.appendChild(presence);
++            if(x.pret){var pret=document.createElement('span');pret.className='salon-membre-detail';pret.textContent=salonTexte('Prêt','Ready');contenu.appendChild(pret);}
++            if(x.objectifPartage && x.objectif){var objectif=document.createElement('p');objectif.className='salon-membre-objectif';objectif.textContent=salonTexte('Objectif : ','Goal: ')+coeur.texte(x.objectif,160)+(x.objectifFait?' ✓':'');contenu.appendChild(objectif);}
++            if(x.aide) { var info=document.createElement('p');info.className='salon-membre-detail';info.textContent=salonTexte('A besoin d’un coup de pouce','Needs a little help');contenu.appendChild(info); }
+             if(x.encouragement) { var info2=document.createElement('p');info2.className='salon-membre-detail';info2.textContent=coeur.texte(x.encouragement,80);contenu.appendChild(info2); }
+             var actions=document.createElement('div');actions.className='salon-membre-actions';
+             function bouton(texte,fn){var b=document.createElement('button');b.type='button';b.className='salon-action-secondaire';b.textContent=texte;b.disabled=!connecte;b.addEventListener('click',fn);actions.appendChild(b);}
+-            if(hote && x.uid && x.uid!==session.uid && etats[index]==='recente' && typeof session.transferer==='function') bouton('Transférer',function(){if(window.confirm('Confier le rôle d’organisateur à '+coeur.texte(x.pseudo,30)+' ?'))appelGroupe('transferer',[x.uid]);});
+-            if(hote && x.uid && x.uid!==session.uid && typeof session.retirer==='function') bouton('Retirer',function(){if(window.confirm('Retirer '+coeur.texte(x.pseudo,30)+' du salon ?'))appelGroupe('retirer',[x.uid]);});
+-            if(x.aide && x.uid!==session.uid && typeof session.encourager==='function') bouton('Encourager',function(){appelGroupe('encourager',[x.uid]);});
++            if(hote && x.uid && x.uid!==session.uid && etats[index]==='recente' && typeof session.transferer==='function') bouton(salonTexte('Transférer','Transfer'),function(){if(window.confirm(salonEn() ? 'Make '+coeur.texte(x.pseudo,30)+' the host?' : 'Confier le rôle d’organisateur à '+coeur.texte(x.pseudo,30)+' ?'))appelGroupe('transferer',[x.uid]);});
++            if(hote && x.uid && x.uid!==session.uid && typeof session.retirer==='function') bouton(salonTexte('Retirer','Remove'),function(){if(window.confirm(salonEn() ? 'Remove '+coeur.texte(x.pseudo,30)+' from the room?' : 'Retirer '+coeur.texte(x.pseudo,30)+' du salon ?'))appelGroupe('retirer',[x.uid]);});
++            if(x.aide && x.uid!==session.uid && typeof session.encourager==='function') bouton(salonTexte('Encourager','Encourage'),function(){appelGroupe('encourager',[x.uid]);});
+             if(actions.childNodes.length)contenu.appendChild(actions);ligne.appendChild(contenu);liste.appendChild(ligne);
+         });
+     }
+@@ -957,8 +1103,8 @@
+         statut('salonPhase',({focus:'Concentration',short:'Pause courte',long:'Pause longue'})[c.mode]);
+         statut('salonTemps',focusTexte(c.restant));peindreStyleSalon(c);peindreMini(c);peindreCompteurSalon(c);
+         statut('salonInfoChrono',c.restant===0?'Temps écoulé · en attente de l’organisateur':(c.running?'En cours':'En pause'));
+-        attribut($('salonDemarrer'),'aria-label',c.running?'Pause':'Démarrer');propriete($('salonIconPlay').style,'display',c.running?'none':'block');propriete($('salonIconPause').style,'display',c.running?'block':'none');
+-        statut('salonAstuce',FOCUS_ASTUCES[c.mode]||'');
++        attribut($('salonDemarrer'),'aria-label',c.running?'Pause':salonTexte('Démarrer','Start'));propriete($('salonIconPlay').style,'display',c.running?'none':'block');propriete($('salonIconPause').style,'display',c.running?'block':'none');
++        statut('salonAstuce',focusTr(c.mode==='short'?'focus.tipShort':c.mode==='long'?'focus.tipLong':'focus.tipFocus',FOCUS_ASTUCES[c.mode]||''));
+         signalerFin(c);peindreGroupe();
+         $('salonDemarrer').classList.toggle('is-on',c.running);
+         [['salonBtnTaches','focusTaches'],['salonBtnSon','focusSons'],['salonBtnReglages','focusReglages']].forEach(function(pair){$(pair[0]).classList.toggle('is-on',!$(pair[1]).hidden);});
+@@ -990,7 +1136,7 @@
+         if(signature===signatureParticipants)return;
+         signatureParticipants=signature;zone.hidden=discret || !liste.length;
+         noms.textContent='';
+-        liste.forEach(function(m){var puce=document.createElement('span');puce.className='salon-participant'+(m.etat==='recente'?' salon-participant-recent':'');puce.textContent=m.nom;puce.title=m.etat==='recente'?'Activité récente':'Présence non vérifiée';noms.appendChild(puce);});
++        liste.forEach(function(m){var puce=document.createElement('span');puce.className='salon-participant'+(m.etat==='recente'?' salon-participant-recent':'');puce.textContent=m.nom;puce.title=m.etat==='recente'?salonTexte('Activité récente','Recently active'):salonTexte('Présence non vérifiée','Presence unverified');noms.appendChild(puce);});
+         var info=$('salonParticipantsInfo');var texteInfo=!connecte?'Connexion interrompue · présences non vérifiées':liste.some(function(m){return m.etat==='inconnue';})?'Présence de certains participants non vérifiée.':'';statut('salonParticipantsInfo',texteInfo);propriete(info,'hidden',!texteInfo);
+     }
+     function finirLocal(message, finOrganisateur) {
+@@ -1003,7 +1149,7 @@
          focusFermer('focusReglages');focusFermer('focusTaches');focusFermer('focusSons');
          focusPeindre();focusPeindreParametres();chronoChargerReglagesVoix();
          sonsPersonnels.forEach(focusLireSon);sonsPersonnels=[];focusPeindreSonBouton();connecte=false;occupe=false;
@@ -192,13 +363,27 @@
          pret();statut('salonStatutCreation',message||'Tu as quitté le salon.');
          editionPartage=false;
          if(finOrganisateur) {
-@@ -1024,5 +1135,17 @@
+@@ -1019,10 +1165,30 @@
+     }
+     window.salonQuitter=function () {
+         if(!session || occupe)return;
+-        if(session.role==='hote' && !window.confirm('Fermer le salon pour toutes les personnes présentes ?')) return;
++        if(session.role==='hote' && !window.confirm(salonTexte('Fermer le salon pour toutes les personnes présentes ?','Close the room for everyone?'))) return;
+         var s=session;occupe=true;fermerConversation();statut('salonMessage',s.role==='hote'?'Fermeture du salon…':'Départ du salon…');
          var operation=s.role==='hote'?s.fermer():s.quitter();
          Promise.resolve(operation).then(function(){if(session===s)finirLocal(s.role==='hote'?'Salon fermé.':'Tu as quitté le salon.');},function(e){occupe=false;$('salonSortieLocale').hidden=false;statut('salonVoixStatut','Micro coupé.');$('salonVoixReessayer').hidden=false;statut('salonMessage',erreur(e)+' Tu peux quitter cet appareil ; le salon peut rester ouvert pour les autres.');});
      };
 +    document.addEventListener('studyplan:langue', function () {
 +        resumeSelection();
-+        peindreMicro();
++        peindreMicro(); salonTraduireFiches();
++        if(session && salle) {
++            var liste=$('salonListeMembres'), boutons=liste ? Array.from(liste.querySelectorAll('button')) : [];
++            var index=boutons.indexOf(document.activeElement);
++            signatureGroupe=''; peindreGroupe();
++            signatureParticipants=''; peindreParticipants(Array.isArray(salle.membres) ? salle.membres : []);
++            if(index>=0 && liste) { var nouveau=liste.querySelectorAll('button')[index]; if(nouveau)nouveau.focus({preventScroll:true}); }
++            if(salle.chrono) statut('salonAstuce',focusTr(salle.chrono.mode==='short'?'focus.tipShort':salle.chrono.mode==='long'?'focus.tipLong':'focus.tipFocus',FOCUS_ASTUCES[salle.chrono.mode]||''));
++        }
 +        document.querySelectorAll('.salon-limite-reglage[data-limite-reglage]').forEach(function(note) {
 +            var texte=salonLimiteTexte(note.dataset.limiteReglage,note.textContent);
 +            note.textContent=texte; note.setAttribute('aria-label',texte);
@@ -206,7 +391,7 @@
 +        var titre=$('salonFormTitre'), badge=$('salonBadge');
 +        if(titre) titre.textContent=editionPartage ? salonTexte('Modifier le partage','Edit sharing settings') : salonTexte('Créer un salon','Create a room');
 +        if(badge) badge.textContent=transport && typeof transport.creer==='function' && typeof transport.rejoindre==='function' ? salonTexte('Version d’essai','Trial version') : salonTexte('En préparation','Coming soon');
-+        ['salonStatutCreation','salonDureesStatut','salonVoixStatut','salonVoixDiagnosticResultat','salonMessage','salonInvitationStatut','salonEtatConnexion','salonChatEtat','salonCelebrationTitre','salonRituelInfo','salonQuitterBouton','salonPret','salonVerrou','salonBilan','salonGroupeInfo','salonPhase','salonInfoChrono','salonParticipantsInfo'].forEach(function(id) { var el=$(id); if(el && el.dataset.salonMessage!==undefined) statut(id,el.dataset.salonMessage); });
++        ['salonStatutCreation','salonDureesStatut','salonVoixStatut','salonVoixDiagnosticResultat','salonMessage','salonInvitationStatut','salonEtatConnexion','salonChatEtat','salonCelebrationTitre','salonRituelInfo','salonQuitterBouton','salonPret','salonVerrou','salonBilan','salonGroupeInfo','salonPhase','salonInfoChrono','salonParticipantsInfo','salonInvitationTitre','salonInvitationDescription','salonRejoindreBouton'].forEach(function(id) { var el=$(id); if(el && el.dataset.salonMessage!==undefined) statut(id,el.dataset.salonMessage); });
 +    });
      window.salonSortieLocale=function(){if(!session)return;finirLocal('Tu as quitté sur cet appareil. Le salon peut être encore ouvert pour les autres.');};
  })();

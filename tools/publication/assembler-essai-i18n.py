@@ -48,6 +48,13 @@ with tempfile.TemporaryDirectory(prefix='study-i18n-analyse-') as tmp:
     patch = ROOT / 'tools/publication/i18n/js_pages_salon-focus.js.patch'
     subprocess.run(['patch', '--batch', '--forward', '--dry-run', '-p1', '-i', str(patch)], cwd=sortie, check=True)
     subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(patch)], cwd=sortie, check=True)
+    planification = sortie / 'js/pages/salons-planifies.js'
+    attendu_planification = '323d25db6e1740439ed4f8fdcacf4e7e0488dc4e73105a0ea31dce67f3d02259'
+    if not planification.is_file() or hashlib.sha256(planification.read_bytes()).hexdigest() != attendu_planification:
+        raise SystemExit('Version publique de la planification différente : réconciliation manuelle obligatoire.')
+    patch_planification = ROOT / 'tools/publication/i18n/js_pages_salons-planifies.js.patch'
+    subprocess.run(['patch', '--batch', '--forward', '--dry-run', '-p1', '-i', str(patch_planification)], cwd=sortie, check=True)
+    subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(patch_planification)], cwd=sortie, check=True)
 print(f'Copie locale créée : {sortie}')
 if manquantes:
     print(f'ATTENTION : essai incomplet, {len(manquantes)} annonces vocales absentes ou vides. Ne pas publier.')

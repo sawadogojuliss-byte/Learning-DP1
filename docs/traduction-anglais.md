@@ -1,5 +1,11 @@
 # Traduction anglaise de Studyplan — travail en cours
 
+## Salon : invitation et groupe — traduction en cours
+
+Sur la base de la publication `21945f647b23eafbec4c12d46e4e3969eabc274b`, les textes dynamiques de l'invitation, les titres des rubriques de séance, les rôles et actions sur les participants, les résumés de groupe et de concentration ainsi que les conseils du minuteur commun ont reçu des traductions FR/EN. Les noms et objectifs partagés restent ceux saisis par les participants. Les confirmations de retrait et de transfert affichent les noms originaux.
+
+Tests locaux à 320 et 1280 px avec deux participants simulés : invitation, changement de langue pendant une saisie, partage d'objectif, affichage des rôles et résumés, retour au français et préservation des données. Régressions en français des fonctions de groupe et des réglages personnels à 320, 390 et 1280 px ; tests FR/EN des réglages et citations. La copie de test ne contient pas toutes les voix et n'est pas publiable. D'autres textes dynamiques du salon et du minuteur restent à traduire : ce travail n'établit pas encore une traduction intégrale et n'a pas été publié.
+
 ## Pomodoro : prolongement de la traduction — non publiée
 
 La traduction a été étendue aux libellés fixes du salon (partage, groupe, réglages, messagerie et dialogues), à l'interface de sélection des voix et à 73 messages prédéfinis du salon, notamment ceux du micro et de la connexion. Les annonces audio restent françaises. Les noms, objectifs et messages saisis par les participants ne sont pas traduits. Tests FR/EN ciblés à 320 et 1280 px et tests simulés du salon, de la messagerie et de l'interface vocale réussis ; la structure des pages reste inchangée.
@@ -175,3 +181,7 @@ Les tests de conflits et double confirmation, l'accessibilité, l'import PDF/pho
 Le parcours public de planification guidée est maintenant préparé en FR/EN : choix de l'exercice, nombre et durée des séances, suggestions, confirmation, annulation et messages de disponibilité. Les dates des nouvelles propositions sont localisées à l'affichage seulement ; le libellé métier enregistré, les identifiants et les textes personnels restent inchangés. Les anciens libellés enregistrés sans date structurée sont conservés tels quels.
 
 Tests sur la reconstruction publique : parcours guidé FR/EN à 320 et 1280 px avec contrôle de l'absence d'écriture avant confirmation, puis sauvegarde réelle ; test public d'interactions et persistance à 320/390/1280 px ; test des créneaux et réconciliation protégée par hash. Une fenêtre déjà ouverte peut garder sa langue jusqu'à son prochain rendu ; la traduction de toutes les autres pages et tous leurs états reste à poursuivre. Les annonces vocales sont reportées à une étape ultérieure conformément à la demande.
+
+### Planifier une séance Pomodoro
+
+Le formulaire de planification, sa recherche de camarades, ses libellés accessibles et les principaux messages de validation et de service disposent de textes français et anglais. Le changement de langue conserve le nom saisi et les camarades sélectionnés ; leurs données ne sont pas traduites. Le test utilise exclusivement un service et des comptes fictifs. La page distincte des invitations et de l'historique des séances planifiées conserve encore des textes français ; les annonces vocales restent en français.
