@@ -1,6 +1,6 @@
 --- a/js/pages/pomodoro-parametres.js
 +++ b/js/pages/pomodoro-parametres.js
-@@ -132,6 +132,47 @@
+@@ -132,6 +132,152 @@
      ]
  };
  
@@ -26,12 +26,117 @@
 +    "Repose-toi, tu en as besoin": "Rest; you need it",
 +    "Respire, tu fais de ton mieux": "Breathe; you are doing your best"
 +};
++// Traductions des citations publiques, indexées par leur texte d’origine.
++Object.assign(FOCUS_CITATIONS_EN_PAR_TEXTE, {
++    "Ton objectif mérite mieux qu’un « demain » : commence aujourd’hui": "Your goal deserves better than ‘tomorrow’: start today",
++    "Ouvre ton cours : le premier pas est souvent le plus difficile": "Open your notes: the first step is often the hardest",
++    "Une page comprise aujourd’hui, c’est une page de moins à craindre": "One page understood today is one less to worry about",
++    "N’attends pas d’être prêt : commence et progresse en chemin": "Don’t wait until you feel ready: start and learn as you go",
++    "La motivation peut venir après le premier exercice, pas avant": "Motivation may come after the first exercise, not before",
++    "Ce chapitre ne se maîtrisera pas seul : accorde-lui ce moment": "This chapter won’t master itself: give it your time",
++    "Choisis une question et attaque-la, une ligne à la fois": "Choose a question and tackle it one line at a time",
++    "Ce que tu répètes aujourd’hui devient plus facile demain": "What you practise today becomes easier tomorrow",
++    "Tu n’as pas besoin de tout finir : avance sur une chose": "You don’t have to finish everything: make progress on one thing",
++    "Même cinq minutes de concentration peuvent relancer ta journée": "Even five focused minutes can help you get back on track",
++    "L’exercice qui résiste est peut-être celui qui te fera progresser": "The exercise you struggle with may be the one that helps you grow",
++    "Ne compte pas seulement les heures : cherche à comprendre": "Don’t just count the hours: aim to understand",
++    "Un essai imparfait t’apprend plus qu’une page laissée blanche": "An imperfect attempt teaches you more than a blank page",
++    "Le doute n’a pas besoin de disparaître pour que tu commences": "You don’t have to overcome every doubt before you begin",
++    "Reviens à ton objectif : quelle action peux-tu faire maintenant ?": "Return to your goal: what can you do right now?",
++    "Chaque notion éclaircie te donne un appui pour la suivante": "Each concept you clarify gives you a foundation for the next",
++    "Ferme les distractions, ouvre ton cours et donne-toi une chance": "Close the distractions, open your notes and give yourself a chance",
++    "La régularité construit ce que la précipitation ne peut pas": "Consistency builds what rushing cannot",
++    "Révise ce que tu peux aujourd’hui ; demain, tu auras une base": "Revise what you can today; tomorrow you’ll have a foundation",
++    "Une erreur corrigée est un progrès que tu peux emporter": "A corrected mistake is progress you can carry forward",
++    "Quand la tâche paraît immense, commence par la prochaine étape": "When the task feels overwhelming, start with the next step",
++    "Ton futur se prépare aussi dans les minutes que tu choisis d’étudier": "Your future is also shaped by the minutes you choose to study",
++    "Tu peux recommencer sans avoir à effacer les jours difficiles": "You can start again without erasing the difficult days",
++    "Pose ton téléphone un instant : ce moment appartient à ton projet": "Put your phone down for a moment: this time belongs to your goal",
++    "Fais le premier exercice, puis décide de la suite": "Do the first exercise, then decide what comes next",
++    "Le progrès ne fait pas toujours de bruit : continue à apprendre": "Progress isn’t always loud: keep learning",
++    "Ne laisse pas une mauvaise note décider de ta prochaine séance": "Don’t let one poor grade decide your next study session",
++    "Cherche une réponse, vérifie-la, puis essaie encore": "Look for an answer, check it, then try again",
++    "Aujourd’hui n’a pas besoin d’être parfait pour être utile": "Today doesn’t have to be perfect to be worthwhile",
++    "Le chapitre d’aujourd’hui peut devenir ta force de demain": "Today’s chapter can become tomorrow’s strength",
++    "Tu as le droit de trouver ça difficile et de continuer quand même": "It’s okay to find this hard and keep going anyway",
++    "Une séance commencée vaut mieux qu’un plan sans cesse repoussé": "A session started is better than a plan endlessly postponed",
++    "Le hasard ne favorise que les esprits préparés": "Chance favours the prepared mind",
++    "Avance à ton rythme, mais donne à ton objectif un vrai rendez-vous": "Move at your own pace, but make a real appointment with your goal",
++    "Chaque sujet que tu comprends agrandit le monde que tu peux explorer": "Every subject you understand expands the world you can explore",
++    "Imagine-toi expliquer demain ce qui te semblait impossible hier": "Imagine explaining tomorrow what seemed impossible yesterday",
++    "Étudier, c’est donner plus de chemins à tes rêves": "Studying gives your dreams more paths to follow",
++    "Derrière chaque compétence que tu admires, il y a un apprentissage": "Behind every skill you admire lies a journey of learning",
++    "Le savoir ne te demande pas d’être parfait, seulement de revenir": "Knowledge doesn’t ask you to be perfect, only to return",
++    "Une question bien posée peut ouvrir tout un chapitre": "A well-asked question can open up an entire chapter",
++    "Chaque page étudiée ajoute une pièce à ce que tu construis": "Every page you study adds a piece to what you’re building",
++    "Tu n’es pas encore au bout : c’est pour cela que tu apprends": "You’re not there yet: that’s why you’re learning",
++    "Comprendre une idée, c’est gagner une nouvelle façon de voir": "Understanding an idea gives you a new way to see",
++    "Ce que tu apprends aujourd’hui peut servir un projet qui te ressemble": "What you learn today could serve a project that matters to you",
++    "Ta curiosité peut transformer une leçon en découverte": "Your curiosity can turn a lesson into a discovery",
++    "Une difficulté n’est pas une porte fermée : cherche la clé": "A difficulty isn’t a locked door: look for the key",
++    "Ce problème a une logique : prends le temps de la découvrir": "There’s a logic to this problem: take time to find it",
++    "Apprendre, c’est rendre possibles des choix que tu n’avais pas encore": "Learning opens up choices you didn’t have before",
++    "Tes questions sont le début d’une compréhension plus profonde": "Your questions are the beginning of deeper understanding",
++    "Entraîne ton esprit : il peut aller plus loin que tu ne l’imagines": "Train your mind: it can go further than you imagine",
++    "L’avenir ne se dessine pas d’un coup : trace une ligne aujourd’hui": "The future isn’t drawn all at once: draw one line today",
++    "Un cours devient une force quand tu peux l’utiliser par toi-même": "A lesson becomes a strength when you can use it yourself",
++    "Tes efforts d’aujourd’hui nourrissent la personne que tu deviens": "Your efforts today nurture the person you’re becoming",
++    "Tu peux transformer « je ne sais pas » en « je vais apprendre »": "You can turn ‘I don’t know’ into ‘I’ll learn’",
++    "Regarde ce que tu sais déjà : appuie-toi dessus pour aller plus loin": "Look at what you already know: build on it to go further",
++    "Ce n’est pas seulement une leçon : c’est une capacité en devenir": "This isn’t just a lesson: it’s a skill in the making",
++    "La confiance grandit aussi quand tu tiens un engagement envers toi": "Confidence also grows when you keep a promise to yourself",
++    "Chaque exercice est une occasion de découvrir ce que tu peux améliorer": "Every exercise is a chance to discover what you can improve",
++    "Apprendre, c’est ouvrir une porte que personne ne peut franchir pour toi": "Learning opens a door no one else can walk through for you",
++    "Tes progrès ne ressemblent à aucun autre parcours, et c’est normal": "Your progress follows its own path, and that’s okay",
++    "N’aie pas peur de poser la question qui débloquera ta compréhension": "Don’t be afraid to ask the question that helps you understand",
++    "Tu peux faire de cette heure un point de départ": "You can make this hour a starting point",
++    "Ce que tu construis avec patience peut t’emmener loin": "What you build with patience can take you far",
++    "Étudie pour tes possibilités, pas seulement pour une note": "Study for your possibilities, not just for a grade",
++    "La curiosité te met en route ; la pratique t’aide à avancer": "Curiosity gets you started; practice helps you move forward",
++    "C’est en regardant qu’on apprend": "It is by watching that we learn",
++    "Une idée comprise peut changer ta façon d’aborder tout le reste": "One idea understood can change how you approach everything else",
++    "Demande de l’aide si nécessaire : apprendre n’est pas un chemin solitaire": "Ask for help when you need it: learning isn’t a solitary journey",
++    "Respire, choisis une seule tâche et avance à ton rythme": "Breathe, choose one task and move at your own pace",
++    "Une pause n’efface pas ton effort : elle peut t’aider à reprendre": "A break doesn’t erase your effort: it can help you return",
++    "Tu peux prendre soin de toi et avancer vers ton objectif": "You can care for yourself and still move towards your goal",
++    "Si tout semble trop lourd, réduis la tâche, pas ton ambition": "If everything feels too heavy, make the task smaller, not your ambition",
++    "Repose-toi quand il le faut, puis reviens à ton prochain pas": "Rest when you need to, then return to your next step",
++    "Ta valeur ne se mesure pas à la vitesse à laquelle tu comprends": "Your worth isn’t measured by how quickly you understand",
++    "Bois de l’eau, détends tes épaules, puis reprends une question": "Drink some water, relax your shoulders, then return to one question",
++    "Une journée difficile n’annule pas tous tes progrès": "One difficult day doesn’t undo all your progress",
++    "Travaille avec patience : tu apprends, tu ne te juges pas": "Work with patience: you’re learning, not judging yourself",
++    "Accorde-toi une pause avant que la fatigue décide pour toi": "Take a break before fatigue decides for you",
++    "Tu peux demander de l’aide et rester fier de ton travail": "You can ask for help and still be proud of your work",
++    "Une petite séance attentive est déjà une façon d’avancer": "Even a short, attentive session is a way forward",
++    "Quand tu bloques, respire et essaie une autre approche": "When you’re stuck, breathe and try another approach",
++    "Il est permis de ralentir pour mieux comprendre": "It’s okay to slow down so you can understand better",
++    "Ne te compare pas : concentre-toi sur ta prochaine étape": "Don’t compare yourself: focus on your next step",
++    "Ton cerveau a besoin de repos autant que de pratique": "Your brain needs rest as much as it needs practice",
++    "Sois exigeant avec ta méthode, bienveillant avec toi-même": "Be rigorous with your methods and kind to yourself",
++    "Ce soir, prépare une étape simple pour faciliter ton retour demain": "Tonight, prepare one simple step to make tomorrow’s return easier",
++    "Si tu es fatigué, fais une pause ; ton objectif peut attendre un peu": "If you’re tired, take a break; your goal can wait a little",
++    "Apprendre prend du temps : donne-toi le droit de progresser": "Learning takes time: give yourself permission to progress",
++    "Un résultat difficile est une information, pas une identité": "A difficult result is information, not your identity",
++    "Rappelle-toi pourquoi tu étudies, puis choisis un pas possible": "Remember why you study, then choose one manageable step",
++    "Tu n’as pas à tout porter maintenant : traite une chose à la fois": "You don’t have to carry everything now: take one thing at a time",
++    "Après une erreur, corrige-la sans te parler durement": "After a mistake, correct it without speaking harshly to yourself",
++    "Fais de la place à ton sommeil : demain aussi compte": "Make room for sleep: tomorrow matters too",
++    "Te reposer fait partie du chemin, pas de son abandon": "Resting is part of the journey, not giving up on it",
++    "Fais une pause sans culpabilité, puis reviens quand tu le peux": "Take a break without guilt, then return when you can",
++    "Ton rythme peut changer ; ton envie d’apprendre peut rester": "Your pace can change; your desire to learn can remain",
++    "Un pas calme et régulier vaut mieux qu’une course jusqu’à l’épuisement": "A calm, steady step is better than running to exhaustion",
++    "Tu n’as pas besoin de réussir du premier coup pour progresser": "You don’t have to succeed on the first try to make progress",
++    "Prends le temps de comprendre ce qui te manque, puis demande de l’aide": "Take time to understand what you need, then ask for help",
++    "Avant de reprendre, desserre les épaules et respire profondément": "Before you return, relax your shoulders and breathe deeply",
++    "Chaque retour à ton travail compte, même après une interruption": "Every return to your work counts, even after an interruption",
++    "Avancer sans t’épuiser, c’est aussi prendre ton objectif au sérieux": "Moving forward without exhausting yourself is also taking your goal seriously"
++});
 +function focusParamEn() { return !!(window.StudyplanI18n && window.StudyplanI18n.langue() === 'en'); }
 +function focusParamTexte(fr, en) { return focusParamEn() ? en : fr; }
 +function focusChangerTexte(el, texte) { if (el && el.textContent !== texte) el.textContent = texte; }
 +function focusParamNom(type, item) {
 +    var noms = {
-+        citation: { toutes: 'All quotes', motivation: 'Motivation', inspiration: 'Inspiration', 'bien-etre': 'Well-being' },
++        citation: { toutes: 'All quotes', motivation: 'Motivation', inspiration: 'Inspiration', 'bien-etre': 'Well-being', personnelle: 'My quote' },
 +        categorie: { tout: 'All', degrades: 'Gradients and colours', abstrait: 'Abstract', paysages: 'Landscapes', nature: 'Nature', fleurs: 'Flowers', sport: 'Sport', urbain: 'Urban', interieur: 'Indoors', anime: 'Animated' },
 +        style: { defaut: 'Default', barre: 'Progress bar', jauge: 'Gauge', matrice: 'Dot matrix', camembert: 'Pie chart' },
 +        police: { gras: 'Default bold', leger: 'Default light', doux: 'Soft', bulle: 'Bubble', 'minimal-leger': 'Minimal light', minimal: 'Minimal', serif: 'Serif', 'serif-condense': 'Condensed serif', sportif: 'Sporty', large: 'Extra wide', digital: 'Digital', manuscrite: 'Handwritten' },
@@ -48,7 +153,7 @@
  var FOCUS_STYLES_TEMPS = [
      { id: 'defaut', nom: 'Par défaut' },
      { id: 'barre', nom: 'Barre de progression' },
-@@ -245,7 +286,7 @@
+@@ -245,7 +391,7 @@
      if (reglages.citationCategorie === 'personnelle' && personnelle) return '\u201C' + personnelle + '\u201D';
      var liste = focusCitationsDeCategorie(reglages.citationCategorie);
      var citation = liste[jour % liste.length];
@@ -57,7 +162,7 @@
  }
  
  /* Remplit la liste déroulante des catégories et affiche le choix courant. */
-@@ -256,10 +297,11 @@
+@@ -256,10 +402,11 @@
          FOCUS_CATEGORIES_CITATIONS.forEach(function (c) {
              var o = document.createElement('option');
              o.value = c.id;
@@ -70,7 +175,7 @@
      if (sel.value !== r.citationCategorie) sel.value = r.citationCategorie;
  }
  
-@@ -350,7 +392,7 @@
+@@ -350,7 +497,7 @@
  
  function focusNomCategorieFonds(id) {
      for (var i = 0; i < FOCUS_CATEGORIES_FONDS.length; i++) {
@@ -79,7 +184,7 @@
      }
      return '';
  }
-@@ -361,7 +403,7 @@
+@@ -361,7 +508,7 @@
      bouton.className = 'focus-tuile focus-tuile-theme';
      bouton.setAttribute('data-index', String(index));
      bouton.setAttribute('aria-pressed', 'false');
@@ -88,7 +193,7 @@
      var anticiper = function () {
          if (typeof focusAmorcageUtile === 'function' && focusAmorcageUtile() && typeof focusDecoderImage === 'function') focusDecoderImage(item.src);
      };
-@@ -395,7 +437,7 @@
+@@ -395,7 +542,7 @@
              b.className = 'focus-filtre';
              b.setAttribute('data-cat', c.id);
              b.setAttribute('aria-pressed', 'false');
@@ -97,7 +202,7 @@
              b.onclick = function () { focusChoisirCategorieFonds(c.id); };
              filtres.appendChild(b);
          });
-@@ -416,11 +458,13 @@
+@@ -416,11 +563,13 @@
                  var tete = document.createElement('div');
                  tete.className = 'focus-rangee-tete';
                  var titre = document.createElement('h4');
@@ -113,7 +218,7 @@
                  voir.onclick = (function (id) { return function () { focusChoisirCategorieFonds(id); }; })(c.id);
                  tete.appendChild(titre);
                  tete.appendChild(voir);
-@@ -442,6 +486,16 @@
+@@ -442,6 +591,16 @@
              corps.appendChild(grille);
          }
      }
@@ -130,7 +235,7 @@
      focusMarquerThemes();
  }
  
-@@ -464,18 +518,30 @@
+@@ -464,18 +623,30 @@
  
  function focusConstruireChoix() {
      focusRemplirGrille('focusChoixTaille', FOCUS_TAILLES, 'taille', null, function (item) {
@@ -164,7 +269,7 @@
      if (typeof FOCUS_FONDS !== 'undefined') focusConstruireThemes();
  }
  
-@@ -631,32 +697,32 @@
+@@ -631,32 +802,32 @@
  function focusChoisirOption(cle, actif) {
      if (cle === 'notif' && actif) {
          if (typeof Notification === 'undefined') {
@@ -203,7 +308,7 @@
          focusPeindre();
          return;
      }
-@@ -670,9 +736,9 @@
+@@ -670,9 +841,9 @@
      var r = focusLireReglages();
      if (!r.notif || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
      var corps = fini === 'focus'
@@ -216,7 +321,7 @@
  }
  
  /* Enchaînement automatique : la phase suivante démarre seule, avec sa durée. */
-@@ -698,3 +764,8 @@
+@@ -698,3 +869,8 @@
          if (panneau && !panneau.hidden && typeof focusFermer === 'function') focusFermer('focusReglages');
      });
  }

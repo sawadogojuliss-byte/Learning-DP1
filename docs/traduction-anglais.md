@@ -1,5 +1,11 @@
 # Traduction anglaise de Studyplan — travail en cours
 
+## Citations et statistiques du Pomodoro — travail en cours
+
+La version publique de référence est `a5023d49595c2b2009f76c0c401fc607c3b20f3f`, qui comprend les thèmes traduits. Les 102 citations proposées par Studyplan ont une traduction anglaise identifiée par le texte source, sans changer leur ordre, leur catégorie ou la sélection quotidienne. La citation personnelle et les contenus saisis ne sont jamais traduits. La rubrique Citations et les textes restants de la rubrique Statistiques (dont l'état vide et l'intitulé accessible des périodes) sont traduits.
+
+Tests sur reconstruction locale incomplète : couverture des 102 citations, FR/EN à 320 et 1280 px, conservation du brouillon personnel et de la sélection, statistiques et navigation hebdomadaire, structure des pages publiques, thèmes, catégories et citation personnelle. Les citations déjà partagées en salon sont transmises comme texte par le salon et ne sont pas automatiquement retraduites dans la langue de chaque participant. La copie locale ne comprend pas les annonces vocales et ne doit pas être publiée directement.
+
 ## Section Thèmes du Pomodoro — travail après la publication bilingue
 
 La version publique `6404e7f71f7060b905fe3c56c203222be9e460a5` est le point de référence. Les candidats contrôlés par empreinte complètent les catégories et tous les noms des décors existants en anglais, y compris les 16 fonds animés et les photos importées. Les 11 vidéos ajoutées possédaient déjà des noms français ; ils sont conservés, tout comme les identifiants et indices enregistrés. La carte de photo personnelle, ses libellés accessibles et ses messages, y compris les erreurs, sont traduits et suivent le changement de langue sans supprimer la photo ni interrompre le minuteur.

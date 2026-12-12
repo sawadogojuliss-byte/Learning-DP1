@@ -1739,6 +1739,10 @@
 });
     Object.assign(DICTIONNAIRES.fr, { 'theme.privacyText': ' Enregistrée uniquement sur cet appareil.', 'theme.adviceStart': 'Choisis une photo ', 'theme.adviceLandscape': 'horizontale', 'theme.adviceFormat': ' (plus large que haute), au format ', 'theme.adviceTypes': 'JPG, PNG ou WebP', 'theme.adviceSize': ', de ', 'theme.adviceMax': '10 Mo maximum' });
     Object.assign(DICTIONNAIRES.en, { 'theme.privacyText': ' Saved only on this device.', 'theme.adviceStart': 'Choose a ', 'theme.adviceLandscape': 'landscape photo', 'theme.adviceFormat': ' (wider than it is tall), in ', 'theme.adviceTypes': 'JPG, PNG or WebP', 'theme.adviceSize': ' format, up to ', 'theme.adviceMax': '10 MB' });
+    Object.assign(DICTIONNAIRES.fr, {"quote.personal": "Ma citation", "quote.help": "Écris quelques mots : ils apparaîtront en haut du minuteur. Laisse vide pour retrouver une citation du jour.", "quote.placeholder": "Écris ta citation ici…", "quote.storage": "140 caractères maximum · enregistrée ici et synchronisée avec ton compte lorsque tu es connecté", "stats.syncInfo": "Tes statistiques suivent ton compte sur tes appareils connectés.", "stats.periodLabel": "Période"});
+    Object.assign(DICTIONNAIRES.en, {"quote.personal": "My quote", "quote.help": "Write a few words to display at the top of the timer. Leave this blank to use a daily quote.", "quote.placeholder": "Write your quote here…", "quote.storage": "Maximum 140 characters · saved on this device and synced with your account when you are signed in", "stats.syncInfo": "Your statistics follow your account across your signed-in devices.", "stats.periodLabel": "Period"});
+    Object.assign(DICTIONNAIRES.fr, { 'stats.empty': 'Aucun minuteur terminé sur cette période. Lance une séance de révision pour voir tes chiffres ici.' });
+    Object.assign(DICTIONNAIRES.en, { 'stats.empty': 'No timers completed in this period. Start a study session to see your statistics here.' });
     function t(cle, variables) {
         var valeur = DICTIONNAIRES[langue()][cle] || DICTIONNAIRES.fr[cle] || cle;
         return valeur.replace(/\{([a-zA-Z0-9_]+)\}/g, function (tout, nom) {

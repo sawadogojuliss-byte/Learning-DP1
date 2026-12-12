@@ -196,10 +196,14 @@
 -                        <label class="focus-champ-liste"><span>Catégorie</span><select id="focusCategorieCitation" class="focus-select" onchange="focusChoisirCategorieCitation(this.value)"></select></label>
 +                        <label class="focus-champ-liste"><span data-i18n="static.68a5341fc6bd">Catégorie</span><select id="focusCategorieCitation" class="focus-select" onchange="focusChoisirCategorieCitation(this.value)"></select></label>
                          <div class="focus-citation-personnelle">
-                             <label for="focusCitationPersonnelle">Ma citation</label>
-                             <p id="focusCitationPersonnelleAide">Écris quelques mots : ils apparaîtront en haut du minuteur. Laisse vide pour retrouver une citation du jour.</p>
-                             <textarea id="focusCitationPersonnelle" rows="3" maxlength="140" placeholder="Écris ta citation ici…" aria-describedby="focusCitationPersonnelleAide" oninput="focusSauverCitationPersonnelle(this)" onblur="focusPeindreParametres()"></textarea>
-                             <small>140 caractères maximum · enregistrée ici et synchronisée avec ton compte lorsque tu es connecté</small>
+-                            <label for="focusCitationPersonnelle">Ma citation</label>
+-                            <p id="focusCitationPersonnelleAide">Écris quelques mots : ils apparaîtront en haut du minuteur. Laisse vide pour retrouver une citation du jour.</p>
+-                            <textarea id="focusCitationPersonnelle" rows="3" maxlength="140" placeholder="Écris ta citation ici…" aria-describedby="focusCitationPersonnelleAide" oninput="focusSauverCitationPersonnelle(this)" onblur="focusPeindreParametres()"></textarea>
+-                            <small>140 caractères maximum · enregistrée ici et synchronisée avec ton compte lorsque tu es connecté</small>
++                            <label for="focusCitationPersonnelle" data-i18n="quote.personal">Ma citation</label>
++                            <p id="focusCitationPersonnelleAide" data-i18n="quote.help">Écris quelques mots : ils apparaîtront en haut du minuteur. Laisse vide pour retrouver une citation du jour.</p>
++                            <textarea id="focusCitationPersonnelle" rows="3" maxlength="140" placeholder="Écris ta citation ici…" data-i18n-placeholder="quote.placeholder" aria-describedby="focusCitationPersonnelleAide" oninput="focusSauverCitationPersonnelle(this)" onblur="focusPeindreParametres()"></textarea>
++                            <small data-i18n="quote.storage">140 caractères maximum · enregistrée ici et synchronisée avec ton compte lorsque tu es connecté</small>
                          </div>
 -                        <label class="focus-interrupteur focus-citation-bouton"><span class="focus-switch"><input id="focusOptCitation" type="checkbox" onchange="focusChoisirOption('citation', this.checked)"><i></i></span><span>Afficher la citation</span></label>
 +                        <label class="focus-interrupteur focus-citation-bouton"><span class="focus-switch"><input id="focusOptCitation" type="checkbox" onchange="focusChoisirOption('citation', this.checked)"><i></i></span><span data-i18n="static.37e8afae04e9">Afficher la citation</span></label>
@@ -216,7 +220,7 @@
                          <fieldset class="focus-voix-choix">
                              <legend>Choisis ta voix</legend>
                              <p>Elle annoncera la fin de ta séance et la durée de ta pause.</p>
-@@ -403,12 +403,12 @@
+@@ -403,14 +403,14 @@
                                  <label class="focus-voix-option"><input type="radio" name="focusVoixType" value="masculine" onchange="chronoChoisirVoix(this.value)"><span class="focus-voix-tuile"><span class="focus-voix-icone" aria-hidden="true">♫</span><span><strong>Voix masculine</strong></span><span class="focus-voix-coche" aria-hidden="true">✓</span></span></label>
                              </div>
                          </fieldset>
@@ -227,10 +231,14 @@
                  </section>
                  <section class="focus-tiroir-page" data-page="statistiques" hidden>
 -                    <header class="focus-page-titre"><h2>Statistiques</h2><p>Tes statistiques suivent ton compte sur tes appareils connectés.</p></header>
-+                    <header class="focus-page-titre"><h2 data-i18n="static.de2151f9fcb9">Statistiques</h2><p>Tes statistiques suivent ton compte sur tes appareils connectés.</p></header>
-                     <div id="statsPeriodes" class="focus-filtres stats-periodes" role="group" aria-label="Période"></div>
-                     <p id="statsVide" class="stats-vide" hidden>Aucun minuteur terminé sur cette période. Lance une séance de révision pour voir tes chiffres ici.</p>
+-                    <div id="statsPeriodes" class="focus-filtres stats-periodes" role="group" aria-label="Période"></div>
+-                    <p id="statsVide" class="stats-vide" hidden>Aucun minuteur terminé sur cette période. Lance une séance de révision pour voir tes chiffres ici.</p>
++                    <header class="focus-page-titre"><h2 data-i18n="static.de2151f9fcb9">Statistiques</h2><p data-i18n="stats.syncInfo">Tes statistiques suivent ton compte sur tes appareils connectés.</p></header>
++                    <div id="statsPeriodes" class="focus-filtres stats-periodes" role="group" aria-label="Période" data-i18n-aria="stats.periodLabel"></div>
++                    <p id="statsVide" class="stats-vide" hidden data-i18n="stats.empty">Aucun minuteur terminé sur cette période. Lance une séance de révision pour voir tes chiffres ici.</p>
                      <div id="statsCartes" class="stats-cartes"></div>
+                     <div id="statsSemaine" class="stats-semaine"></div>
+                 </section>
 @@ -419,7 +419,7 @@
          <div id="focusSons" class="focus-sons" hidden onclick="focusFermerSonsSiFond(event)">
              <div class="focus-sons-carte" role="dialog" aria-label="Sons">
