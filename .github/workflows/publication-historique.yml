@@ -216,6 +216,7 @@ jobs:
           STUDY_I18N_SCRIPT="$GITHUB_WORKSPACE/site/js/pages/i18n.js" STUDY_STATS_SCRIPT="$GITHUB_WORKSPACE/site/js/pages/statistiques.js" executer_test correctif/tools/tester-statistiques-i18n.cjs
           executer_test correctif/tools/tester-pomodoro-public-i18n.cjs
           executer_test correctif/tools/tester-themes-pomodoro-public-i18n.cjs
+          executer_test correctif/tools/tester-videos-hd.mjs
           executer_test correctif/tools/tester-citations-statistiques-public-i18n.cjs
           executer_test correctif/tools/tester-minuteur-salon-reglages-i18n.cjs
           executer_test correctif/tools/tester-salon-invitation-groupe-i18n.mjs
