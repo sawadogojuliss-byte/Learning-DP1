@@ -253,7 +253,7 @@
      focusRemplirGrille('focusChoixStyle', FOCUS_STYLES_TEMPS, 'style', null, function (item) {
 -        return '<span class="focus-tuile-image focus-tuile-miniature">' + FOCUS_MINI[item.id] + '</span>' + focusTuileNom(item.nom);
 +        return '<span class="focus-tuile-image focus-tuile-miniature">' + FOCUS_MINI[item.id] + '</span>' + focusTuileNom(focusParamNom('style', item));
-+    });
+     });
 +    ['taille', 'police', 'style'].forEach(function (type) {
 +        var listes = { taille: FOCUS_TAILLES, police: FOCUS_POLICES, style: FOCUS_STYLES_TEMPS };
 +        var ids = { taille: 'focusChoixTaille', police: 'focusChoixPolice', style: 'focusChoixStyle' };
@@ -264,12 +264,33 @@
 +            var label = b.querySelector('.focus-tuile-nom');
 +            if (item && label) focusChangerTexte(label, focusParamNom(type, item));
 +        });
-     });
++    });
 +    if (typeof focusTraduireTuilesCompteurs === 'function') focusTraduireTuilesCompteurs();
      if (typeof FOCUS_FONDS !== 'undefined') focusConstruireThemes();
  }
  
-@@ -631,32 +802,32 @@
+@@ -616,9 +787,19 @@
+     return html;
+ }
+ 
++var FOCUS_MESSAGES_REGLAGE = [
++    ['Les notifications ne sont pas disponibles dans ce navigateur.', 'Notifications are not available in this browser.'],
++    ['Notifications bloquées : autorise-les dans les réglages du navigateur.', 'Notifications are blocked. Allow them in your browser settings.'],
++    ["Demande d'autorisation en cours…", 'Requesting permission…'],
++    ['Notifications activées.', 'Notifications enabled.'],
++    ['Notifications non autorisées.', 'Notifications not permitted.']
++];
+ function focusMessageReglage(texte) {
+     var statut = document.getElementById('focusStatutReglage');
+-    if (statut) statut.textContent = texte || '';
++    if (!statut) return;
++    var index = FOCUS_MESSAGES_REGLAGE.findIndex(function (paire) { return paire.indexOf(texte) !== -1; });
++    statut.dataset.messageReglage = String(index);
++    statut.textContent = index < 0 ? (texte || '') : FOCUS_MESSAGES_REGLAGE[index][focusParamEn() ? 1 : 0];
+ }
+ 
+ /* Un choix de style, de police, de format ou de taille. */
+@@ -631,32 +812,32 @@
  function focusChoisirOption(cle, actif) {
      if (cle === 'notif' && actif) {
          if (typeof Notification === 'undefined') {
@@ -308,7 +329,7 @@
          focusPeindre();
          return;
      }
-@@ -670,9 +841,9 @@
+@@ -670,9 +851,9 @@
      var r = focusLireReglages();
      if (!r.notif || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
      var corps = fini === 'focus'
@@ -321,7 +342,7 @@
  }
  
  /* Enchaînement automatique : la phase suivante démarre seule, avec sa durée. */
-@@ -698,3 +869,8 @@
+@@ -698,3 +879,13 @@
          if (panneau && !panneau.hidden && typeof focusFermer === 'function') focusFermer('focusReglages');
      });
  }
@@ -329,4 +350,9 @@
 +// Mettre à jour les labels déjà construits, sans reconstruire les grilles ni toucher aux réglages.
 +if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('studyplan:langue', function () {
 +    focusPeindreParametres();
++    var message = document.getElementById('focusStatutReglage');
++    var index = message && Number(message.dataset.messageReglage);
++    if (message && message.dataset.messageReglage !== undefined && index >= 0 && FOCUS_MESSAGES_REGLAGE[index]) {
++        message.textContent = FOCUS_MESSAGES_REGLAGE[index][focusParamEn() ? 1 : 0];
++    }
 +});

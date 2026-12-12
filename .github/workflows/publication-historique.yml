@@ -92,7 +92,7 @@ jobs:
               echo "Un autre déploiement est en cours : arrêt avant publication."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "a5023d49595c2b2009f76c0c401fc607c3b20f3f" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
+          test "$actif" = "fa4f5d1c5843eb432c0aa1ce51449b6de4cc0496" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
           type=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type)
           test "$type" = workflow || { echo "Configurer d'abord GitHub Pages sur GitHub Actions."; exit 1; }
       - name: Assembler les changements publiés et la légende
@@ -164,6 +164,8 @@ jobs:
           mv site site-public
           mv site-traduit site
           node --check site/js/pages/i18n.js
+          node --check site/js/pages/pomodoro-parametres.js
+          node --check site/js/pages/salon-focus.js
           node --check site/js/pages/planning-interface.js
           node --check site/js/pages/emploi-temps.js
           node --check site/js/pages/exercices.js
@@ -213,6 +215,7 @@ jobs:
           executer_test correctif/tools/tester-pomodoro-public-i18n.cjs
           executer_test correctif/tools/tester-themes-pomodoro-public-i18n.cjs
           executer_test correctif/tools/tester-citations-statistiques-public-i18n.cjs
+          executer_test correctif/tools/tester-minuteur-salon-reglages-i18n.cjs
           executer_test correctif/tools/tester-ocr-public-i18n.cjs
           executer_test correctif/tools/tester-accessibilite.cjs
           executer_test correctif/tools/tester-navigation-statistiques.cjs
@@ -324,7 +327,7 @@ jobs:
               echo "Un autre déploiement est en cours : publication annulée."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "a5023d49595c2b2009f76c0c401fc607c3b20f3f" || { echo "Le site public a changé : publication annulée."; exit 1; }
+          test "$actif" = "fa4f5d1c5843eb432c0aa1ce51449b6de4cc0496" || { echo "Le site public a changé : publication annulée."; exit 1; }
       - name: Publier le site testé
         id: deploiement
         uses: actions/deploy-pages@v4

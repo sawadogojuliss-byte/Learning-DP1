@@ -7,6 +7,7 @@ empreintes de réconciliation sont vérifiées par l'analyseur. Par défaut les
 --sans-voix n'autorise qu'un essai incomplet, jamais une publication.
 """
 import argparse
+import hashlib
 import json
 import shutil
 import subprocess
@@ -38,6 +39,15 @@ with tempfile.TemporaryDirectory(prefix='study-i18n-analyse-') as tmp:
             cible = sortie / nom
             cible.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(analyse / nom, cible)
+    # Le salon n'existait pas dans la branche historique : ne réconcilier
+    # ce fichier public que sur sa version exacte et sans modifier la base.
+    salon = sortie / 'js/pages/salon-focus.js'
+    attendu = '73040dbdf919745c67c0069054057c3387c259af5d81ac27ea3b7ffecf90e661'
+    if not salon.is_file() or hashlib.sha256(salon.read_bytes()).hexdigest() != attendu:
+        raise SystemExit('Version publique du salon différente : réconciliation manuelle obligatoire.')
+    patch = ROOT / 'tools/publication/i18n/js_pages_salon-focus.js.patch'
+    subprocess.run(['patch', '--batch', '--forward', '--dry-run', '-p1', '-i', str(patch)], cwd=sortie, check=True)
+    subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(patch)], cwd=sortie, check=True)
 print(f'Copie locale créée : {sortie}')
 if manquantes:
     print(f'ATTENTION : essai incomplet, {len(manquantes)} annonces vocales absentes ou vides. Ne pas publier.')

@@ -1,0 +1,212 @@
+--- a/js/pages/salon-focus.js
++++ b/js/pages/salon-focus.js
+@@ -36,7 +36,113 @@
+     // barre Pomodoro personnelle (sélecteurs, tests et navigation restent isolés).
+     function isolerEcranSalon() { var e=$('salonEcran'),p=$('panelPomodoro');if(e && p && e.parentNode!==p)p.appendChild(e); }
+     isolerEcranSalon();
+-    function statut(id, message) { var el = $(id), valeur = message || ''; if (el && el.textContent !== valeur) el.textContent = valeur; }
++    // Ne traduire que des messages d'interface identifiés, jamais les noms ou messages des participants.
++    var salonMessagesReglages = {
++    "Le service de salon n’est pas encore activé.": "The room service is not yet enabled.",
++    "Donne un nom à ton salon.": "Give your room a name.",
++    "Création en cours…": "Creating room…",
++    "Mets le minuteur en pause avant de changer les durées.": "Pause the timer before changing the durations.",
++    "Choisis des durées valides : 1 à 180 minutes de concentration, 1 à 60 minutes de pause et 1 à 12 séances.": "Choose valid durations: 1 to 180 minutes of focus, 1 to 60 minutes for breaks and 1 to 12 sessions.",
++    "Durées appliquées à tout le salon.": "Durations applied to the whole room.",
++    "Modification non confirmée. Réessaie.": "Change not confirmed. Please try again.",
++    "Connexion interrompue. Réessaie quand le réseau revient.": "Connection lost. Try again when the network returns.",
++    "Connecte-toi à ton compte Google pour créer ou reprendre ton salon.": "Sign in to your Google account to create or resume your room.",
++    "La connexion anonyme doit être activée pour les invités.": "Anonymous sign-in must be enabled for guests.",
++    "Ce salon est verrouillé : les nouvelles entrées sont suspendues.": "This room is locked: new entries are paused.",
++    "Impossible de synchroniser l’heure du salon. Vérifie ta connexion.": "Unable to synchronise the room clock. Check your connection.",
++    "Ce salon est fermé, expiré ou introuvable.": "This room is closed, expired or unavailable.",
++    "Le salon a changé. Attends la synchronisation puis réessaie.": "The room has changed. Wait for synchronisation and try again.",
++    "Accès refusé. Le service du salon doit être configuré ou ce lien n’est plus valide.": "Access denied. The room service must be configured, or this link is no longer valid.",
++    "Impossible de joindre le salon pour le moment. Réessaie.": "Unable to join the room right now. Please try again.",
++    "Tu as quitté le salon.": "You left the room.",
++    "Salon fermé.": "Room closed."
++};
++    Object.assign(salonMessagesReglages, {
++    "Conversation vocale indisponible sur cet appareil ou dans ce salon.": "Voice chat is unavailable on this device or in this room.",
++    "Connexion vocale…": "Connecting to voice chat…",
++    "Micro coupé · écoute activée": "Microphone muted · listening enabled",
++    "Micro activé": "Microphone on",
++    "Micro interrompu par l’appareil. Reconnexion automatique en cours ; vérifie ses autorisations si elle ne réussit pas.": "The device interrupted the microphone. Reconnecting automatically; check its permissions if this fails.",
++    "Conversation vocale limitée à huit personnes.": "Voice chat is limited to eight people.",
++    "Communication vocale refusée par Firebase. Vérifie les règles du salon et la connexion au compte.": "Firebase refused voice communication. Check the room rules and account connection.",
++    "Échange vocal momentanément interrompu. Nouvelle tentative en cours ; vérifie la connexion si cela persiste.": "Voice communication was interrupted. Retrying; check your connection if it continues.",
++    "Les appareils n’ont pas pu établir de liaison audio. Certains réseaux nécessitent un relais vocal.": "The devices could not establish an audio connection. Some networks require a voice relay.",
++    "Micro activé · liaison vocale établie": "Microphone on · voice connection established",
++    "Micro coupé · écoute activée · liaison vocale établie": "Microphone muted · listening enabled · voice connection established",
++    "La conversation est active dans un autre onglet : le micro est coupé ici.": "Voice chat is active in another tab: the microphone is muted here.",
++    "Appuie sur « Activer l’écoute » si tu n’entends pas le groupe.": "Press “Enable listening” if you cannot hear the group.",
++    "Appuie sur « Activer l’écoute » pour entendre le groupe.": "Press “Enable listening” to hear the group.",
++    "Quatre appareils de ce compte sont déjà en conversation. Ferme la voix sur un appareil puis réessaie.": "Four devices on this account are already in voice chat. Close voice chat on one device and try again.",
++    "Connexion vocale indisponible. Vérifie les règles du salon puis réessaie.": "Voice connection unavailable. Check the room rules and try again.",
++    "Lecture en attente de son. Utilise « Vérifier la voix » pour diagnostiquer la liaison.": "Waiting for audio. Use “Check voice connection” to diagnose the connection.",
++    "Micro activé · lecture activée": "Microphone on · playback enabled",
++    "Micro coupé · lecture activée": "Microphone muted · playback enabled",
++    "Lecture audio bloquée : appuie sur « Activer l’écoute » et vérifie le volume.": "Audio playback is blocked: press “Enable listening” and check the volume.",
++    "La conversation vocale n’est pas prête sur cet appareil.": "Voice chat is not ready on this device.",
++    "Vérification pendant deux secondes : parlez tous les deux pendant le test.": "Checking for two seconds: both participants should speak during the test.",
++    "Impossible de vérifier la liaison sur ce navigateur.": "Unable to check the connection in this browser.",
++    "Micro refusé : autorise-le dans ton navigateur pour parler.": "Microphone access denied: allow it in your browser to speak.",
++    "Micro indisponible : vérifie ton appareil et réessaie.": "Microphone unavailable: check your device and try again.",
++    "Changements en attente de reconnexion.": "Changes are waiting for reconnection.",
++    "Changement non partagé. Vérifie la connexion puis réessaie.": "Change not shared. Check your connection and try again.",
++    "Ta photo personnelle reste uniquement sur ton appareil.": "Your personal photo stays on your device.",
++    "Aperçu indisponible. Tu peux essayer de rejoindre.": "Preview unavailable. You can still try to join.",
++    "Ton minuteur personnel a été mis en pause pendant le salon.": "Your personal timer was paused during the room session.",
++    "Le salon a été fermé par son organisateur.": "The room was closed by its host.",
++    "● Connecté en direct": "● Connected live",
++    "○ Reconnexion en cours": "○ Reconnecting",
++    "○ Connexion interrompue": "○ Connection interrupted",
++    "Le salon est fermé ou a expiré.": "The room is closed or has expired.",
++    "Tu as été retiré du salon.": "You were removed from the room.",
++    "Lien copié ! Partage-le uniquement avec tes invités.": "Link copied! Share it only with your guests.",
++    "Copie automatique indisponible : sélectionne le lien ci-dessus et copie-le manuellement.": "Automatic copying unavailable: select the link above and copy it manually.",
++    "La lecture est bloquée : touche « Activer les sons » pour réessayer.": "Playback is blocked: press “Enable sounds” to try again.",
++    "Connexion à la messagerie…": "Connecting to chat…",
++    "Messagerie interrompue. Vérifie la connexion puis réessaie.": "Chat disconnected. Check the connection and try again.",
++    "La messagerie n’est pas disponible pour ce salon.": "Chat is unavailable in this room.",
++    "Écris un message avant de l’envoyer.": "Write a message before sending it.",
++    "Envoi en cours…": "Sending…",
++    "Message envoyé.": "Message sent.",
++    "Envoi non confirmé. Vérifie la connexion ou attends quelques secondes avant de réessayer.": "Send not confirmed. Check your connection or wait a few seconds before trying again.",
++    "Bravo, objectif atteint !": "Well done, goal achieved!",
++    "Bravo à tout le groupe !": "Well done, everyone!",
++    "Bravo à toutes et à tous pour ces séances de concentration. Chaque effort compte.": "Well done, everyone, for these focus sessions. Every effort counts.",
++    "Cette fonction attend le raccordement sécurisé du salon.": "This feature requires the room’s secure connection.",
++    "Le retrait du partage n’a pas été confirmé. Réessaie dès la reconnexion.": "Stopping sharing was not confirmed. Try again once reconnected.",
++    "Transfert refusé : vérifie l’activité du participant et la mise à jour des règles Firebase.": "Transfer denied: check participant activity and the Firebase rules update.",
++    "Fermer le salon": "Close the room",
++    "Quitter le salon": "Leave the room",
++    "Je ne suis plus prêt": "I am no longer ready",
++    "Je suis prêt": "I am ready",
++    "Déverrouiller le salon": "Unlock the room",
++    "Verrouiller le salon": "Lock the room",
++    "Partage de l’objectif et rituel prêts : bientôt disponibles dans le salon.": "Goal sharing and the ready ritual will be available in the room soon.",
++    "Vos séances de concentration suivies sur cet appareil apparaîtront ici.": "Focus sessions tracked on this device will appear here.",
++    "Les participants apparaîtront ici.": "Participants will appear here.",
++    "Le minuteur reçu est invalide.": "The received timer is invalid.",
++    "Concentration": "Focus",
++    "Pause courte": "Short break",
++    "Pause longue": "Long break",
++    "Temps écoulé · en attente de l’organisateur": "Time is up · waiting for the host",
++    "En cours": "Running",
++    "En pause": "Paused",
++    "Connexion interrompue · présences non vérifiées": "Connection interrupted · presence unverified",
++    "Présence de certains participants non vérifiée.": "Some participants’ presence has not been verified.",
++    "Fermeture du salon…": "Closing the room…",
++    "Départ du salon…": "Leaving the room…",
++    "Micro coupé.": "Microphone muted."
++});
++    function salonEn() { return !!(window.StudyplanI18n && window.StudyplanI18n.langue()==='en'); }
++    function salonTexte(fr,en) { return salonEn()?en:fr; }
++    function statut(id, message) {
++        var el=$(id), valeur=message || '';
++        if (!el) return;
++        if (['salonStatutCreation','salonDureesStatut','salonVoixStatut','salonVoixDiagnosticResultat','salonMessage','salonInvitationStatut','salonEtatConnexion','salonChatEtat','salonCelebrationTitre','salonRituelInfo','salonQuitterBouton','salonPret','salonVerrou','salonBilan','salonGroupeInfo','salonPhase','salonInfoChrono','salonParticipantsInfo'].indexOf(id)!==-1) {
++            el.dataset.salonMessage=valeur;
++            if (salonEn() && Object.prototype.hasOwnProperty.call(salonMessagesReglages,valeur)) valeur=salonMessagesReglages[valeur];
++        }
++        if (el.textContent!==valeur) el.textContent=valeur;
++    }
+     function propriete(el, cle, valeur) { if(el && el[cle]!==valeur) el[cle]=valeur; }
+     function attribut(el, cle, valeur) { if(el && el.getAttribute(cle)!==valeur) el.setAttribute(cle,valeur); }
+     function heure() { return session && typeof session.maintenant === 'function' ? session.maintenant() : Date.now(); }
+@@ -71,8 +177,8 @@
+         var b=$('salonBtnMicro');if(!b)return;
+         b.disabled=!session || microEnCours || (!!conversation && !conversationPrete);
+         b.setAttribute('aria-pressed',microActif?'true':'false');
+-        b.setAttribute('aria-label',microActif?'Couper le micro':'Activer le micro');
+-        b.title=microActif?'Couper le micro':'Activer le micro';
++        b.setAttribute('aria-label',microActif?salonTexte('Couper le micro','Mute microphone'):salonTexte('Activer le micro','Turn on microphone'));
++        b.title=microActif?salonTexte('Couper le micro','Mute microphone'):salonTexte('Activer le micro','Turn on microphone');
+     }
+     function retirerSonVoix(id) {
+         var el=sonsVoix.get(id);if(!el)return;versionEcoute++;sonsVoix.delete(id);
+@@ -190,6 +296,11 @@
+     window.addEventListener('pageshow',function(e){if(e.persisted && session && $('salonEcran') && !$('salonEcran').hidden)demarrerConversation(session);});
+     var protections = null, editionPartage = false;
+     var fichesSalon = ['objectif','groupe','preferences','bilan'];
++    function salonLimiteTexte(id,fr) {
++        var en={focusOptNotif:'In a room, choose the end signal under Preferences. Personal Pomodoro voice announcements and notifications are not used.',focusVoixActive:'The room uses its own end signal: personal Pomodoro voice announcements do not play in the room.',focusOptAuto:'The shared timer does not automatically move to the next phase.'};
++        var originals={focusOptNotif:'Dans le salon, choisis le signal de fin dans Préférences. L’annonce vocale et la notification Pomodoro ne sont pas utilisées.',focusVoixActive:'Le salon utilise son propre signal de fin : les annonces vocales du Pomodoro personnel ne s’y déclenchent pas.',focusOptAuto:'Le minuteur commun ne passe pas automatiquement à la phase suivante.'};
++        return salonEn() ? (en[id] || fr) : (originals[id] || fr);
++    }
+     function installerFiches() {
+         var menu=document.querySelector('#focusReglages .focus-tiroir-liste');
+         var contenu=document.querySelector('#focusReglages .focus-tiroir-contenu');
+@@ -200,7 +311,7 @@
+         // comme actives sur le minuteur commun.
+         [['focusOptNotif','Dans le salon, choisis le signal de fin dans Préférences. L’annonce vocale et la notification Pomodoro ne sont pas utilisées.'],['focusVoixActive','Le salon utilise son propre signal de fin : les annonces vocales du Pomodoro personnel ne s’y déclenchent pas.'],['focusOptAuto','Le minuteur commun ne passe pas automatiquement à la phase suivante.']].forEach(function(info){
+             var input=$(info[0]);if(!input)return;var label=input.closest('label');if(!label || label.nextElementSibling && label.nextElementSibling.classList.contains('salon-limite-reglage'))return;
+-            var note=document.createElement('p');note.className='salon-limite-reglage';note.textContent=info[1];note.setAttribute('aria-label',info[1]);label.after(note);
++            var note=document.createElement('p');note.className='salon-limite-reglage';note.dataset.limiteReglage=info[0];note.textContent=salonLimiteTexte(info[0],info[1]);note.setAttribute('aria-label',note.textContent);label.after(note);
+         });
+         fichesSalon.forEach(function(nom){
+             var id='reunion-'+nom, carte=document.querySelector('[data-salon-fiche="'+nom+'"]');
+@@ -260,7 +371,7 @@
+         try { var memo=JSON.parse(sessionStorage.getItem('studyPlanIB_salon_session')||'{}'); memo.masque=true; sessionStorage.setItem('studyPlanIB_salon_session',JSON.stringify(memo)); } catch(e) {}
+         $('salonEcran').hidden=true;$('salonRaccourci').hidden=false;
+         if (location.hash.indexOf('#salon=')===0) adresseSalon(null);
+-        $('salonFormTitre').textContent='Créer un salon';$('salonCreer').hidden=false;$('salonMajPartage').hidden=true;$('salonRetour').hidden=true;$('salonNom').disabled=false;
++        $('salonFormTitre').textContent=salonTexte('Créer un salon','Create a room');$('salonCreer').hidden=false;$('salonMajPartage').hidden=true;$('salonRetour').hidden=true;$('salonNom').disabled=false;
+         protegerReglages(session.role==='invite');
+         if(focusOngletCourant.indexOf('reunion-')===0)focusChoisirOnglet('themes');
+         focusFermer('focusReglages');focusPeindreParametres();chronoChargerReglagesVoix();
+@@ -296,7 +407,7 @@
+     }
+     function resumeSelection() {
+         var selection=document.querySelectorAll('[name="salonPartage"]:checked').length;
+-        statut('salonSelectionResume',selection ? selection+' élément'+(selection>1?'s':'')+' partagé'+(selection>1?'s':'')+' en plus du chrono.' : 'Aucun élément supplémentaire partagé.');
++        statut('salonSelectionResume', selection ? (salonEn() ? selection+' additional item'+(selection===1?'':'s')+' shared alongside the timer.' : selection+' élément'+(selection>1?'s':'')+' partagé'+(selection>1?'s':'')+' en plus du chrono.') : salonTexte('Aucun élément supplémentaire partagé.', 'No additional items shared.'));
+     }
+     function etatPersonnel() {
+         var r = focusLireReglages(), f = FOCUS_FONDS[focusEtat.fond] || FOCUS_FONDS[0];
+@@ -468,7 +579,7 @@
+         var actif = !!(transport && typeof transport.creer === 'function' && typeof transport.rejoindre === 'function');
+         $('salonCreer').disabled = !actif;
+         statut('salonStatutCreation', actif ? '' : 'Le service de salon n’est pas encore activé.');
+-        $('salonBadge').textContent = actif ? 'Version d’essai' : 'En préparation';
++        $('salonBadge').textContent = actif ? salonTexte('Version d’essai','Trial version') : salonTexte('En préparation','Coming soon');
+         if (invitation) {
+             var dialog=$('salonInvitation');
+             // Le dialogue doit être visible avant d'ouvrir la page Pomodoro.
+@@ -656,7 +767,7 @@
+     window.salonReinitialiser=function () { action('reinitialiser'); };
+     window.salonModifierPartage=function () {
+         if (!session || session.role !== 'hote') return;
+-        fermerConversation();$('salonEcran').hidden=true; $('salonRaccourci').hidden=false; $('salonCreer').hidden=true; $('salonFormTitre').textContent='Modifier le partage';$('salonMajPartage').hidden=false;$('salonRetour').hidden=false;
++        fermerConversation();$('salonEcran').hidden=true; $('salonRaccourci').hidden=false; $('salonCreer').hidden=true; $('salonFormTitre').textContent=salonTexte('Modifier le partage','Edit sharing settings');$('salonMajPartage').hidden=false;$('salonRetour').hidden=false;
+         $('salonNom').value=salle.nom;$('salonNom').disabled=true;
+         Object.keys(salle.options || {}).forEach(function(k){var el=document.querySelector('[name="salonPartage"][value="'+k+'"]');if(el)el.checked=!!salle.options[k];});
+         editionPartage=true;resumeSelection();if($('focusReglages').hidden)focusBasculerReglages();focusChoisirOnglet('salon');
+@@ -1003,7 +1114,7 @@
+         focusFermer('focusReglages');focusFermer('focusTaches');focusFermer('focusSons');
+         focusPeindre();focusPeindreParametres();chronoChargerReglagesVoix();
+         sonsPersonnels.forEach(focusLireSon);sonsPersonnels=[];focusPeindreSonBouton();connecte=false;occupe=false;
+-        $('salonSortieLocale').hidden=true;$('salonFormTitre').textContent='Créer un salon';$('salonCreer').hidden=false;$('salonMajPartage').hidden=true;$('salonRetour').hidden=true;$('salonNom').disabled=false;
++        $('salonSortieLocale').hidden=true;$('salonFormTitre').textContent=salonTexte('Créer un salon','Create a room');$('salonCreer').hidden=false;$('salonMajPartage').hidden=true;$('salonRetour').hidden=true;$('salonNom').disabled=false;
+         pret();statut('salonStatutCreation',message||'Tu as quitté le salon.');
+         editionPartage=false;
+         if(finOrganisateur) {
+@@ -1024,5 +1135,17 @@
+         var operation=s.role==='hote'?s.fermer():s.quitter();
+         Promise.resolve(operation).then(function(){if(session===s)finirLocal(s.role==='hote'?'Salon fermé.':'Tu as quitté le salon.');},function(e){occupe=false;$('salonSortieLocale').hidden=false;statut('salonVoixStatut','Micro coupé.');$('salonVoixReessayer').hidden=false;statut('salonMessage',erreur(e)+' Tu peux quitter cet appareil ; le salon peut rester ouvert pour les autres.');});
+     };
++    document.addEventListener('studyplan:langue', function () {
++        resumeSelection();
++        peindreMicro();
++        document.querySelectorAll('.salon-limite-reglage[data-limite-reglage]').forEach(function(note) {
++            var texte=salonLimiteTexte(note.dataset.limiteReglage,note.textContent);
++            note.textContent=texte; note.setAttribute('aria-label',texte);
++        });
++        var titre=$('salonFormTitre'), badge=$('salonBadge');
++        if(titre) titre.textContent=editionPartage ? salonTexte('Modifier le partage','Edit sharing settings') : salonTexte('Créer un salon','Create a room');
++        if(badge) badge.textContent=transport && typeof transport.creer==='function' && typeof transport.rejoindre==='function' ? salonTexte('Version d’essai','Trial version') : salonTexte('En préparation','Coming soon');
++        ['salonStatutCreation','salonDureesStatut','salonVoixStatut','salonVoixDiagnosticResultat','salonMessage','salonInvitationStatut','salonEtatConnexion','salonChatEtat','salonCelebrationTitre','salonRituelInfo','salonQuitterBouton','salonPret','salonVerrou','salonBilan','salonGroupeInfo','salonPhase','salonInfoChrono','salonParticipantsInfo'].forEach(function(id) { var el=$(id); if(el && el.dataset.salonMessage!==undefined) statut(id,el.dataset.salonMessage); });
++    });
+     window.salonSortieLocale=function(){if(!session)return;finirLocal('Tu as quitté sur cet appareil. Le salon peut être encore ouvert pour les autres.');};
+ })();

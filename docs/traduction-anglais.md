@@ -1,5 +1,17 @@
 # Traduction anglaise de Studyplan — travail en cours
 
+## Pomodoro : prolongement de la traduction — non publiée
+
+La traduction a été étendue aux libellés fixes du salon (partage, groupe, réglages, messagerie et dialogues), à l'interface de sélection des voix et à 73 messages prédéfinis du salon, notamment ceux du micro et de la connexion. Les annonces audio restent françaises. Les noms, objectifs et messages saisis par les participants ne sont pas traduits. Tests FR/EN ciblés à 320 et 1280 px et tests simulés du salon, de la messagerie et de l'interface vocale réussis ; la structure des pages reste inchangée.
+
+La traduction complète n'est pas encore garantie : plusieurs textes dynamiques, en particulier invitations, bilans, actions sur les participants, diagnostics vocaux et messages du minuteur principal, doivent encore être traités et testés. La copie d'essai n'inclut pas toutes les voix et ne doit pas être publiée. Revérifier la version publique et son garde-fou avant toute publication.
+
+## Minuteur et Salon — traduction partielle, non publiée
+
+Les réglages du minuteur et le formulaire de création du salon ont reçu des traductions FR/EN, y compris les durées, notifications, options de partage et messages de validation principaux. Les réglages en cours, le nom du salon et les cases cochées restent intacts au changement de langue. Les explications relatives aux restrictions du minuteur partagé sont également traduites. Le correctif Salon est appliqué exclusivement après vérification de l'empreinte du fichier public.
+
+Tests sur reconstruction locale sans voix : bascule à 320 et 1280 px, saisie et état du minuteur préservés ; structure HTML publique ; scénarios simulés de salon, messagerie et réglages personnels à plusieurs tailles. **La traduction de Salon est encore incomplète** : les écrans et messages dynamiques de la séance partagée, des invitations et de la conversation vocale doivent être traduits et testés avant de considérer la demande terminée. Cette reconstruction sans voix n'est pas publiable. La publication précédente des citations et statistiques est encore en cours de vérification ; revérifier son résultat et la version publique avant tout nouveau déploiement.
+
 ## Citations et statistiques du Pomodoro — travail en cours
 
 La version publique de référence est `a5023d49595c2b2009f76c0c401fc607c3b20f3f`, qui comprend les thèmes traduits. Les 102 citations proposées par Studyplan ont une traduction anglaise identifiée par le texte source, sans changer leur ordre, leur catégorie ou la sélection quotidienne. La citation personnelle et les contenus saisis ne sont jamais traduits. La rubrique Citations et les textes restants de la rubrique Statistiques (dont l'état vide et l'intitulé accessible des périodes) sont traduits.
