@@ -320,7 +320,29 @@
      annuler.onclick = function () { focusListeEdition = null; focusPeindreListes(); };
      bas.appendChild(sauver);
      bas.appendChild(annuler);
-@@ -2705,21 +2720,23 @@
+@@ -2694,7 +2709,21 @@
+     delete focusFondsPrets[url];
+     try { URL.revokeObjectURL(url); } catch (e) {}
+ }
++function focusPersonnelTraduireConseil() {
++    var el = document.querySelector('#focusPersonnelErreur .focus-perso-dialog-conseil');
++    if (!el) return;
++    var enfants = el.childNodes;
++    if (enfants.length !== 7) return;
++    enfants[0].nodeValue = focusTr('theme.adviceStart', 'Choisis une photo ');
++    enfants[1].textContent = focusTr('theme.adviceLandscape', 'horizontale');
++    enfants[2].nodeValue = focusTr('theme.adviceFormat', ' (plus large que haute), au format ');
++    enfants[3].textContent = focusTr('theme.adviceTypes', 'JPG, PNG ou WebP');
++    enfants[4].nodeValue = focusTr('theme.adviceSize', ', de ');
++    enfants[5].textContent = focusTr('theme.adviceMax', '10 Mo maximum');
++    enfants[6].nodeValue = '.';
++}
+ function focusPersonnelPeindre() {
++    focusPersonnelTraduireConseil();
+     var apercu = document.getElementById('focusPersonnelApercu');
+     var vide = document.getElementById('focusPersonnelVide');
+     var secondaire = document.getElementById('focusPersonnelSecondaires');
+@@ -2705,21 +2734,23 @@
      if (apercu) {
          apercu.style.backgroundImage = focusPersonnelUrl ? 'url("' + focusPersonnelUrl + '")' : '';
          apercu.classList.toggle('has-image', !!focusPersonnelUrl);
@@ -349,7 +371,7 @@
      if (!dialog) return;
      if (typeof dialog.showModal === 'function') {
          if (!dialog.open) dialog.showModal();
-@@ -2837,3 +2854,19 @@
+@@ -2837,3 +2868,19 @@
  focusAfficherEntree();
  focusReprendreApresRafraichissement();
  focusRestaurerEnArrierePlan();

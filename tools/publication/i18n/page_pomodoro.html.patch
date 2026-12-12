@@ -86,7 +86,7 @@
 -                                <div class="focus-perso-secondaires" id="focusPersonnelSecondaires" hidden><button type="button" id="focusPersonnelUtiliser" onclick="focusPersonnelUtiliser()">Utiliser ce décor</button><button type="button" onclick="focusPersonnelSupprimer()">Supprimer</button></div>
 -                                <p class="focus-perso-confidentialite"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg> Enregistrée uniquement sur cet appareil.</p>
 +                                <div class="focus-perso-secondaires" id="focusPersonnelSecondaires" hidden><button type="button" id="focusPersonnelUtiliser" onclick="focusPersonnelUtiliser()">Utiliser ce décor</button><button type="button" onclick="focusPersonnelSupprimer()" data-i18n="theme.delete">Supprimer</button></div>
-+                                <p class="focus-perso-confidentialite"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg> <span data-i18n="theme.privacy">Enregistrée uniquement sur cet appareil.</span></p>
++                                <p class="focus-perso-confidentialite" data-i18n-last-text="theme.privacyText"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg> Enregistrée uniquement sur cet appareil.</p>
                                  <p id="focusPersonnelStatut" class="focus-perso-statut" role="status" aria-live="polite"></p>
                              </div>
                          </div>
@@ -95,9 +95,8 @@
 -                            <h3 id="focusPersonnelErreurTitre">Cette photo ne peut pas être utilisée</h3>
 +                            <h3 id="focusPersonnelErreurTitre" data-i18n="theme.errorTitle">Cette photo ne peut pas être utilisée</h3>
                              <p id="focusPersonnelErreurTexte"></p>
--                            <p class="focus-perso-dialog-conseil">Choisis une photo <strong>horizontale</strong> (plus large que haute), au format <strong>JPG, PNG ou WebP</strong>, de <strong>10 Mo maximum</strong>.</p>
+                             <p class="focus-perso-dialog-conseil">Choisis une photo <strong>horizontale</strong> (plus large que haute), au format <strong>JPG, PNG ou WebP</strong>, de <strong>10 Mo maximum</strong>.</p>
 -                            <div class="focus-perso-dialog-actions"><button type="button" class="focus-perso-dialog-fermer btn-back" onclick="focusPersonnelFermerErreur()">Compris</button><button type="button" class="focus-perso-dialog-choisir" onclick="focusPersonnelFermerErreur(); document.getElementById('focusPersonnelFichier').click()">Choisir une autre photo</button></div>
-+                            <p class="focus-perso-dialog-conseil"><span data-i18n="theme.errorAdvice">Choisis une photo horizontale (plus large que haute), au format JPG, PNG ou WebP, de 10 Mo maximum.</span></p>
 +                            <div class="focus-perso-dialog-actions"><button type="button" class="focus-perso-dialog-fermer btn-back" onclick="focusPersonnelFermerErreur()" data-i18n="theme.understood">Compris</button><button type="button" class="focus-perso-dialog-choisir" onclick="focusPersonnelFermerErreur(); document.getElementById('focusPersonnelFichier').click()" data-i18n="theme.chooseAnother">Choisir une autre photo</button></div>
                          </dialog>
                      </div>

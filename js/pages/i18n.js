@@ -1737,6 +1737,8 @@
     "theme.deleted": "Photo deleted from this device.",
     "theme.deleteError": "The photo could not be deleted from this device."
 });
+    Object.assign(DICTIONNAIRES.fr, { 'theme.privacyText': ' Enregistrée uniquement sur cet appareil.', 'theme.adviceStart': 'Choisis une photo ', 'theme.adviceLandscape': 'horizontale', 'theme.adviceFormat': ' (plus large que haute), au format ', 'theme.adviceTypes': 'JPG, PNG ou WebP', 'theme.adviceSize': ', de ', 'theme.adviceMax': '10 Mo maximum' });
+    Object.assign(DICTIONNAIRES.en, { 'theme.privacyText': ' Saved only on this device.', 'theme.adviceStart': 'Choose a ', 'theme.adviceLandscape': 'landscape photo', 'theme.adviceFormat': ' (wider than it is tall), in ', 'theme.adviceTypes': 'JPG, PNG or WebP', 'theme.adviceSize': ' format, up to ', 'theme.adviceMax': '10 MB' });
     function t(cle, variables) {
         var valeur = DICTIONNAIRES[langue()][cle] || DICTIONNAIRES.fr[cle] || cle;
         return valeur.replace(/\{([a-zA-Z0-9_]+)\}/g, function (tout, nom) {
