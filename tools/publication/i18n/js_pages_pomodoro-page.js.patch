@@ -9,18 +9,19 @@
  /* ============================================================
     PAGE Séance de révision du jour, puis PAGE Pomodoro
     La liste des séances du jour est la page avant le minuteur :
-@@ -90,6 +95,10 @@
+@@ -90,6 +95,11 @@
      {"id": "video-10", "cat": "anime", "nom": "Vagues sur les rochers", "src": "images/pomodoro/nouveaux/video-10.jpg", "mini": "images/pomodoro/nouveaux/video-10.jpg", "video": "images/pomodoro/nouveaux/video-10.mp4", "precharger": false},
      {"id": "video-11", "cat": "anime", "nom": "Forêt ensoleillée", "src": "images/pomodoro/nouveaux/video-11.jpg", "mini": "images/pomodoro/nouveaux/video-11.jpg", "video": "images/pomodoro/nouveaux/video-11.mp4", "precharger": false},
  ];
 +function focusNomFond(fond) {
 +    var anglais = { lumiere: 'Light', kiosque: 'Pavilion', sommets: 'Peaks', hublot: 'Porthole', dunes: 'Dunes', chalet: 'Chalet', pont: 'Bridge', riviere: 'River', prairie: 'Meadow', noel: 'Christmas village', cafe: 'Café', nuit: 'Café at night', foret: 'Forest', campagne: 'Countryside', tente: 'Tent', savane: 'Savanna', recif: 'Reef', sentier: 'Trail', 'pluie-nuit': 'Rain at night', lecture: 'Reading', cabine: 'Cabin', tunnel: 'Tunnel', stade: 'Stadium', geraniums: 'Geraniums', chrysantheme: 'Chrysanthemum', 'lac-montagne': 'Mountain lake', 'arbre-couchant': 'Tree at sunset', canyon: 'Canyon', 'lac-alpin': 'Alpine lake', plage: 'Beach', 'mer-soleil': 'Sea and sun', marguerites: 'Daisies', 'video-01': 'Palm-lined coast', 'video-02': 'Turquoise palms', 'video-03': 'Bridge at sunset', 'video-04': 'Butterfly and purple flowers', 'video-05': 'Tropical palm grove', 'video-06': 'Golden waves', 'video-07': 'Garden of sunlit flowers', 'video-08': 'Stream over rocks', 'video-09': 'Forest waterfall', 'video-10': 'Waves on the rocks', 'video-11': 'Sunlit forest' };
++    Object.assign(anglais, {"chalet-neige-anime": "Snowy chalet", "drive-parc-au-soleil": "Park bench", "drive-banc-au-parc": "Park bench", "drive-stade-au-couchant": "Stadium at sunset", "drive-arbre-et-champs": "Tree and fields", "drive-profondeurs-colorees": "Colourful depths", "drive-douceur-pastel": "Soft pastels", "drive-aurore-sur-le-lac": "Dawn over the lake", "drive-cascade-en-foret": "Forest waterfall", "drive-clairiere-de-montagne": "Mountain clearing", "drive-voile-boreal": "Northern lights", "drive-montagnes-bleues": "Blue mountains", "drive-feuilles-de-pluie": "Rain-kissed leaves", "drive-horizon-au-couchant": "Sunset horizon", "drive-stade-a-la-tombee-du-jour": "Stadium at dusk", "drive-soleil-rouge": "Red sun", "drive-montagnes-etoilees": "Starry mountains", "drive-aurore-sur-la-rive": "Dawn on the shore", "drive-panier-au-couchant": "Basketball at sunset", "drive-vallee-dans-les-nuages": "Valley in the clouds", "drive-torrent-alpin": "Alpine stream", "drive-champ-de-coquelicots": "Field of poppies", "drive-fleurs-en-noir-et-blanc": "Flowers in black and white", "drive-lueurs-vives": "Vivid glow", "drive-rose-pourpre": "Crimson rose", "drive-reflets-du-soir": "Evening reflections", "drive-rose-perlee": "Pearl rose", "drive-passerelle-en-foret": "Forest footbridge", "drive-ballon-sur-le-terrain": "Ball on the pitch", "drive-pelouse-du-stade": "Stadium pitch", "dunes-lagunes-anime": "Dunes and lagoons", "pluie-palmes-anime": "Rain on palm leaves", "foret-automne-anime": "Autumn forest", "arbres-rivage-anime": "Trees by the water", "personnel-local": "My photo"});
 +    return window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' ? (anglais[fond.id] || fond.nom) : fond.nom;
 +}
  var FOCUS_ASTUCES = {
      focus: 'Range le téléphone. Une seule tâche, jusqu’à la fin du temps.',
      short: 'Lève-toi, bois de l’eau, regarde au loin.',
-@@ -458,7 +467,7 @@
+@@ -458,7 +468,7 @@
          if (!(fin > debut)) return;
          seances.push({
              id: String(ev.id),
@@ -29,7 +30,7 @@
              sous: String(ev.subtitle || ''),
              icone: ev.icon || '📚',
              debutTexte: ev.startTime,
-@@ -474,9 +483,9 @@
+@@ -474,9 +484,9 @@
  
  function focusEtatSeance(seance) {
      var maintenant = focusMinutesMaintenant();
@@ -42,7 +43,7 @@
  }
  
  function focusDateTexte(index) {
-@@ -484,7 +493,7 @@
+@@ -484,7 +494,7 @@
      try {
          var date = new Date();
          date.setDate(date.getDate() + (index == null ? focusJourIndex() : index) - ((date.getDay() + 6) % 7));
@@ -51,7 +52,7 @@
      } catch (e) { texte = ''; }
      if (!texte) return '';
      return texte.charAt(0).toUpperCase() + texte.slice(1);
-@@ -496,7 +505,7 @@
+@@ -496,7 +506,7 @@
      bouton.className = 'focus-seance' + (focusSeanceChoisie === seance.id ? ' is-on' : '');
      var etat = focusEtatSeance(seance);
      bouton.disabled = etat.cle !== 'encours';
@@ -60,7 +61,7 @@
      var icone = document.createElement('span');
      icone.className = 'focus-seance-icone';
      icone.textContent = seance.icone;
-@@ -558,7 +567,7 @@
+@@ -558,7 +568,7 @@
      var bonjour = document.getElementById('focusAccueilBonjour');
      if (bonjour) {
          var heure = new Date().getHours();
@@ -69,7 +70,7 @@
          var nom = (typeof userName !== 'undefined' && userName) ? String(userName) : '';
          bonjour.textContent = mot + (nom ? ' ' + nom : '');
      }
-@@ -574,16 +583,16 @@
+@@ -574,16 +584,16 @@
      var stats = document.getElementById('focusAccueilStats');
      if (stats) {
          stats.innerHTML = '';
@@ -90,7 +91,7 @@
          liste.appendChild(vide);
      } else {
          seances.forEach(function (s) { liste.appendChild(focusAjouterCarteSeance(s)); });
-@@ -593,9 +602,9 @@
+@@ -593,9 +603,9 @@
      if (note) {
          var choisie = null;
          seances.forEach(function (s) { if (s.id === focusSeanceChoisie) choisie = s; });
@@ -103,7 +104,7 @@
          var continuer = document.getElementById('focusAccueilContinuer');
          if (continuer) continuer.disabled = !choisie || focusEtatSeance(choisie).cle !== 'encours';
      }
-@@ -631,16 +640,16 @@
+@@ -631,16 +641,16 @@
      var ligne = document.getElementById('focusChoixLigne');
      var bouton = document.getElementById('focusChoixLancer');
      if (!p.nombre) {
@@ -124,7 +125,7 @@
  }
  function focusFermerChoixSeance() {
      var dialog = document.getElementById('focusChoixSeance');
-@@ -1016,7 +1025,7 @@
+@@ -1016,7 +1026,7 @@
              btn.type = 'button';
              btn.className = 'focus-vignette';
              btn.hidden = !!fond.masque; // conserve les indices des galeries historiques
@@ -133,7 +134,7 @@
              btn.style.backgroundImage = 'url("' + (fond.mini || fond.src) + '")';
              btn.style.backgroundPosition = 'center center';
              btn.style.backgroundSize = 'cover';
-@@ -1076,7 +1085,7 @@
+@@ -1076,7 +1086,7 @@
      focusPeindre();
      if (enchainement !== false) {
          var statut = document.getElementById('focusModeStatut');
@@ -142,7 +143,7 @@
      }
  }
  
-@@ -1384,12 +1393,12 @@
+@@ -1384,12 +1394,12 @@
      if (iconePlay) iconePlay.style.display = focusEtat.running ? 'none' : 'block';
      if (iconePause) iconePause.style.display = focusEtat.running ? 'block' : 'none';
      var bouton = document.getElementById('focusPlay');
@@ -157,7 +158,7 @@
      }
      if (ampoule) ampoule.classList.toggle('is-on', !!focusEtat.astuce);
      focusPeindreFonds();
-@@ -1603,11 +1612,11 @@
+@@ -1603,11 +1613,11 @@
      menu.className = 'focus-menu';
      menu.setAttribute('role', 'menu');
      if (!parent) {
@@ -173,7 +174,7 @@
      return menu;
  }
  
-@@ -1669,7 +1678,7 @@
+@@ -1669,7 +1679,7 @@
      var check = document.createElement('button');
      check.type = 'button';
      check.className = 'focus-check' + (tache.fait ? ' is-on' : '');
@@ -182,7 +183,7 @@
      check.textContent = tache.fait ? '✓' : '';
      check.onclick = function () { focusCocherTache(tache.id); };
      var nom = document.createElement('button');
-@@ -1758,8 +1767,8 @@
+@@ -1758,8 +1768,8 @@
              var champ = document.createElement('input');
              champ.type = 'text';
              champ.maxLength = 120;
@@ -193,7 +194,7 @@
              champ.autocomplete = 'off';
              form.appendChild(champ);
              li.appendChild(form);
-@@ -1886,7 +1895,7 @@
+@@ -1886,7 +1896,7 @@
      var pause = bouton.querySelector('.pip-ico-pause');
      if (play) play.style.display = enCours ? 'none' : 'block';
      if (pause) pause.style.display = enCours ? 'block' : 'none';
@@ -202,7 +203,7 @@
  }
  
  /* Le petit écran possède son propre lecteur : la vidéo de la page principale
-@@ -2062,6 +2071,11 @@
+@@ -2062,6 +2072,11 @@
      { id: 'gamma', nom: 'Binaural gamma', icone: '😵', groupe: 'concentration', fichier: 'audio/pomodoro/gamma.mp3?v=20261017h' },
      { id: 'concentration', nom: 'Concentration', icone: '🧑‍💻', groupe: 'concentration', fichier: 'audio/pomodoro/concentration.mp3?v=20261017k' }
  ];
@@ -214,7 +215,7 @@
  var focusLecteurs = {};
  var focusSonAmorce = null;
  var focusVolumes = {};
-@@ -2209,13 +2223,13 @@
+@@ -2209,13 +2224,13 @@
          btn.type = 'button';
          btn.className = 'focus-son' + (actif ? ' is-on' : (focusAmbianceChoisie.includes(son.id) ? ' is-choisi' : ''));
          btn.setAttribute('aria-pressed', String(actif));
@@ -230,7 +231,7 @@
          btn.appendChild(icone);
          btn.appendChild(nom);
          btn.addEventListener('pointerenter', function () { focusPrechargerSon(son.id); });
-@@ -2228,7 +2242,7 @@
+@@ -2228,7 +2243,7 @@
          volume.min = '0';
          volume.max = '100';
          volume.value = String(Math.round(focusVolume(son.id) * 100));
@@ -239,7 +240,7 @@
          focusPeindreCurseur(volume);
          volume.addEventListener('click', function (event) { event.stopPropagation(); });
          volume.addEventListener('input', function (event) {
-@@ -2288,7 +2302,7 @@
+@@ -2288,7 +2303,7 @@
      var joue = Object.keys(focusLecteurs).some(focusSonActif);
      if (bouton) {
          bouton.classList.toggle('is-on', ouvert || joue);
@@ -248,7 +249,7 @@
      }
  }
  
-@@ -2315,7 +2329,7 @@
+@@ -2315,7 +2330,7 @@
      var creer = document.createElement('button');
      creer.type = 'button';
      creer.className = 'focus-liste-creer';
@@ -257,7 +258,7 @@
      creer.onclick = function () {
          focusListeEdition = { id: Date.now(), nom: '', sons: [] };
          focusPeindreListes();
-@@ -2327,7 +2341,7 @@
+@@ -2327,7 +2342,7 @@
      if (!listes.length && !focusListeEdition) {
          var vide = document.createElement('p');
          vide.className = 'focus-vide';
@@ -266,7 +267,7 @@
          zone.appendChild(vide);
      }
      listes.forEach(function (liste) {
-@@ -2338,17 +2352,17 @@
+@@ -2338,17 +2353,17 @@
          var detail = document.createElement('small');
          detail.textContent = (liste.sons || []).map(function (id) {
              var son = focusSonParId(id);
@@ -288,7 +289,7 @@
          retirer.onclick = function () {
              focusSauverListes(focusLireListes().filter(function (item) { return item.id !== liste.id; }));
              focusPeindreListes();
-@@ -2378,7 +2392,7 @@
+@@ -2378,7 +2393,7 @@
      };
      var champ = document.createElement('input');
      champ.maxLength = 40;
@@ -297,7 +298,7 @@
      champ.value = focusListeEdition.nom || '';
      champ.oninput = function () { focusListeEdition.nom = champ.value; };
      form.appendChild(champ);
-@@ -2397,7 +2411,7 @@
+@@ -2397,7 +2412,7 @@
              }
          };
          label.appendChild(box);
@@ -306,7 +307,7 @@
          choix.appendChild(label);
      });
      form.appendChild(choix);
-@@ -2405,10 +2419,10 @@
+@@ -2405,10 +2420,10 @@
      bas.className = 'focus-liste-actions';
      var sauver = document.createElement('button');
      sauver.type = 'submit';
@@ -319,13 +320,44 @@
      annuler.onclick = function () { focusListeEdition = null; focusPeindreListes(); };
      bas.appendChild(sauver);
      bas.appendChild(annuler);
-@@ -2837,3 +2851,17 @@
+@@ -2705,21 +2720,23 @@
+     if (apercu) {
+         apercu.style.backgroundImage = focusPersonnelUrl ? 'url("' + focusPersonnelUrl + '")' : '';
+         apercu.classList.toggle('has-image', !!focusPersonnelUrl);
+-        apercu.setAttribute('aria-label', focusPersonnelUrl ? 'Aperçu de ta photo personnelle' : 'Aucune photo personnelle importée');
++        apercu.setAttribute('aria-label', focusPersonnelUrl ? focusTr('theme.preview', 'Aperçu de ta photo personnelle') : focusTr('theme.noPhoto', 'Aucune photo personnelle importée'));
+     }
+     if (vide) vide.hidden = !!focusPersonnelUrl;
+     if (secondaire) secondaire.hidden = !focusPersonnelUrl;
+-    if (texte) texte.textContent = focusPersonnelUrl ? 'Changer de photo' : 'Choisir une photo';
+-    if (utiliser) { utiliser.textContent = actif ? 'Décor utilisé ✓' : 'Utiliser ce décor'; utiliser.disabled = actif || focusPersonnelOccupe; }
++    if (texte) texte.textContent = focusPersonnelUrl ? focusTr('theme.changePhoto', 'Changer de photo') : focusTr('theme.choosePhoto', 'Choisir une photo');
++    if (utiliser) { utiliser.textContent = actif ? focusTr('theme.inUse', 'Décor utilisé ✓') : focusTr('theme.use', 'Utiliser ce décor'); utiliser.disabled = actif || focusPersonnelOccupe; }
+ }
++var FOCUS_PERSONNEL_MESSAGES = {"Photo enregistrée indisponible sur cet appareil.": "savedUnavailable", "Ce format de fichier n’est pas pris en charge.": "unsupported", "Ce fichier est vide ou dépasse la taille autorisée.": "emptyOrLarge", "Préparation de ta photo…": "preparing", "Ta photo est maintenant utilisée comme décor.": "photoInUse", "Ta photo est prête à être utilisée.": "photoReady", "Cette photo est verticale ou carrée.": "orientation", "Cette image ne peut pas être lue.": "unreadable", "La photo n’a pas pu être enregistrée sur cet appareil. Vérifie l’espace disponible et les autorisations de stockage.": "saveError", "Photo supprimée de cet appareil.": "deleted", "La photo n’a pas pu être supprimée sur cet appareil.": "deleteError"};
++function focusPersonnelMessage(texte) { var cle = FOCUS_PERSONNEL_MESSAGES[texte]; return cle ? focusTr('theme.' + cle, texte) : texte; }
+ function focusPersonnelStatut(texte) {
+     var el = document.getElementById('focusPersonnelStatut');
+-    if (el) el.textContent = texte || '';
++    if (el) { el.dataset.messageFr = texte || ''; el.textContent = focusPersonnelMessage(texte || ''); }
+ }
+ function focusPersonnelAfficherErreur(texte) {
+     var dialog = document.getElementById('focusPersonnelErreur');
+     var message = document.getElementById('focusPersonnelErreurTexte');
+-    if (message) message.textContent = texte;
++    if (message) { message.dataset.messageFr = texte || ''; message.textContent = focusPersonnelMessage(texte || ''); }
+     if (!dialog) return;
+     if (typeof dialog.showModal === 'function') {
+         if (!dialog.open) dialog.showModal();
+@@ -2837,3 +2854,19 @@
  focusAfficherEntree();
  focusReprendreApresRafraichissement();
  focusRestaurerEnArrierePlan();
 +
 +// Rafraîchir les libellés sans interrompre le minuteur ni effacer un formulaire ouvert.
 +if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('studyplan:langue', function () {
++    focusPersonnelPeindre();
++    ['focusPersonnelStatut', 'focusPersonnelErreurTexte'].forEach(function (id) { var el = document.getElementById(id); if (el && el.dataset.messageFr) el.textContent = focusPersonnelMessage(el.dataset.messageFr); });
 +    var fonds = document.querySelectorAll('#focusFonds .focus-vignette');
 +    fonds.forEach(function (btn, i) { if (FOCUS_FONDS[i]) btn.setAttribute('aria-label', focusNomFond(FOCUS_FONDS[i])); });
 +    var panel = document.getElementById('panelPomodoro');

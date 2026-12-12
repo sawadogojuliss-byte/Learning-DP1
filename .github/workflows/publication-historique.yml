@@ -92,7 +92,7 @@ jobs:
               echo "Un autre déploiement est en cours : arrêt avant publication."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "97d5887eb5eb2c2d4270b466bda9823923fff56c" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
+          test "$actif" = "6404e7f71f7060b905fe3c56c203222be9e460a5" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
           type=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type)
           test "$type" = workflow || { echo "Configurer d'abord GitHub Pages sur GitHub Actions."; exit 1; }
       - name: Assembler les changements publiés et la légende
@@ -211,6 +211,7 @@ jobs:
           executer_test correctif/tools/tester-soutien-public-i18n.cjs
           STUDY_I18N_SCRIPT="$GITHUB_WORKSPACE/site/js/pages/i18n.js" STUDY_STATS_SCRIPT="$GITHUB_WORKSPACE/site/js/pages/statistiques.js" executer_test correctif/tools/tester-statistiques-i18n.cjs
           executer_test correctif/tools/tester-pomodoro-public-i18n.cjs
+          executer_test correctif/tools/tester-themes-pomodoro-public-i18n.cjs
           executer_test correctif/tools/tester-ocr-public-i18n.cjs
           executer_test correctif/tools/tester-accessibilite.cjs
           executer_test correctif/tools/tester-navigation-statistiques.cjs
@@ -322,7 +323,7 @@ jobs:
               echo "Un autre déploiement est en cours : publication annulée."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "97d5887eb5eb2c2d4270b466bda9823923fff56c" || { echo "Le site public a changé : publication annulée."; exit 1; }
+          test "$actif" = "6404e7f71f7060b905fe3c56c203222be9e460a5" || { echo "Le site public a changé : publication annulée."; exit 1; }
       - name: Publier le site testé
         id: deploiement
         uses: actions/deploy-pages@v4

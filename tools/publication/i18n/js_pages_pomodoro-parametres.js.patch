@@ -32,7 +32,7 @@
 +function focusParamNom(type, item) {
 +    var noms = {
 +        citation: { toutes: 'All quotes', motivation: 'Motivation', inspiration: 'Inspiration', 'bien-etre': 'Well-being' },
-+        categorie: { tout: 'All', degrades: 'Gradients and colours', abstrait: 'Abstract', paysages: 'Landscapes', nature: 'Nature', urbain: 'Urban', interieur: 'Indoors', anime: 'Animated' },
++        categorie: { tout: 'All', degrades: 'Gradients and colours', abstrait: 'Abstract', paysages: 'Landscapes', nature: 'Nature', fleurs: 'Flowers', sport: 'Sport', urbain: 'Urban', interieur: 'Indoors', anime: 'Animated' },
 +        style: { defaut: 'Default', barre: 'Progress bar', jauge: 'Gauge', matrice: 'Dot matrix', camembert: 'Pie chart' },
 +        police: { gras: 'Default bold', leger: 'Default light', doux: 'Soft', bulle: 'Bubble', 'minimal-leger': 'Minimal light', minimal: 'Minimal', serif: 'Serif', 'serif-condense': 'Condensed serif', sportif: 'Sporty', large: 'Extra wide', digital: 'Digital', manuscrite: 'Handwritten' },
 +        taille: { petite: 'Small', normale: 'Medium', grande: 'Large' }

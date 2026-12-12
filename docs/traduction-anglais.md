@@ -1,5 +1,11 @@
 # Traduction anglaise de Studyplan — travail en cours
 
+## Section Thèmes du Pomodoro — travail après la publication bilingue
+
+La version publique `6404e7f71f7060b905fe3c56c203222be9e460a5` est le point de référence. Les candidats contrôlés par empreinte complètent les catégories et tous les noms des décors existants en anglais, y compris les 16 fonds animés et les photos importées. Les 11 vidéos ajoutées possédaient déjà des noms français ; ils sont conservés, tout comme les identifiants et indices enregistrés. La carte de photo personnelle, ses libellés accessibles et ses messages, y compris les erreurs, sont traduits et suivent le changement de langue sans supprimer la photo ni interrompre le minuteur.
+
+Tests sur reconstruction sans voix : noms de tous les décors, bascule FR/EN, message d'erreur ouvert, import réel d'une photo, conservation après rechargement et suppression, à 320 et 1280 px ; test de migration et sélection des thèmes Drive à 320, 390 et 1280 px ; tests Pomodoro, paramètres et i18n. La copie locale ne contient pas les annonces vocales et n'est pas publiable. Le workflow doit récupérer et vérifier les voix d'origine. Les autres sections des paramètres Pomodoro, dont les citations publiques récentes, restent à revoir séparément ; cette étape ne constitue pas leur traduction intégrale.
+
 ## État
 
 La mise en place est volontairement progressive. Les textes statiques des pages principales et des pages légales sont largement préparés, ainsi que les paramètres, les premières étapes d’inscription, certains libellés de matières, de planning, d’exercices et de minuteur, les cartes et messages EE/IA, les jours fériés et les messages de soutien. Beaucoup de textes générés par les scripts, notamment des parties du planning, les devoirs, les activités et l’administration, restent à traduire et à tester : ces écrans ne sont pas intégralement traduits. La sélection active désormais l’anglais dans cette branche, avec un avertissement explicite que certaines parties restent en français. La langue active (`studyPlanIB_langueActive`) reste distincte de l’ancienne préférence. Ne pas présenter la traduction comme complète.
