@@ -10,8 +10,8 @@ const { chromium } = require(path.join(process.env.STUDY_TEST_MODULES || 'playwr
    const errors=[]; page.on('pageerror', e => errors.push(e.message));
    await page.goto((process.env.STUDY_SITE || 'http://127.0.0.1:8508/') + 'conditions.html');
    await page.setContent('<main><div id="statsPeriodes"></div><p id="statsVide"></p><div id="statsCartes"></div><div id="statsSemaine"></div></main>');
-   await page.addScriptTag({path:'js/pages/i18n.js'});
-   await page.addScriptTag({path: process.env.STUDY_STATS_SCRIPT || 'js/pages/statistiques.js'});
+   await page.addScriptTag({path: process.env.STUDY_I18N_SCRIPT || path.join(__dirname, '../js/pages/i18n.js')});
+   await page.addScriptTag({path: process.env.STUDY_STATS_SCRIPT || path.join(__dirname, '../js/pages/statistiques.js')});
    const journal = await page.evaluate(() => {
     StudyplanI18n.choisir('fr');
     let today = new Date(), old = new Date(); old.setDate(old.getDate()-14);

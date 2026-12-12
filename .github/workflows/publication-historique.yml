@@ -209,7 +209,7 @@ jobs:
           executer_test correctif/tools/tester-devoirs-public-i18n.cjs
           executer_test correctif/tools/tester-eeia-public-i18n.cjs
           executer_test correctif/tools/tester-soutien-public-i18n.cjs
-          executer_test correctif/tools/tester-statistiques-i18n.cjs
+          STUDY_I18N_SCRIPT="$GITHUB_WORKSPACE/site/js/pages/i18n.js" STUDY_STATS_SCRIPT="$GITHUB_WORKSPACE/site/js/pages/statistiques.js" executer_test correctif/tools/tester-statistiques-i18n.cjs
           executer_test correctif/tools/tester-pomodoro-public-i18n.cjs
           executer_test correctif/tools/tester-ocr-public-i18n.cjs
           executer_test correctif/tools/tester-accessibilite.cjs
