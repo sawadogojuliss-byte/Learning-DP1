@@ -55,6 +55,17 @@ with tempfile.TemporaryDirectory(prefix='study-i18n-analyse-') as tmp:
     patch_planification = ROOT / 'tools/publication/i18n/js_pages_salons-planifies.js.patch'
     subprocess.run(['patch', '--batch', '--forward', '--dry-run', '-p1', '-i', str(patch_planification)], cwd=sortie, check=True)
     subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(patch_planification)], cwd=sortie, check=True)
+    # Versionner les nouveaux médias seulement après réconciliation de la
+    # base historique hashée ; ne pas altérer les thèmes ou leurs indices.
+    themes_video = sortie / 'js/pages/pomodoro-page.js'
+    texte_video = themes_video.read_text(encoding='utf-8')
+    for i in range(1, 12):
+        for extension, occurences in (('jpg', 2), ('mp4', 1)):
+            ancien = f'images/pomodoro/nouveaux/video-{i:02d}.{extension}'
+            if texte_video.count(ancien) != occurences:
+                raise SystemExit(f'Références vidéo inattendues : {ancien}')
+            texte_video = texte_video.replace(ancien, ancien + '?v=hd202612')
+    themes_video.write_text(texte_video, encoding='utf-8')
 print(f'Copie locale créée : {sortie}')
 if manquantes:
     print(f'ATTENTION : essai incomplet, {len(manquantes)} annonces vocales absentes ou vides. Ne pas publier.')
