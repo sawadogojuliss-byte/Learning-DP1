@@ -72,6 +72,7 @@ function pdfFictif(jpeg, couchePartielle) {
         const png = Buffer.from(images.png,'base64');
         const jpeg = Buffer.from(images.jpeg,'base64');
         async function importer(fichier, parBouton) {
+            await page.evaluate(() => localStorage.setItem(EMPLOI_CLE, JSON.stringify({at:'ancien',jours:[[],[],[{id:'cours-manuel',nom:'Français',debut:'11:00',fin:'12:00',src:'manuel'}],[],[],[],[]]})));
             const numero = await page.evaluate(() => emploiLectureNumero);
             if (parBouton) {
                 const choix = page.waitForEvent('filechooser');
@@ -81,13 +82,14 @@ function pdfFictif(jpeg, couchePartielle) {
             await page.waitForFunction(n => emploiLectureNumero > n, numero, { timeout: 10000 });
             await page.waitForFunction(() => !emploiOcrEnCours, null, { timeout: 90000 });
             const resultat = await page.evaluate(() => ({ statut: document.getElementById('emploiOcrStatut').textContent,
-                propositions: emploiPropositions.map(p => [p.jour,p.nom,p.debut,p.fin]),
-                enregistrés: emploiScolaireLire().jours.map(j => j.length) }));
-            assert.deepEqual(resultat.propositions.map(([jour,nom,debut,fin])=>[jour,nom,debut,fin]),
-                [[0,'Maths AA','08:00','09:00'],[1,'Chimie','10:00','11:00']],
-                fichier.name + ' : cours corrects, sans invention : ' + JSON.stringify(resultat));
-            assert.deepEqual(resultat.enregistrés, [0,0,1,0,0,0,0],
-                'la lecture ne doit modifier aucun ancien cours avant accord');
+                cours: emploiScolaireLire().jours.map(j => j.map(c => [c.nom,c.debut,c.fin,c.src])) }));
+            assert.deepEqual(resultat.cours[0], [['Maths AA','08:00','09:00','doc']], fichier.name + ' : lundi reconnu : ' + JSON.stringify(resultat));
+            assert.deepEqual(resultat.cours[1], [['Chimie','10:00','11:00','doc']], fichier.name + ' : mardi reconnu : ' + JSON.stringify(resultat));
+            assert.deepEqual(resultat.cours[2], [['Français','11:00','12:00','manuel']], 'le cours manuel antérieur reste intact');
+            assert.deepEqual(resultat.cours.slice(3), [[],[],[],[]], 'aucun cours inventé');
+            if (fichier.name === 'english-scan.pdf') assert.match(resultat.statut, /2 class\(es\) added automatically/);
+            else assert.match(resultat.statut, /2 cours ajouté\(s\) automatiquement/);
+
         }
         await importer({ name:'petit-emploi.pdf', mimeType:'application/pdf', buffer:pdfFictif() }, true);
         await importer({ name:'photo-emploi.png', mimeType:'image/png', buffer:png });
@@ -96,6 +98,7 @@ function pdfFictif(jpeg, couchePartielle) {
         await page.evaluate(() => StudyplanI18n.choisir('en'));
         await importer({ name:'english-scan.pdf', mimeType:'application/pdf', buffer:pdfFictif(Buffer.from(images.english,'base64')) });
         await page.evaluate(() => StudyplanI18n.choisir('fr'));
+        assert.match(await page.locator('#emploiOcrStatut').innerText(), /2 cours ajouté\(s\) automatiquement/);
         assert.deepEqual(await page.evaluate(() => {
             return {
                 inconnu: emploiParseTexte('Mercredi\nLatin\n08:00 - 09:00').jours[2].map(c => c.nom),
@@ -114,16 +117,15 @@ function pdfFictif(jpeg, couchePartielle) {
         await page.locator('#emploiFichier').setInputFiles({ name:'planning-exporte.png', mimeType:'image/png', buffer:Buffer.from(exportSite,'base64') });
         await page.waitForFunction(() => !emploiOcrEnCours, null, { timeout: 90000 });
         assert.equal(await page.evaluate(() => emploiPropositions.length), 0, 'aucun vrai cours ne peut être déduit de l’export du planning');
-        assert.match(await page.locator('#emploiConfirmation').innerText(), /planning exporté par Studyplan.*matières.*heures de fin/s);
+        assert.match(await page.locator('#emploiOcrStatut').innerText(), /planning exporté par Studyplan.*matières.*heures de fin/s);
         assert.match(await page.locator('#emploiNomFichier').innerText(), /planning-exporte.png/);
         assert.equal(await page.evaluate(() => JSON.stringify(emploiScolaireLire())), avantExport, 'l’échec ne touche pas aux cours enregistrés');
         await importer({ name:'scan-emploi.pdf', mimeType:'application/pdf', buffer:pdfFictif(jpeg) });
-        await page.locator('#emploiConfirmation').getByRole('button', { name: 'Enregistrer mes cours' }).click();
         const sauves = await page.evaluate(() => emploiScolaireLire().jours.map(j => j.map(c => [c.nom,c.debut,c.fin,c.src])));
         assert.deepEqual(sauves[0], [['Maths AA','08:00','09:00','doc']]);
         assert.deepEqual(sauves[1], [['Chimie','10:00','11:00','doc']]);
         assert.deepEqual(sauves[2], [['Français','11:00','12:00','manuel']], 'le cours existant reste intact');
         assert.deepEqual(erreurs, [], 'erreurs JS : ' + erreurs.join(' | '));
-        console.log('ok upload emploi : PDF court, photo par colonnes, PDF scanné et sauvegarde conservatrice ; aucun compte ni mail');
+        console.log('ok upload emploi : PDF court, photo par colonnes, PDF scanné et ajout automatique conservateur ; aucun compte ni mail');
     } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

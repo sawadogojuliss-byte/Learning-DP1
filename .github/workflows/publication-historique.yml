@@ -93,7 +93,7 @@ jobs:
               echo "Un autre déploiement est en cours : arrêt avant publication."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "2d08f7119a4fc104114fcc8cfbd165a57a7214ef" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
+          test "$actif" = "e81f9db642f396171a82e4cc0eda3f004dc2111e" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
           type=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type)
           test "$type" = workflow || { echo "Configurer d'abord GitHub Pages sur GitHub Actions."; exit 1; }
       - name: Assembler les changements publiés et la légende
@@ -226,6 +226,10 @@ jobs:
           executer_test correctif/tools/tester-admin-annonces-i18n.mjs
           executer_test correctif/tools/tester-admin-tutoriel-i18n.mjs
           executer_test correctif/tools/tester-admin-calendrier-i18n.mjs
+          executer_test correctif/tools/tester-emplois-admin-i18n.mjs
+          executer_test correctif/tools/tester-emploi-scolaire-complet-i18n.mjs
+          executer_test correctif/tools/tester-surfaces-sombres.mjs
+          executer_test correctif/tools/tester-upload-emploi.cjs
           executer_test correctif/tools/tester-ocr-public-i18n.cjs
           executer_test correctif/tools/tester-accessibilite.cjs
           executer_test correctif/tools/tester-navigation-statistiques.cjs
@@ -337,7 +341,7 @@ jobs:
               echo "Un autre déploiement est en cours : publication annulée."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "2d08f7119a4fc104114fcc8cfbd165a57a7214ef" || { echo "Le site public a changé : publication annulée."; exit 1; }
+          test "$actif" = "e81f9db642f396171a82e4cc0eda3f004dc2111e" || { echo "Le site public a changé : publication annulée."; exit 1; }
       - name: Publier le site testé
         id: deploiement
         uses: actions/deploy-pages@v4
@@ -388,6 +392,9 @@ jobs:
             return 1
           }
           executer_test correctif/tools/tester-parametres-navigation.cjs
+          executer_test correctif/tools/tester-emplois-admin-i18n.mjs
+          executer_test correctif/tools/tester-emploi-scolaire-complet-i18n.mjs
+          executer_test correctif/tools/tester-surfaces-sombres.mjs
           executer_test tools/tester-eeia-navigation.mjs
           executer_test tools/tester-entetes-sections.mjs
           executer_test tools/tester-soutien-aide-feedback.mjs

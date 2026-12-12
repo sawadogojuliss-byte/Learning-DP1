@@ -78,3 +78,115 @@ html[data-apparence="sombre"] #planningModal .planning-jour:not(.selectionne) sp
 
 /* Les drapeaux restent visibles même sans police emoji couleur. */
 .parametres-drapeau { display:block; width:2.65rem; height:1.77rem; flex:none; border-radius:.2rem; box-shadow:0 0 0 1px rgba(0,0,0,.15); overflow:hidden; }
+
+/* Ambiance nocturne : les voiles et surfaces restent opaques, mais ne doivent
+   plus réintroduire de blanc derrière les panneaux. Les médias/thèmes du
+   minuteur ne sont pas recolorés. */
+html[data-apparence="sombre"] .app-panel.active:not(#panelPomodoro),
+html[data-apparence="sombre"] .app-panel.active:not(#panelPomodoro)::before { background:#0d1b16 !important; }
+html[data-apparence="sombre"] .routine-page.context-modal {
+    background:radial-gradient(85% 420px at 100% 0%,#1a3e30 0,transparent 72%),linear-gradient(#10251c,#0c1914 520px) !important;
+    color:#dfede4;
+}
+html[data-apparence="sombre"] .routine-page :is(.routine-card,.routine-list-card,fieldset) {
+    background:#172e23 !important; border-color:#315241 !important; color:#deeee3; box-shadow:0 12px 32px #0003;
+}
+html[data-apparence="sombre"] .routine-page .routine-welcome { background:linear-gradient(125deg,#1b4935,#173327 75%) !important; border-color:#396d50; }
+html[data-apparence="sombre"] .routine-page :is(.routine-hero h1,.routine-section-heading h2,.routine-card-head h3,.routine-welcome strong) { color:#edf8f0; }
+html[data-apparence="sombre"] .routine-page :is(.routine-hero h1 em,.routine-eyebrow,.routine-section-heading span,.routine-card-kicker,.routine-welcome-kicker) { color:#7ed9ae; }
+html[data-apparence="sombre"] .routine-page :is(.routine-hero > div > p:last-child,.routine-section-heading p,.routine-card-head p,.routine-welcome p,.routine-copy,.routine-disclaimer,.routine-field label,.routine-footer,legend) { color:#b3cbbb; }
+html[data-apparence="sombre"] .routine-page :is(.routine-symbol,.routine-upload-icon) { background:#244a37; border-color:#396b4d; color:#91e5b6; }
+html[data-apparence="sombre"] .routine-page :is(.routine-upload,.routine-choice,.routine-empty-meal) { background:#10271c; border-color:#3c7554; color:#c9e3d2; }
+html[data-apparence="sombre"] .routine-page .routine-upload :is(strong,span) { color:#bfebd0; }
+html[data-apparence="sombre"] .routine-page :is(.routine-field input,.routine-field select) { background:#10251b !important; border-color:#41664e !important; color:#edf8f0 !important; }
+html[data-apparence="sombre"] .routine-page :is(.routine-secondary-button,.routine-choice button,.routine-stepper button) { background:#234b36; border-color:#467b59; color:#d9f5e3; }
+html[data-apparence="sombre"] .routine-page .routine-conflict { background:#493617; border-color:#a77731; color:#ffe4a3; }
+html[data-apparence="sombre"] .routine-page .routine-conflict button { background:#5c4724; border-color:#ac854d; color:#fff1d6; }
+html[data-apparence="sombre"] #emploiModal .emploi-cours { background:#203c2d !important; border-color:#416550 !important; }
+html[data-apparence="sombre"] #emploiModal .emploi-cours p:first-child { color:#ebf7ef !important; }
+html[data-apparence="sombre"] #emploiModal .emploi-cours p:last-child { color:#bbd6c4 !important; }
+html[data-apparence="sombre"] #emploiModal :is(.emploi-jour-titre,.emploi-resume p,.emploi-vide) { color:#cce5d4 !important; }
+html[data-apparence="sombre"] #emploiModal .emploi-resume button { background:#402626 !important; border-color:#9b5656 !important; color:#ffcccc !important; }
+
+/* Administration et fiches de semaine : profondeur, contraste et états lisibles. */
+html[data-apparence="sombre"] :is(#panelAdmin,#panelAnnonce,#panelRetours,#panelQuestions,#panelEmplois,#panelTutoriel) :is(.admin-page-carte,.emploi-atelier-chiffre,.emploi-atelier-repertoire,.emploi-atelier-fiche) { background:#183025 !important; border-color:#365744 !important; color:#e3f2e7; box-shadow:0 14px 40px #0003; }
+html[data-apparence="sombre"] #panelEmplois :is(.emploi-atelier-attente,.emploi-atelier-encart,.emploi-atelier-jour) { background:#10251b !important; border-color:#355643 !important; color:#bad1c0; }
+html[data-apparence="sombre"] #panelEmplois :is(.emploi-atelier-attente strong,.emploi-atelier-encart strong,.emploi-atelier-historique summary,.emploi-atelier-personne,.emploi-atelier-info) { color:#e3f2e7; }
+html[data-apparence="sombre"] #panelEmplois :is(.emploi-atelier-chemin,.emploi-atelier-surtitre,.emploi-atelier-sous-titre,.emploi-atelier-statut,.emploi-atelier-label,.emploi-atelier-meta,.emploi-atelier-jour-vide,.emploi-atelier-aucun,.emploi-atelier-chiffre span,.emploi-atelier-semaine-tete small) { color:#b3cabb; }
+html[data-apparence="sombre"] #panelEmplois :is(.emploi-atelier-filtres button,.emploi-atelier-historique button) { color:#d2ead8; }
+html[data-apparence="sombre"] #panelEmplois :is(.emploi-atelier-personne:hover,.emploi-atelier-personne[aria-current="true"],.emploi-atelier-historique button,.emploi-atelier-historique button[aria-current="true"]) { background:#274b38; border-color:#49775a; }
+html[data-apparence="sombre"] #panelEmplois #emploisFiltre { background:#10251b; color:#edf8f0; border-color:#41664e; }
+html[data-apparence="sombre"] #panelEmplois .emploi-atelier-jour h5 { color:#8adbb0; }
+html[data-apparence="sombre"] #panelEmplois .emploi-atelier-slot { background:#294b38; color:#e0f4e7; border-color:#73c895; }
+html[data-apparence="sombre"] #panelEmplois .emploi-atelier-slot.science { background:#303852; color:#e0e3ff; border-color:#a2a7ed; }
+html[data-apparence="sombre"] #panelEmplois .emploi-atelier-slot.litterature { background:#4c3928; color:#ffe3c7; border-color:#d4a176; }
+html[data-apparence="sombre"] #panelEmplois .emploi-atelier-slot.autre { background:#294351; color:#d9effb; border-color:#8bbbd0; }
+html[data-apparence="sombre"] :is(#panelEmplois,#panelAnnonce,#panelRetours,#panelQuestions) :is(.emploi-atelier-actualiser,.admin-page-actualiser) { background:#234b36; border-color:#467b59; color:#dcf6e5; }
+html[data-apparence="sombre"] :is(#panelAdmin,#panelAnnonce,#panelRetours,#panelQuestions,#panelEmplois,#panelTutoriel) .admin-nav .admin-nav-lien[aria-current="page"] { background:#376f51; border-color:#6dc794; color:#effff3; }
+html[data-apparence="sombre"] #panelAdmin .admin-atelier-icone { background:#2b503d !important; }
+html[data-apparence="sombre"] #panelTutoriel .tutoriel-contenu > div:first-child { background:rgba(16,37,27,.96) !important; border-color:#355744 !important; }
+html[data-apparence="sombre"] #planningModal > div[style*="position: sticky"] { background:rgba(16,37,27,.96) !important; border-color:#355744 !important; }
+html[data-apparence="sombre"] #confirmationAction > div { background:#193227 !important; color:#eef9f1 !important; box-shadow:0 20px 55px #0009 !important; }
+html[data-apparence="sombre"] #confirmationAction button:not(:last-child) { background:#264a38 !important; border-color:#59836a !important; color:#e3f5e9 !important; }
+html[data-apparence="sombre"] :is(.routine-page,#panelEmplois,#confirmationAction) :focus-visible { outline:3px solid #81e3ae; outline-offset:2px; }
+html[data-apparence="sombre"] .context-modal:not(.routine-page) { background:#0d1b16 !important; }
+html[data-apparence="sombre"] .routine-page .study-back,
+html[data-apparence="sombre"] #planningModal > header button:not([hidden]) { background:#234b36 !important; border-color:#4f8060 !important; color:#dcf6e5 !important; }
+html[data-apparence="sombre"] :is(.routine-page,#panelEmplois) :is(input,textarea)::placeholder { color:#91ad9a; opacity:1; }
+
+/* Autres espaces d'étude : cartes, champs et états sélectionnés. */
+html[data-apparence="sombre"] :is(.app-panel:not(#panelPomodoro),.context-modal) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),select,textarea) { background:#10251b !important; border-color:#41664e !important; color:#edf8f0 !important; }
+html[data-apparence="sombre"] :is(.app-panel:not(#panelPomodoro),.context-modal) :is(input,textarea)::placeholder { color:#9cb5a4; opacity:1; }
+html[data-apparence="sombre"] :is(.study-back,.ed-back,.dd-back) { background:#234b36 !important; border-color:#4f8060 !important; color:#dcf6e5 !important; }
+html[data-apparence="sombre"] #joursFlamme { background:#234b36 !important; border-color:#4f8060 !important; color:#dcf6e5 !important; }
+html[data-apparence="sombre"] :is(.study-welcome-card,.ed-hero-aside,.care-intro,.legend-welcome,.holiday-welcome) { background:linear-gradient(125deg,#1b4935,#173327 75%) !important; border-color:#396d50 !important; color:#e4f5e9; }
+html[data-apparence="sombre"] :is(.study-welcome-title,.study-welcome-desc,.study-welcome-kicker,.care-intro h3,.care-intro-copy p,.legend-welcome strong,.legend-welcome p,.legend-welcome-kicker,.holiday-welcome strong,.holiday-welcome p) { color:#d4f1df !important; }
+html[data-apparence="sombre"] :is(.study-welcome-count,.care-person) { background:#28523b !important; color:#d4f1df !important; }
+html[data-apparence="sombre"] :is(.care-card,.care-side-card,.ed-card,.ed-list-card,.holiday-calendar,.legend-card) { background:#183025 !important; border-color:#365744 !important; color:#e3f2e7; box-shadow:0 14px 40px #0003; }
+html[data-apparence="sombre"] :is(.care-side-note,.care-empty,.care-quote,.ed-dropzone,.ed-uploaded) { background:#10271c !important; border-color:#3c7554 !important; color:#c9e3d2; }
+html[data-apparence="sombre"] :is(.ed-icon,.ed-upload-icon,.care-card-icon,.care-title-icon,.legend-card-icon,.holiday-calendar-icon) { background:#284d39 !important; border-color:#3c7554 !important; color:#a0e5bd !important; }
+html[data-apparence="sombre"] :is(.ed-hero h1,.ed-section-heading h2,.ed-card-heading h3,.care-page-title h2,.care-card-heading h3,.legend-heading h1,.legend-section-heading h2,.legend-card-heading h3,.holiday-hero h1,.holiday-calendar h2) { color:#edf8f0 !important; }
+html[data-apparence="sombre"] :is(.ed-hero h1 em,.legend-heading h1 em,.holiday-hero h1 em,.ed-eyebrow,.ed-overline,.care-kicker,.legend-eyebrow) { color:#7ed9ae !important; }
+html[data-apparence="sombre"] :is(.ed-hero-copy > p:last-child,.ed-section-heading p:last-child,.ed-card-heading p,.ed-field-label,.ed-subjects > p,.care-card-heading p,.care-field label,.care-field-help,.care-mood-label,.care-empty strong,.care-empty p,.legend-heading > p:last-child,.legend-section-heading > span,.legend-card-heading p) { color:#bdd3c3 !important; }
+html[data-apparence="sombre"] :is(.ed-tabs,.dd-tabs) { background:#142b20 !important; border-color:#355b44 !important; }
+html[data-apparence="sombre"] #panelExercices .ed-tabs .exo-tab { color:#bed3c5 !important; }
+html[data-apparence="sombre"] #panelExercices .ed-tabs .exo-tab[aria-selected="true"],
+html[data-apparence="sombre"] #panelDevoirs .dd-tabs button[aria-selected="true"] { background:#315d43 !important; color:#effff3 !important; }
+html[data-apparence="sombre"] #panelDevoirs .dd-tabs button:not([aria-selected="true"]) { color:#bed3c5 !important; }
+html[data-apparence="sombre"] :is(#panelExercices .exo-preset,#panelExercices .ed-subjects button,.care-page .mood-btn,.routine-page .routine-save) { background:#203c2d !important; border-color:#426950 !important; color:#d8eddf !important; }
+html[data-apparence="sombre"] :is(#panelExercices .ed-subjects button[aria-pressed="true"],.care-page .mood-btn.selected) { background:#315f43 !important; border-color:#83d5a3 !important; color:#f0fff4 !important; }
+html[data-apparence="sombre"] #panelLegende .legend-item { background:#223d30 !important; }
+html[data-apparence="sombre"] #panelLegende .legend-item span { color:#e3f3e8; }
+html[data-apparence="sombre"] :is(#sleepModal,#screenTimeModal,#freeTimeModal) :is([style*="background:#f9fafb"],[style*="background:#f0fdf4"],[style*="background:#ecfdf5"]) { background:#203c2d !important; border-color:#41664e !important; }
+html[data-apparence="sombre"] :is(#screenTimeModal,#freeTimeModal) :is([style*="background: #f9fafb"],[style*="background: #f0fdf4"]) { background:#203c2d !important; border-color:#41664e !important; }
+html[data-apparence="sombre"] #panelDevoirs .dd-content > div[style*="background:#ecfdf5"],
+html[data-apparence="sombre"] #panelDevoirs .dd-content > div[style*="background:#f0fdfa"],
+html[data-apparence="sombre"] #panelDevoirs .dd-content [role="button"][style*="background:#f8ff"] { background:#203c2d !important; border-color:#41664e !important; color:#cce9d6 !important; }
+html[data-apparence="sombre"] #panelDevoirs .dd-content [role="button"] p { color:#cce9d6 !important; }
+/* Dialogue d'ajout au planning : choix et focus restent distincts. */
+html[data-apparence="sombre"] #addEventModal .add-sheet { background:radial-gradient(420px 180px at 0% 0%,#285d43,transparent 60%),#152d21; border-color:#41654e; color:#e1f2e7; }
+html[data-apparence="sombre"] #addEventModal :is(.add-head h3,.add-label,.add-choice-text strong) { color:#edf8f0; }
+html[data-apparence="sombre"] #addEventModal :is(.add-day,.add-choice-text small) { color:#bed6c5; }
+html[data-apparence="sombre"] #addEventModal :is(.add-close,.add-back,.add-cancel,.add-choice,.add-choice-icon,.preset-act-btn) { background:#234433 !important; border-color:#47775a !important; color:#d8f4e1 !important; }
+html[data-apparence="sombre"] #addEventModal :is(.add-choice,.add-close,.preset-act-btn):hover { background:#315a41 !important; }
+html[data-apparence="sombre"] :is(.dd-hero h1,.care-hero h1) { color:#edf8f0 !important; }
+html[data-apparence="sombre"] :is(.dd-hero h1 em,.care-hero h1 em,.dd-eyebrow) { color:#7ed9ae !important; }
+html[data-apparence="sombre"] :is(.dd-hero > div > p:last-child,.care-hero > div > p:last-child,.ed-subjects:empty::after) { color:#b9d1c1 !important; }
+html[data-apparence="sombre"] .routine-page :is(.routine-duration span,.routine-duration small,.routine-stepper strong) { color:#c5e2ce; }
+html[data-apparence="sombre"] .routine-page .routine-choice button[aria-pressed="true"] { background:#3b7352; border-color:#8bd8a9; color:#f3fff6; }
+html[data-apparence="sombre"] :is(.care-side-card h3,.care-side-note strong,.holiday-hero-copy strong,.holiday-section-heading h2,.holiday-calendar-head h3,.holiday-guide h2,.holiday-guide-line strong) { color:#edf8f0 !important; }
+html[data-apparence="sombre"] :is(.care-side-card p,.care-side-card li,.care-side-note p,.holiday-hero-copy p,.holiday-section-heading p,.holiday-calendar-head p,.holiday-guide > p,.holiday-guide-line p) { color:#bfd8c6 !important; }
+html[data-apparence="sombre"] :is(.holiday-hero-card,.holiday-guide) { background:linear-gradient(125deg,#1b4935,#173327 75%) !important; border-color:#396d50 !important; }
+html[data-apparence="sombre"] :is(.holiday-hero-copy > span,.holiday-section-heading span,.holiday-guide-top,.legend-card-heading div > span) { color:#82dcb0 !important; }
+html[data-apparence="sombre"] .holiday-guide-icon { background:#28523b !important; color:#b2ebc8 !important; }
+html[data-apparence="sombre"] .routine-page .progress-step-active { background:#087d59; color:#fff; }
+html[data-apparence="sombre"] #sideMenu :is(p[style*="color:#56665e"],.menu-item-btn p:first-child) { color:#e4f4e9 !important; }
+html[data-apparence="sombre"] #statActivities { color:#d4a1ff !important; }
+/* États générés après sélection d'une date fériée. */
+html[data-apparence="sombre"] #panelFeries :is(.holiday-week,.holiday-date-card,.holiday-empty) { background:#183025 !important; border-color:#365744 !important; }
+html[data-apparence="sombre"] #panelFeries :is(.holiday-day:not([aria-pressed="true"]),.holiday-choice,.holiday-activity,.holiday-activity-list) { background:#203c2d !important; border-color:#426950 !important; color:#d8eddf !important; }
+html[data-apparence="sombre"] #panelFeries :is(.holiday-day[aria-pressed="true"],.holiday-choice[aria-pressed="true"]) { background:#31684a !important; border-color:#84d3a1 !important; color:#f3fff5 !important; }
+html[data-apparence="sombre"] #panelFeries :is(.holiday-week-head h4,.holiday-date-title h3,.holiday-choice strong,.holiday-activity-name,.holiday-empty strong) { color:#e4f4e9 !important; }
+html[data-apparence="sombre"] #panelFeries :is(.holiday-day span,.holiday-choice small,.holiday-week-head span,.holiday-activity-list > p,.holiday-empty p) { color:#bdd7c5 !important; }
+html[data-apparence="sombre"] #panelFeries :is(.holiday-date-badge,.holiday-choice-icon,.holiday-empty-icon) { background:#315c42; color:#d8f4e1; }
+html[data-apparence="sombre"] :is(.app-panel:not(#panelPomodoro),.context-modal) :is(input,select,textarea) { color-scheme:dark; }

@@ -13,6 +13,51 @@
  var BOITE_COLLECTION = 'boite'; /* archive conservée, jamais utilisée pour les nouveaux formulaires */
  var BOITE_PUBLIE = 'publie';
  /* Les semaines valides sont désormais publiées ; les archives restent intactes. */
+@@ -1169,8 +1175,8 @@
+     }).catch(function (err) {
+         var refus = err && (err.code === 'permission-denied' || err.code === 'PERMISSION_DENIED');
+         window.alert(refus
+-            ? 'La suppression n’est pas encore autorisée par les règles de la base. Les nouvelles règles doivent être publiées dans Firebase.'
+-            : 'La suppression n’a pas pu être faite. Vérifie la connexion admin, puis réessaie.');
++            ? boiteAdminTexte("La suppression n’est pas encore autorisée par les règles de la base. Les nouvelles règles doivent être publiées dans Firebase.","Deletion is not yet permitted by the database rules. The new Firebase rules must be published.")
++            : boiteAdminTexte("La suppression n’a pas pu être faite. Vérifie la connexion admin, puis réessaie.","The timetable could not be deleted. Check the admin connection and try again."));
+     });
+ }
+ 
+@@ -1216,11 +1222,11 @@
+     var cle = boiteEchap(ids.join(','));
+     if (boiteEmploiConfirmer === ids.join(',')) {
+         return '<div style="text-align:right;max-width:20rem;margin-left:auto;">'
+-            + '<p style="margin:0 0 0.5rem;font-weight:700;color:#256444;">Supprimer définitivement cet emploi du temps de la base ?</p>'
+-            + '<button type="button" data-emploi-confirmer="' + cle + '" style="margin:0 0.3rem 0 0;padding:0.5rem 0.9rem;border:1px solid #047857;border-radius:0.6rem;background:#047857;color:#fff;font-weight:700;cursor:pointer;">Oui, supprimer</button>'
+-            + '<button type="button" data-emploi-annuler="1" style="padding:0.5rem 0.9rem;border:1px solid #d1d5db;border-radius:0.6rem;background:#fff;color:#374151;font-weight:700;cursor:pointer;">Annuler</button></div>';
++            + '<p style="margin:0 0 0.5rem;font-weight:700;color:#256444;">' + boiteAdminTexte("Supprimer définitivement cet emploi du temps de la base ?","Permanently delete this timetable from the database?") + '</p>'
++            + '<button type="button" data-emploi-confirmer="' + cle + '" style="margin:0 0.3rem 0 0;padding:0.5rem 0.9rem;border:1px solid #047857;border-radius:0.6rem;background:#047857;color:#fff;font-weight:700;cursor:pointer;">' + boiteAdminTexte("Oui, supprimer","Yes, delete") + '</button>'
++            + '<button type="button" data-emploi-annuler="1" style="padding:0.5rem 0.9rem;border:1px solid #d1d5db;border-radius:0.6rem;background:#fff;color:#374151;font-weight:700;cursor:pointer;">' + boiteAdminTexte("Annuler","Cancel") + '</button></div>';
+     }
+-    return '<button type="button" data-emploi-supprimer-demande="' + cle + '" style="padding:0.5rem 0.9rem;border:1px solid #047857;border-radius:0.6rem;background:#e1f3e8;color:#256444;font-weight:700;cursor:pointer;">Supprimer l’emploi du temps</button>';
++    return '<button type="button" data-emploi-supprimer-demande="' + cle + '" style="padding:0.5rem 0.9rem;border:1px solid #047857;border-radius:0.6rem;background:#e1f3e8;color:#256444;font-weight:700;cursor:pointer;">' + boiteAdminTexte("Supprimer l’emploi du temps","Delete timetable") + '</button>';
+ }
+ 
+ /* Tous les documents qui composent une semaine (un emploi peut être envoyé en plusieurs morceaux). */
+@@ -1491,12 +1497,12 @@
+ function boiteBadgeFlammes(item, fusion) {
+     var valeur = item.firebaseUid && fusion.flammesComptes && fusion.flammesComptes[item.firebaseUid];
+     if (!valeur || typeof valeur.nombre !== 'number') {
+-        return '<span class="emploi-atelier-flamme indisponible" aria-label="Flammes indisponibles" title="Flammes indisponibles : compte non vérifié ou données non accessibles"><span aria-hidden="true">✧</span> <span>—</span></span>';
++        return '<span class="emploi-atelier-flamme indisponible" aria-label="' + boiteAdminTexte("Flammes indisponibles","Streak unavailable") + '" title="' + boiteAdminTexte("Flammes indisponibles : compte non vérifié ou données non accessibles","Streak unavailable: account not verified or data inaccessible") + '"><span aria-hidden="true">✧</span> <span>—</span></span>';
+     }
+-    var nombre = valeur.nombre.toLocaleString('fr-FR');
+-    var unite = 'jour' + (valeur.nombre > 1 ? 's' : '');
+-    var texte = nombre + ' ' + unite + ' de flammes';
+-    return '<span class="emploi-atelier-flamme" aria-label="' + boiteEchap(texte) + '" title="' + boiteEchap(texte) + ' · dernière série enregistrée"><span class="emploi-atelier-flamme-icone" aria-hidden="true">🔥</span><span class="emploi-atelier-flamme-nombre">' + boiteEchap(nombre) + '</span><span class="emploi-atelier-flamme-unite">' + unite + '</span></span>';
++    var nombre = valeur.nombre.toLocaleString(boiteAdminTexte("fr-FR","en-GB"));
++    var unite = boiteAdminTexte('jour' + (valeur.nombre > 1 ? 's' : ''), 'day' + (valeur.nombre === 1 ? '' : 's'));
++    var texte = boiteAdminTexte(nombre + ' ' + unite + ' de flammes', nombre + ' ' + unite + ' streak');
++    return '<span class="emploi-atelier-flamme" aria-label="' + boiteEchap(texte) + '" title="' + boiteEchap(texte) + boiteAdminTexte(' · dernière série enregistrée',' · last recorded streak') + '"><span class="emploi-atelier-flamme-icone" aria-hidden="true">🔥</span><span class="emploi-atelier-flamme-nombre">' + boiteEchap(nombre) + '</span><span class="emploi-atelier-flamme-unite">' + unite + '</span></span>';
+ }
+ 
+ /* Relit la boîte : Firestore pour tout le monde (partie publique), et
 @@ -1579,14 +1585,27 @@
          var nouveau = Array.prototype.find.call(champs, function (champ) {
              return champ.getAttribute('data-reponse-texte') === garde.id;
@@ -312,10 +357,15 @@
              boiteMontrerAnalyse(questionId, article, texte.slice(0, 800), erreurs);
              return;
          }
-@@ -2319,24 +2338,29 @@
+@@ -2319,28 +2338,39 @@
      return 'autre';
  }
  
++function boiteEmploiDate(iso) {
++    var date = new Date(iso);
++    return isNaN(date.getTime()) ? '' : date.toLocaleString(boiteAdminTexte('fr-FR','en-GB'), {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
++}
++
 +function boiteEmploiJour(nom) {
 +    var noms = {Lundi:'Monday', Mardi:'Tuesday', Mercredi:'Wednesday', Jeudi:'Thursday', Vendredi:'Friday', Samedi:'Saturday', Dimanche:'Sunday'};
 +    return boiteAdminTexte(nom, noms[nom] || nom);
@@ -346,16 +396,154 @@
          }).join('') + '</div></div>';
  }
  
-@@ -3734,3 +3758,18 @@
+ function boiteRendreEmplois(fusion) {
++    boiteEmploiTitre();
+     var liste = document.getElementById('emploisListe');
+     var detail = document.getElementById('emploisDetail');
+     var statut = document.getElementById('emploisStatut');
+@@ -2369,21 +2399,21 @@
+         boiteEmploiVersion = '';
+     }
+     if (!rows.length) {
+-        var vide = personnes.length ? 'Aucun élève ne correspond à ce filtre.'
+-            : (fusion.reconnecter ? 'Reconnecte ton compte admin, puis actualise.'
+-                : fusion.partiel ? 'Lecture incomplète : impossible de confirmer la liste des emplois pour le moment.'
+-                    : 'Aucun emploi reçu pour le moment.');
++        var vide = personnes.length ? boiteAdminTexte("Aucun élève ne correspond à ce filtre.","No students match this filter.")
++            : (fusion.reconnecter ? boiteAdminTexte("Reconnecte ton compte admin, puis actualise.","Reconnect your admin account, then refresh.")
++                : fusion.partiel ? boiteAdminTexte("Lecture incomplète : impossible de confirmer la liste des emplois pour le moment.","Incomplete data: the timetable list cannot be confirmed at the moment.")
++                    : boiteAdminTexte("Aucun emploi reçu pour le moment.","No timetables received yet."));
+         liste.innerHTML = '<p class="emploi-atelier-aucun">' + vide + '</p>';
+-        if (detail) detail.innerHTML = '<div class="emploi-atelier-attente"><strong>Aucune fiche à afficher</strong>' + vide + '</div>';
++        if (detail) detail.innerHTML = '<div class="emploi-atelier-attente"><strong>' + boiteAdminTexte("Aucune fiche à afficher","No record to display") + '</strong>' + vide + '</div>';
+         boiteEmploisVersionsAffichees = [];
+     } else {
+         liste.innerHTML = rows.map(function (item, index) {
+-            var nom = item.nom || item.googleNom || 'Sans nom';
++            var nom = item.nom || item.googleNom || boiteAdminTexte("Sans nom","Unnamed");
+             var initiales = nom.trim().split(/\s+/).slice(0, 2).map(function (partie) { return partie.charAt(0).toUpperCase(); }).join('');
+             return '<button type="button" class="emploi-atelier-personne" data-emploi-personne="' + index + '" aria-current="'
+                 + (boiteCleAfficheEmploi(item) === boiteEmploiSelection ? 'true' : 'false') + '">'
+                 + '<span class="emploi-atelier-avatar" aria-hidden="true">' + boiteEchap(initiales) + '</span>'
+-                + '<span class="emploi-atelier-identite"><strong>' + boiteEchap(nom) + '</strong><small>' + boiteEchap(item.classe || 'Classe non indiquée') + '</small></span>'
++                + '<span class="emploi-atelier-identite"><strong>' + boiteEchap(nom) + '</strong><small>' + boiteEchap(item.classe || boiteAdminTexte("Classe non indiquée","Class not provided")) + '</small></span>'
+                 + boiteBadgeFlammes(item, fusion) + '</button>';
+         }).join('');
+         var choix = rows.filter(function (item) { return boiteCleAfficheEmploi(item) === boiteEmploiSelection; })[0] || rows[0];
+@@ -2394,39 +2424,39 @@
+         var semaine = selectionVersion || choix;
+         var aSemaine = boiteEmploiRecu(semaine);
+         var complet = aSemaine && boiteEstComplet(semaine);
+-        var nomAffiche = boiteEchap(choix.nom || choix.googleNom || 'Sans nom');
+-        var meta = boiteEchap(choix.classe || 'Classe non indiquée')
+-            + (choix.matieres && choix.matieres.length ? ' · ' + choix.matieres.length + ' matière' + (choix.matieres.length > 1 ? 's' : '') : '');
+-        var date = semaine.at ? boiteEchap(boiteDate(semaine.at)) : '';
+-        var badge = !aSemaine ? 'Aucun planning reçu' : !complet ? 'Semaine partielle / reconstituée' : 'Semaine reçue';
++        var nomAffiche = boiteEchap(choix.nom || choix.googleNom || boiteAdminTexte("Sans nom","Unnamed"));
++        var meta = boiteEchap(choix.classe || boiteAdminTexte("Classe non indiquée","Class not provided"))
++            + (choix.matieres && choix.matieres.length ? ' · ' + choix.matieres.length + boiteAdminTexte(' matière' + (choix.matieres.length > 1 ? 's' : ''), ' subject' + (choix.matieres.length === 1 ? '' : 's')) : '');
++        var date = semaine.at ? boiteEchap(boiteEmploiDate(semaine.at)) : '';
++        var badge = !aSemaine ? boiteAdminTexte("Aucun planning reçu","No timetable received") : !complet ? boiteAdminTexte("Semaine partielle / reconstituée","Partial / reconstructed week") : boiteAdminTexte("Semaine reçue","Week received");
+         var calendrier = !aSemaine
+-            ? '<div class="emploi-atelier-attente"><strong>Aucun planning reçu</strong>Cette personne est connue par un contact, mais aucune semaine n’est consultable ici.</div>'
++            ? '<div class="emploi-atelier-attente"><strong>' + boiteAdminTexte("Aucun planning reçu","No timetable received") + '</strong>' + boiteAdminTexte("Cette personne est connue par un contact, mais aucune semaine n’est consultable ici.","This person is known from a contact, but no week is available here.") + '</div>'
+             : boiteCalendrierAtelier(semaine);
+         var historiqueOuvert = !!(boiteEmploiVersion || (detail && detail.querySelector && detail.querySelector('.emploi-atelier-historique') && detail.querySelector('.emploi-atelier-historique').open));
+         var historique = versions.length
+-            ? '<details class="emploi-atelier-encart emploi-atelier-historique"' + (historiqueOuvert ? ' open' : '') + '><summary>Versions reçues (' + versions.length + ')</summary>'
+-                + '<button type="button" data-emploi-version="courante" aria-current="' + (!boiteEmploiVersion ? 'true' : 'false') + '">Semaine affichée · synthèse actuelle</button>'
++            ? '<details class="emploi-atelier-encart emploi-atelier-historique"' + (historiqueOuvert ? ' open' : '') + '><summary>' + boiteAdminTexte("Versions reçues","Received versions") + ' (' + versions.length + ')</summary>'
++                + '<button type="button" data-emploi-version="courante" aria-current="' + (!boiteEmploiVersion ? 'true' : 'false') + '">' + boiteAdminTexte("Semaine affichée · synthèse actuelle","Displayed week · current summary") + '</button>'
+                 + versions.map(function (version, index) {
+                     return '<button type="button" data-emploi-version="' + index + '" aria-current="'
+                         + (selectionVersion === version ? 'true' : 'false') + '">Version ' + (index + 1)
+-                        + (version.at ? ' · ' + boiteEchap(boiteDate(version.at)) : '')
+-                        + (boiteEstComplet(version) ? '' : ' · partielle') + '</button>';
++                        + (version.at ? ' · ' + boiteEchap(boiteEmploiDate(version.at)) : '')
++                        + (boiteEstComplet(version) ? '' : boiteAdminTexte(" · partielle"," · partial")) + '</button>';
+                 }).join('') + '</details>'
+-            : '<div class="emploi-atelier-encart"><strong>Versions reçues</strong>Aucune semaine n’a encore été reçue pour cette personne.</div>';
+-        if (detail) detail.innerHTML = '<div class="emploi-atelier-fiche-entete"><div><p class="emploi-atelier-fiche-eyebrow">PLANNING PRIVÉ · VUE ADMIN</p>'
++            : '<div class="emploi-atelier-encart"><strong>' + boiteAdminTexte("Versions reçues","Received versions") + '</strong>' + boiteAdminTexte("Aucune semaine n’a encore été reçue pour cette personne.","No week has yet been received for this person.") + '</div>';
++        if (detail) detail.innerHTML = '<div class="emploi-atelier-fiche-entete"><div><p class="emploi-atelier-fiche-eyebrow">' + boiteAdminTexte("PLANNING PRIVÉ · VUE ADMIN","PRIVATE TIMETABLE · ADMIN VIEW") + '</p>'
+             + '<h3>' + nomAffiche + '</h3><p class="emploi-atelier-meta">' + meta + '</p></div>'
+             + boiteBoutonSupprimerSemaine(semaine, aSemaine, badge) + '</div>'
+-            + (date && aSemaine ? '<p class="emploi-atelier-info">Date indiquée sur la fiche : ' + date + '</p>' : '')
+-            + '<div class="emploi-atelier-semaine-tete"><h4>' + (selectionVersion ? 'Version archivée' : 'La semaine en un regard')
+-            + '</h4><small>Sept jours · faire défiler si nécessaire →</small></div>' + calendrier
+-            + '<div class="emploi-atelier-pied"><div class="emploi-atelier-encart"><strong>Lecture fidèle</strong>Seuls les créneaux effectivement reçus sont présentés. Une lecture incomplète est signalée, jamais complétée par des cours supposés.</div>'
++            + (date && aSemaine ? '<p class="emploi-atelier-info">' + boiteAdminTexte("Date indiquée sur la fiche : ","Date shown on the record: ") + '' + date + '</p>' : '')
++            + '<div class="emploi-atelier-semaine-tete"><h4>' + (selectionVersion ? boiteAdminTexte("Version archivée","Archived version") : boiteAdminTexte("La semaine en un regard","The week at a glance"))
++            + '</h4><small>' + boiteAdminTexte("Sept jours · faire défiler si nécessaire →","Seven days · scroll if needed →") + '</small></div>' + calendrier
++            + '<div class="emploi-atelier-pied"><div class="emploi-atelier-encart"><strong>' + boiteAdminTexte("Lecture fidèle","Accurate view") + '</strong>' + boiteAdminTexte("Seuls les créneaux effectivement reçus sont présentés. Une lecture incomplète est signalée, jamais complétée par des cours supposés.","Only time slots actually received are shown. Incomplete data is flagged and never filled with assumed classes.") + '</div>'
+             + historique + '</div>';
+     }
+     if (statut) {
+         var n = personnes.length;
+-        statut.textContent = (fusion.erreurEmplois ? 'Lecture des emplois du temps refusée ou indisponible : vérifier la connexion admin et les règles Firestore actives. ' :
+-            fusion.partiel ? 'Lecture incomplète : certaines fiches peuvent manquer. ' : '')
+-            + n + ' personne' + (n > 1 ? 's' : '') + ' · ' + nbRecus + ' planning' + (nbRecus > 1 ? 's' : '') + ' reçu' + (nbRecus > 1 ? 's' : '');
++        statut.textContent = (fusion.erreurEmplois ? boiteAdminTexte("Lecture des emplois du temps refusée ou indisponible : vérifier la connexion admin et les règles Firestore actives. ","Timetable access denied or unavailable: check the admin connection and active Firestore rules. ") :
++            fusion.partiel ? boiteAdminTexte("Lecture incomplète : certaines fiches peuvent manquer. ","Incomplete data: some records may be missing. ") : '')
++            + boiteAdminTexte(n + ' personne' + (n > 1 ? 's' : '') + ' · ' + nbRecus + ' planning' + (nbRecus > 1 ? 's' : '') + ' reçu' + (nbRecus > 1 ? 's' : ''), n + (n === 1 ? ' person' : ' people') + ' · ' + nbRecus + ' timetable' + (nbRecus === 1 ? '' : 's') + ' received');
+         if (statut.setAttribute) statut.setAttribute('data-partiel', fusion.partiel ? 'true' : 'false');
+     }
+     boiteEmploisSignature = boiteSignatureEmplois(fusion);
+@@ -2487,7 +2517,7 @@
+     if (panneau) panneau.classList.add('active');
+     boiteBrancherAdmin();
+     var statut = document.getElementById(page === 'retours' ? 'retoursStatut' : (page === 'questions' ? 'questionsStatut' : 'emploisStatut'));
+-    if (statut) statut.textContent = 'Chargement…';
++    if (statut) statut.textContent = boiteAdminTexte('Chargement…','Loading…');
+     /* Ne jamais montrer uniquement le cache lorsque l'admin ouvre la page :
+        un message arrivé depuis la précédente visite doit être relu. */
+     boiteChargerListes(true).then(function (fusion) {
+@@ -2502,7 +2532,7 @@
+ function boiteRafraichirAdmin() {
+     ['retoursStatut', 'questionsStatut', 'emploisStatut'].forEach(function (id) {
+         var el = document.getElementById(id);
+-        if (el) el.textContent = 'Chargement…';
++        if (el) el.textContent = boiteAdminTexte('Chargement…','Loading…');
+     });
+     boiteListesCache = null;
+     boiteFlammesCache = Object.create(null);
+@@ -3734,3 +3764,45 @@
          if (brouillon) { event.preventDefault(); event.returnValue = ''; }
      });
  }
++
++function boiteEmploiTitre() {
++    var panneau = document.getElementById('panelEmplois');
++    var titre = panneau && panneau.querySelector('.emploi-atelier-entete h2');
++    if (panneau) panneau.querySelectorAll('.admin-nav-retour, .emploi-atelier-retour-mobile').forEach(function(b) { b.setAttribute('aria-label', boiteAdminTexte('Retour à la page précédente','Return to the previous page')); if (b.hasAttribute('title')) b.title = boiteAdminTexte('Retour à la page précédente','Return to the previous page'); });
++    var rail = panneau && panneau.querySelector('aside.admin-nav'); if (rail) rail.setAttribute('aria-label',boiteAdminTexte('Navigation de l’espace admin','Admin navigation'));
++    if (titre && titre.firstChild && titre.querySelector('em')) { titre.firstChild.nodeValue = boiteAdminTexte('Une semaine, ','One week, '); titre.querySelector('em').textContent = boiteAdminTexte('à la fois.','at a time.'); }
++}
++
++function boiteEmploiActualiserLangue() {
++    var panneau = document.getElementById('panelEmplois');
++    if (!panneau || !panneau.classList.contains('active') || !boiteListesCache) return;
++    var liste = document.getElementById('emploisListe'), detail = document.getElementById('emploisDetail');
++    var actif = document.activeElement, parent = liste && liste.contains(actif) ? liste : (detail && detail.contains(actif) ? detail : null);
++    var chemin = [], courant = actif;
++    while (parent && courant && courant !== parent) { chemin.unshift(Array.prototype.indexOf.call(courant.parentNode.childNodes, courant)); courant = courant.parentNode; }
++    var scrolls = [];
++    [liste, detail].forEach(function (racine) { if (racine) { scrolls.push([racine, racine.scrollTop, racine.scrollLeft]); racine.querySelectorAll('*').forEach(function (el) { if (el.scrollTop || el.scrollLeft) { var path=[], n=el; while(n!==racine){path.unshift(Array.prototype.indexOf.call(n.parentNode.childNodes,n)); n=n.parentNode;} scrolls.push([racine,el.scrollTop,el.scrollLeft,path]); } }); } });
++    boiteRendreEmplois(boiteListesCache);
++    function retrouver(racine,path) { return (path || []).reduce(function(n,i){return n && n.childNodes[i];},racine); }
++    scrolls.forEach(function(item){var node=retrouver(item[0],item[3]);if(node){node.scrollTop=item[1];node.scrollLeft=item[2];}});
++    var cible = parent && retrouver(parent,chemin); if(cible && cible.focus) cible.focus({preventScroll:true});
++}
 +
 +// Repeindre uniquement le cache déjà autorisé ; ne déclenche aucune lecture.
 +document.addEventListener('studyplan:langue', function () {
 +    if (!boiteEstAdmin()) return;
 +    var emplois = document.getElementById('panelEmplois');
 +    if (emplois) {
++        boiteEmploiTitre();
++        var statutEmplois = document.getElementById('emploisStatut');
++        if (statutEmplois && (statutEmplois.textContent === 'Chargement…' || statutEmplois.textContent === 'Loading…')) statutEmplois.textContent = boiteAdminTexte('Chargement…','Loading…');
++        boiteEmploiActualiserLangue();
 +        emplois.querySelectorAll('[data-emploi-jour]').forEach(function (el) { el.textContent = boiteEmploiJour(el.getAttribute('data-emploi-jour')); });
 +        emplois.querySelectorAll('[data-emploi-vide]').forEach(function (el) { el.textContent = el.getAttribute('data-emploi-vide') === 'aucun' ? boiteAdminTexte('Aucun créneau reçu.','No time slots received.') : boiteAdminTexte('Jour non transmis dans cette version.','Day not included in this version.'); });
 +        emplois.querySelectorAll('.emploi-atelier-calendrier-scroll').forEach(function (el) { el.setAttribute('aria-label',boiteAdminTexte('Calendrier de la semaine, défilement horizontal possible','Weekly timetable, horizontally scrollable')); });
