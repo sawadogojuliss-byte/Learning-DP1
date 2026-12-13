@@ -18,7 +18,15 @@
  }
  function devoirsUtiliserPlage(cle) {
      var p = devoirsPropositions.find(function (v) { return v.cle === cle; });
-@@ -1970,7 +1970,7 @@
+@@ -1816,6 +1816,7 @@
+     if (ancien) ancien.remove();
+     var voile = document.createElement('div');
+     voile.id = 'devoirsEditionModal';
++    voile.dataset.genre = cle;
+     voile.className = 'devoirs-voile';
+     voile.innerHTML = '<div class="devoirs-dialogue" role="dialog" aria-modal="true" aria-labelledby="devoirsEditTitre">' +
+         '<h3 id="devoirsEditTitre">' + devoirsTrHtml(cle === 'examens' ? 'work.editExam' : 'work.editAssignment', cle === 'examens' ? 'Modifier l’examen' : 'Modifier le devoir') + '</h3>' +
+@@ -1970,7 +1971,7 @@
      if (bacReglage) {
          bacReglage.hidden = typeof ibYear === 'undefined' || ibYear !== 'DP2';
          var bacEtat = document.getElementById('devoirsBacEtat');
@@ -27,3 +35,28 @@
      }
      var listeM = document.getElementById('devoirsMatiereListe');
      if (listeM) {
+@@ -2056,6 +2057,24 @@
+ 
+ // Refresh saved lists only; open dialogues and OCR corrections keep their drafts.
+ if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('studyplan:langue', function () {
++    var modal = document.getElementById('devoirsEditionModal');
++    if (modal) {
++        var exam = modal.dataset.genre === 'examens';
++        var textes = [
++            ['#devoirsEditTitre', exam ? 'work.editExam' : 'work.editAssignment', exam ? 'Modifier l’examen' : 'Modifier le devoir'],
++            ['label[for="devoirsEditMatiere"]', 'work.subject', 'Matière'],
++            ['label[for="devoirsEditDate"]', 'work.date', 'Date'],
++            ['label[for="devoirsEditDebut"]', 'work.start', 'Début'],
++            ['label[for="devoirsEditFin"]', 'work.end', 'Fin'],
++            ['label[for="devoirsEditNombre"]', 'work.revisionSessions', 'Séances de révision'],
++            ['#devoirsEditAnnuler', 'work.cancel', 'Annuler'], ['#devoirsEditSauver', 'work.save', 'Enregistrer']
++        ];
++        textes.forEach(function (t) { var el = modal.querySelector(t[0]); if (el) el.textContent = devoirsTr(t[1], t[2]); });
++        modal.querySelectorAll('#devoirsEditNombre option').forEach(function (option) {
++            var n = Number(option.value);
++            option.textContent = option.value === '' ? devoirsTr('work.notChosen', 'Pas encore choisi') : option.value === 'auto' ? devoirsTr('work.siteChooses', 'Le site propose') : n === 0 ? devoirsTr('work.zeroSessions', '0 — aucune séance') : devoirsTr(n > 1 ? 'work.sessionMany' : 'work.sessionOne', n > 1 ? '{count} séances' : '{count} séance', {count:n});
++        });
++    }
+     var panel = document.getElementById('panelDevoirs');
+     if (!panel || !panel.classList.contains('active')) return;
+     var actif = document.activeElement;

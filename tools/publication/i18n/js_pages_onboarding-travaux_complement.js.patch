@@ -1,0 +1,11 @@
+--- a/js/pages/onboarding-travaux.js
++++ b/js/pages/onboarding-travaux.js
+@@ -330,7 +330,7 @@
+ }
+ 
+ function eeBarre(pourcent) {
+-    return '<div class="eeia-progress" role="progressbar" aria-label="Avancement du plan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pourcent + '"><span style="width:' + pourcent + '%"></span></div>';
++    return '<div class="eeia-progress" role="progressbar" aria-label="' + eeEchap(eeTr('ee.planProgress', 'Avancement du plan')) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pourcent + '"><span style="width:' + pourcent + '%"></span></div>';
+ }
+ 
+ function eeBoutonChoix(label, actif, accent, wash, action) {

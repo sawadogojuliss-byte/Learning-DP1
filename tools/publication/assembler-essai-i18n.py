@@ -98,6 +98,7 @@ with tempfile.TemporaryDirectory(prefix='study-i18n-analyse-') as tmp:
     themes_video.write_text(texte_video, encoding='utf-8')
 # Compléments dynamiques contrôlés après tous les correctifs précédents.
 for nom, empreinte in {
+    'onboarding-travaux': 'b117b1983dce2276bd766721a38791f042911e908a1172615e14b836f2bed3aa',
     'onboarding-libre': '14091ac100bac44d82230512db331dbcf7c109d0b6f4085235e51f6ca1df9a5a',
     'onboarding-sommeil': '747358c10e5173a20c5896058e3c7e6afd2c7d57061d7c4bd7b51ed39c3090fe',
     'planning-base': 'c1c7881d6038384400cae1b305bdba0248cfe9a98555c99c1c6e6e9eac1a5fdb',
