@@ -486,3 +486,7 @@ html[data-apparence="sombre"] :is(#panelAide,#panelFeedback) .boite-images-icone
 html[data-apparence="sombre"] :is(#panelAide,#panelFeedback) .boite-images-selection { background:#284b38; border-color:#71a684; color:#edfff3; }
 html[data-apparence="sombre"] :is(#panelAide,#panelFeedback) .boite-images-apercu { background:#10281d; border-color:#56866a; color:#e4f4e9; }
 html[data-apparence="sombre"] :is(#panelAide,#panelFeedback) .boite-images-apercu button { color:#ffc1b8; }
+/* Le surtitre de l'espace admin reste lisible sur son fond sombre. */
+html[data-apparence="sombre"] #panelAdmin .admin-atelier-surtitre { color:#b4d9c0; }
+html[data-apparence="sombre"] #panelExercices .epn-selected small { color:#9cd8b5; }
+html[data-apparence="sombre"] #devoirsEditionModal #devoirsEditSauver { background:#047857; color:#fff; }
