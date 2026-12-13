@@ -114,6 +114,19 @@ for nom, empreinte in {
     correctif = ROOT / 'tools/publication/i18n' / ('js_pages_' + nom + '_complement.js.patch')
     subprocess.run(['patch', '--batch', '--forward', '--dry-run', '-p1', '-i', str(correctif)], cwd=sortie, check=True)
     subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(correctif)], cwd=sortie, check=True)
+# L'état vide des exercices est généré par CSS : garder une garde sur la version publique.
+css_exercices = sortie / 'css/pages/exercices-design.css'
+if not css_exercices.is_file() or hashlib.sha256(css_exercices.read_bytes()).hexdigest() != '62598afce8610e00f952ee3bb44cb4292963167f0bc2146ddbe1ad9796413eaf':
+    raise SystemExit('Version publique du style des exercices différente : réconciliation manuelle obligatoire.')
+patch_css_exercices = ROOT / 'tools/publication/i18n/css_pages_exercices-design_complement.css.patch'
+subprocess.run(['patch', '--batch', '--forward', '--dry-run', '-p1', '-i', str(patch_css_exercices)], cwd=sortie, check=True)
+subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(patch_css_exercices)], cwd=sortie, check=True)
+css_seances = sortie / 'css/pages/planning-panels.css'
+if not css_seances.is_file() or hashlib.sha256(css_seances.read_bytes()).hexdigest() != '4064fe9f78aa239de34c7ff15ccaff1bb659a4fa37970f375bcbf383fc382b09':
+    raise SystemExit('Version publique du style des séances différente : réconciliation manuelle obligatoire.')
+patch_css_seances = ROOT / 'tools/publication/i18n/css_pages_planning-panels_complement.css.patch'
+subprocess.run(['patch', '--batch', '--forward', '--dry-run', '-p1', '-i', str(patch_css_seances)], cwd=sortie, check=True)
+subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', str(patch_css_seances)], cwd=sortie, check=True)
 # Le module de compte est sensible : n'accepter que la version précise auditée.
 compte = sortie / 'js/compte.js'
 if not compte.is_file() or hashlib.sha256(compte.read_bytes()).hexdigest() != 'bff4679f20b277f48872e5c144d85609e3e3eb8a0ddfadb862fab9890e04e4d9':

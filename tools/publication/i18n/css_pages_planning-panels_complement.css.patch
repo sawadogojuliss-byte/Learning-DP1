@@ -1,0 +1,12 @@
+--- a/css/pages/planning-panels.css
++++ b/css/pages/planning-panels.css
+@@ -2063,3 +2063,9 @@
+ .focus-choix-actions button:last-child { flex: 1; background: #a6ecc7; border-color: #a6ecc7; color: #103826; }
+ .focus-choix-actions button:disabled { opacity: .5; cursor: not-allowed; }
+ .focus-choix-seance :focus-visible { outline: 2px solid #d2ffdf; outline-offset: 3px; }
++
++/* Séances : conserver les noms lisibles et les états indisponibles distincts en sombre. */
++#panelSeances .focus-accueil-liste { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
++#panelSeances .focus-seance-titre, #panelSeances .focus-seance-detail { white-space: normal; overflow-wrap: anywhere; }
++#panelSeances .focus-seance:disabled { opacity: .82; }
++#panelSeances .focus-seance-etat.is-passee { color: rgba(255, 255, 255, .72); }
