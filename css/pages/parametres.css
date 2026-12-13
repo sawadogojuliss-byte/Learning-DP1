@@ -466,3 +466,23 @@ html[data-apparence="sombre"] :is(#panelAide,#panelFeedback) .care-side-card li 
 @media (max-width:420px) {
   html[data-apparence="sombre"] #seancesEditModal :is(#seancesEditDebut,#seancesEditFin) { min-width:0; width:0; box-sizing:border-box; }
 }
+
+/* Surfaces photographiées : conserver le contraste des encarts en thème sombre. */
+html[data-apparence="sombre"] #sideMenu div:has(> #menuStatsGrid) {
+  background:#10281d !important; border-color:#385c47 !important;
+}
+html[data-apparence="sombre"] #menuStatsGrid > div { background:#1c392b !important; }
+html[data-apparence="sombre"] #menuStatsGrid > div > p:last-child { color:#c8ded0 !important; }
+html[data-apparence="sombre"] #menuStatsGrid > div:nth-child(1) > p:nth-child(2),
+html[data-apparence="sombre"] #menuStatsGrid > div:nth-child(4) > p:nth-child(2) { color:#70e4ae !important; }
+html[data-apparence="sombre"] #menuStatsGrid > div:nth-child(2) > p:nth-child(2) { color:#96c4ff !important; }
+html[data-apparence="sombre"] #menuStatsGrid > div:nth-child(3) > p:nth-child(2) { color:#d1a9ff !important; }
+html[data-apparence="sombre"] #devoirsBacReglage { background:#173126 !important; border-color:#4a785b !important; color:#e6f6eb !important; }
+html[data-apparence="sombre"] #devoirsBacReglage button { background:#284b38 !important; border-color:#5d896a !important; color:#e7f8ed !important; }
+html[data-apparence="sombre"] :is(#panelAide,#panelFeedback) .boite-images { background:#173126; border-color:#56866a; color:#e4f4e9; }
+html[data-apparence="sombre"] :is(#panelAide,#panelFeedback) .boite-images-intro { color:#e4f4e9; }
+html[data-apparence="sombre"] :is(#panelAide,#panelFeedback) :is(.boite-images-intro p,.boite-images-conseil,.boite-images-statut) { color:#c7dfcf; }
+html[data-apparence="sombre"] :is(#panelAide,#panelFeedback) .boite-images-icone { background:#294f3b; color:#a6eac0; }
+html[data-apparence="sombre"] :is(#panelAide,#panelFeedback) .boite-images-selection { background:#284b38; border-color:#71a684; color:#edfff3; }
+html[data-apparence="sombre"] :is(#panelAide,#panelFeedback) .boite-images-apercu { background:#10281d; border-color:#56866a; color:#e4f4e9; }
+html[data-apparence="sombre"] :is(#panelAide,#panelFeedback) .boite-images-apercu button { color:#ffc1b8; }
