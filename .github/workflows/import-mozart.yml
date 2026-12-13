@@ -4,12 +4,13 @@ on:
     branches: [arena/c81be227-learning-dp1]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   importer:
-    if: contains(github.event.head_commit.message, '[import-mozart]')
+    if: contains(github.event.head_commit.message, '[fetch-mozart]')
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -24,8 +25,14 @@ jobs:
           echo 'bd61b489779584058034bc9a65ac3749  morceaux/opera-2.mp3' | md5sum -c
           ffprobe -v error -show_entries format=duration -of default=nw=1 morceaux/opera-1.mp3
           ffprobe -v error -show_entries format=duration -of default=nw=1 morceaux/opera-2.mp3
-      - uses: actions/upload-artifact@v4
-        with:
-          name: morceaux-mozart
-          path: morceaux/
-          retention-days: 1
+      - name: Conserver les fichiers vérifiés sur la branche
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = 'arena/c81be227-learning-dp1'
+          test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
+          cp morceaux/opera-*.mp3 audio/pomodoro/
+          git config user.name 'Studyplan automation'
+          git config user.email 'studyplan-automation@users.noreply.github.com'
+          git add audio/pomodoro/opera-1.mp3 audio/pomodoro/opera-2.mp3
+          git commit -m '[audio-source] Conserver les deux morceaux vérifiés'
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
