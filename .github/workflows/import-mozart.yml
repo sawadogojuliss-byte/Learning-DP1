@@ -7,10 +7,14 @@ permissions:
   contents: read
 jobs:
   importer:
-    if: contains(github.event.head_commit.message, '[import-video]')
+    if: contains(github.event.head_commit.message, '[import-mozart]')
     runs-on: ubuntu-latest
     steps:
-      - run: pip install gdown
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install gdown
+      - run: command -v ffprobe || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - run: |
           set -euo pipefail
           mkdir -p morceaux

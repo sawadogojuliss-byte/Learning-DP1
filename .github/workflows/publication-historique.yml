@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   regles-voix:
-    if: ${{ !contains(github.event.head_commit.message, '[import-video]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[import-video]') && !contains(github.event.head_commit.message, '[import-mozart]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
