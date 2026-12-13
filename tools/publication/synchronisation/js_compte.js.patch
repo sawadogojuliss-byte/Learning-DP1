@@ -1,0 +1,102 @@
+--- a/js/compte.js
++++ b/js/compte.js
+@@ -1292,6 +1292,8 @@
+     var precedent = window.compteSession;
+     if (precedent && precedent.sub && session && session.sub && precedent.sub !== session.sub) {
+         if (typeof compteEcouterArreter === 'function') compteEcouterArreter();
++        compteProgressionAnnulerReessai();
++        if (compteProgressionTimer) { clearTimeout(compteProgressionTimer); compteProgressionTimer = null; }
+         window.compteNuageVu = null;
+         compteProgressionDerniere = '';
+         try { localStorage.removeItem('studyPlanIB_progressionVue'); } catch (e) {}
+@@ -1358,6 +1360,8 @@
+     window.compteChangementDeCompte = vivantEtranger;
+     /* Les statistiques locales de l'ancien compte ont été archivées avec lui. */
+     if (vivantEtranger) {
++        // Ne pas continuer, ni restaurer, le minuteur de l'ancien élève dans ce compte.
++        if (typeof focusIsolerCompte === 'function') focusIsolerCompte();
+         try { localStorage.removeItem('studyPlanIB_statsFocus'); } catch (e) {}
+         compteIsolerCitation();
+     }
+@@ -1620,6 +1624,27 @@
+    localement ne touche pas au nuage. */
+ var compteProgressionTimer = null;
+ var compteProgressionDerniere = '';
++var compteProgressionRetryTimer = null;
++var compteProgressionEchecs = 0;
++function compteProgressionAnnulerReessai() {
++    if (compteProgressionRetryTimer) clearTimeout(compteProgressionRetryTimer);
++    compteProgressionRetryTimer = null;
++    compteProgressionEchecs = 0;
++}
++/* Après un échec, ne pas attendre un nouveau geste pour renvoyer le travail.
++   La temporisation est bornée et liée au compte qui a déclenché l'envoi. */
++function compteProgressionReessayer(sub, uid) {
++    if (compteProgressionRetryTimer) return;
++    var delai = Math.min(300000, 5000 * Math.pow(2, Math.min(compteProgressionEchecs++, 6)));
++    compteProgressionRetryTimer = setTimeout(function () {
++        compteProgressionRetryTimer = null;
++        if (!window.compteSession || window.compteSession.sub !== sub ||
++            typeof firebase === 'undefined' || !firebase.auth().currentUser || firebase.auth().currentUser.uid !== uid) return;
++        if (window.compteRestaurationEnCours) { compteProgressionReessayer(sub, uid); return; }
++        compteEcouterNuage();
++        compteProgressionEnregistrer();
++    }, delai);
++}
+ 
+ /* Repère de synchronisation entre appareils (rechargement). Pour cet appareil, on garde seulement
+    des empreintes courtes : la version du nuage vue en dernier (texte reçu ou envoyé), et l'empreinte
+@@ -1924,7 +1949,7 @@
+     if (empreinte === compteProgressionDerniere) {
+         envoi = Promise.resolve(null);
+     } else {
+-        envoi = db.runTransaction(function (tx) {
++        envoi = Promise.resolve().then(function () { return db.runTransaction(function (tx) {
+             return tx.get(ref).then(function (snap) {
+                 var doc = snap && snap.exists ? snap.data() : null;
+                 var distante = doc && doc.progression;
+@@ -1940,7 +1965,7 @@
+                 tx.set(ref, { progression: texte, progressionLe: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+                 return { texte: texte, fusion: fusion };
+             });
+-        });
++        }); });
+     }
+     compteProgressionEnCours = envoi.then(function (resultat) {
+         /* Ne jamais appliquer ni marquer une réponse pour un compte qui a changé. */
+@@ -1964,10 +1989,16 @@
+             }
+             if (nom) compteNomReferenceEcrire(session.sub, nom);
+         }
+-        return compteFicheEnregistrer(user, memoireLireEtat());
++        compteProgressionAnnulerReessai();
++        return compteFicheEnregistrer(user, memoireLireEtat()).catch(function (err) {
++            // La projection administrative n'invalide pas une progression privée déjà écrite.
++            console.warn('Fiche non enregistrée', err);
++        });
+     }).catch(function (err) {
+         /* Aucun repère de succès en cas d'échec : les données restent locales. */
+         console.warn('Progression non enregistrée', err);
++        if (window.compteSession && window.compteSession.sub === session.sub &&
++            firebase.auth().currentUser && firebase.auth().currentUser.uid === user.uid) compteProgressionReessayer(session.sub, user.uid);
+     }).then(function () { compteProgressionEnCours = null; });
+     return compteProgressionEnCours;
+ }
+@@ -2727,6 +2758,8 @@
+         if (typeof memoireSauvegarder === 'function') memoireSauvegarder();
+     }
+     compteEcouterArreter();
++    compteProgressionAnnulerReessai();
++    if (compteProgressionTimer) { clearTimeout(compteProgressionTimer); compteProgressionTimer = null; }
+     window.compteNuageVu = null;
+     compteProgressionDerniere = '';
+     window.compteSession = null;
+@@ -2905,7 +2938,7 @@
+ /* Une transaction échoue hors ligne : au retour du réseau, fusionner la
+    sauvegarde locale avec la version courante du serveur avant de l'envoyer. */
+ if (typeof window.addEventListener === 'function') window.addEventListener('online', function () {
+-    if (window.compteSession && window.compteSession.sub) compteProgressionPlanifier();
++    if (window.compteSession && window.compteSession.sub) { compteEcouterNuage(); compteProgressionPlanifier(); }
+ });
+ 
+ // Mise à jour ciblée : aucun remplacement des noms, champs ou données de compte.
