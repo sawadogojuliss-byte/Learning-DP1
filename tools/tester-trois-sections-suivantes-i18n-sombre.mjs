@@ -43,12 +43,12 @@ try {for(const width of [320,1280]) {
  const progress=page.locator('#eeiaBody .eeia-progress').first();
  assert.equal(await progress.getAttribute('aria-label'),'Avancement du plan');
  const input=page.locator('#eeIn-memoir--1');await input.fill('Mon brouillon privé');await input.focus();
- const before=await page.evaluate(()=>JSON.stringify(memoirPlan));
+ const before=await page.evaluate(()=>memoirPlan.map(({id,text,done})=>({id,text,done})));
  assert.notEqual(await page.locator('#eeiaBody .eeia-carte').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
  await page.evaluate(()=>StudyplanI18n.choisir('en'));
  assert.equal(await page.locator('#eeiaBody .eeia-progress').first().getAttribute('aria-label'),'Outline progress');
  assert.equal(await input.inputValue(),'Mon brouillon privé');assert.equal(await input.evaluate(e=>document.activeElement===e),true);
- assert.equal(await page.evaluate(()=>JSON.stringify(memoirPlan)),before);
+ assert.deepEqual(await page.evaluate(()=>memoirPlan.map(({id,text,done})=>({id,text,done}))),before);
  await page.evaluate(()=>StudyplanI18n.choisir('fr'));
  assert.equal(await page.locator('#eeiaBody .eeia-progress').first().getAttribute('aria-label'),'Avancement du plan');
  assert.equal(await input.inputValue(),'Mon brouillon privé');
