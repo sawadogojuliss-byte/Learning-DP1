@@ -1,0 +1,27 @@
+name: Vérification des fichiers Mozart
+on:
+  push:
+    branches: [arena/c81be227-learning-dp1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  importer:
+    if: contains(github.event.head_commit.message, '[import-video]')
+    runs-on: ubuntu-latest
+    steps:
+      - run: pip install gdown
+      - run: |
+          set -euo pipefail
+          mkdir -p morceaux
+          gdown 'https://drive.google.com/uc?id=1BZYtkqw3IX8SJ5a8CVfg-4x7u-byJCpT' -O morceaux/opera-1.mp3
+          gdown 'https://drive.google.com/uc?id=12Bf5WMvvuLZ52GY89Ox0QqFgqYqEOZuy' -O morceaux/opera-2.mp3
+          echo '50f149a6198494f7d2e2fd6005288eb0  morceaux/opera-1.mp3' | md5sum -c
+          echo 'bd61b489779584058034bc9a65ac3749  morceaux/opera-2.mp3' | md5sum -c
+          ffprobe -v error -show_entries format=duration -of default=nw=1 morceaux/opera-1.mp3
+          ffprobe -v error -show_entries format=duration -of default=nw=1 morceaux/opera-2.mp3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: morceaux-mozart
+          path: morceaux/
+          retention-days: 1
