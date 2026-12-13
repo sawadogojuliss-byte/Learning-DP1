@@ -38,11 +38,14 @@ try {for(const width of [320,1280]) {
  assert.equal(await page.locator('#emploiAjouterBouton').textContent(),'Add class');
  await page.evaluate(()=>{
   document.getElementById('emploiModal').classList.remove('active');document.getElementById('panelEEia').classList.add('active');
-  memoirLevel='plan';memoirPlan=[{id:'p1',text:'Texte personnel',done:false}];StudyplanI18n.choisir('fr');renderEEia(true);
+  window.__profilComplet=false;eeVus={};eeDemandes={};memoirLevel='plan';memoirPlan=[{id:'p1',text:'Texte personnel',done:false}];StudyplanI18n.choisir('fr');renderEEia(true);
  });
  const progress=page.locator('#eeiaBody .eeia-progress').first();
  assert.equal(await progress.getAttribute('aria-label'),'Avancement du plan');
  const input=page.locator('#eeIn-memoir--1');await input.fill('Mon brouillon privé');await input.focus();
+ await page.evaluate(()=>planningActualiser());
+ assert.equal(await input.inputValue(),'Mon brouillon privé');
+ assert.equal(await input.evaluate(e=>document.activeElement===e),true);
  const before=await page.evaluate(()=>memoirPlan.map(({id,text,done})=>({id,text,done})));
  assert.notEqual(await page.locator('#eeiaBody .eeia-carte').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
  await page.evaluate(()=>StudyplanI18n.choisir('en'));

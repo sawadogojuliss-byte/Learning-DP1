@@ -9,7 +9,46 @@
          return;
      }
  
-@@ -651,7 +651,7 @@
+@@ -550,7 +550,7 @@
+         const cible=Math.floor(total/etat.nombre);
+         etat.minutes=possibles.includes(cible) ? cible : (possibles[0] || 0);
+     } else etat.minutes=Number(select.value);
+-    etat.auto=false; etat.options=null; etat.message='';
++    etat.auto=false; etat.options=null; etat.message=''; etat.erreurValidation=false;
+     select.innerHTML=possibles.map(m=>'<option value="'+m+'"'+(m===etat.minutes?' selected':'')+'>'+exoPlanDuree(m)+'</option>').join('');
+     select.disabled=!possibles.length;
+     const durees=exoPlanRepartition(exo,etat.nombre,etat.minutes);
+@@ -623,17 +623,18 @@
+             if (options.length) break;
+         }
+         exoPlanEtat.nombre=retenu.nombre; exoPlanEtat.nombreTexte=String(retenu.nombre); exoPlanEtat.minutes=retenu.minutes; exoPlanEtat.auto=true;
+-        exoPlanEtat.message=''; exoPlanEtat.options=options; renderPlanifier(); return;
++        exoPlanEtat.message=''; exoPlanEtat.erreurValidation=false; exoPlanEtat.options=options; renderPlanifier(); return;
+     } else if (action==='calcul') {
+         const nombre=Number(document.getElementById('exoPlanNombre').value), minutes=Number(document.getElementById('exoPlanMinutes').value);
+         if (!exoPlanRepartition(exo,nombre,minutes)) {
++            exoPlanEtat.erreurValidation=true;
+             const erreur=document.getElementById('exoPlanErreur'); erreur.textContent=exoTexte('Choisis entre 1 et 8 séances d’au moins 15 minutes, pour un total de ', 'Choose between 1 and 8 sessions of at least 15 minutes, for a total of ')+exoPlanDuree(exoPlanTotal(exo))+'.'; return;
+         }
+         exoPlanEtat.nombre=nombre; exoPlanEtat.nombreTexte=String(nombre); exoPlanEtat.minutes=minutes; exoPlanEtat.auto=false;
+     } else if (action==='modifier') { exoPlanEtat.options=null; exoPlanEtat.termine=false; exoPlanEtat.message=''; renderPlanifier(); return; }
+     else if (action==='choisir') { exoPlanEnregistrer(exo, btn.dataset.signature, exoPlanEtat.nombre, exoPlanEtat.minutes); return; }
+     else return;
+-    exoPlanEtat.message=''; exoPlanEtat.options=exoPlanPropositions(exo,exoPlanEtat.nombre,exoPlanEtat.minutes); renderPlanifier();
++    exoPlanEtat.message=''; exoPlanEtat.erreurValidation=false; exoPlanEtat.options=exoPlanPropositions(exo,exoPlanEtat.nombre,exoPlanEtat.minutes); renderPlanifier();
+ }
+ function exoPlanBouton(action,id,contenu,classe) {
+     return '<button type="button" class="'+classe+'" data-exo-action="'+action+'" data-exo-id="'+exoEscape(id)+'">'+contenu+'</button>';
+@@ -642,6 +643,8 @@
+     const container=document.getElementById('planifierContent'); if (!container) return;
+     const actif=document.activeElement;
+     const focusId=actif && container.contains(actif) && ['exoPlanNombre','exoPlanMinutes'].includes(actif.id) ? actif.id : '';
++    const actionActif=actif && container.contains(actif) && actif.closest('[data-exo-action]');
++    const focusAction=actionActif && {action:actionActif.dataset.exoAction,id:actionActif.dataset.exoId,signature:actionActif.dataset.signature};
+     const restants=exoRestants().slice().sort((a,b)=>String(a.deadline).localeCompare(String(b.deadline)));
+     if (!restants.length) { exoPlanEtat=null; planifyTarget=null; container.innerHTML='<div class="epn-empty"><span aria-hidden="true">✦</span><h3>'+exoTexte("Un peu de place pour avancer","Make room for progress")+'</h3><p>'+exoTexte("Ajoute un exercice à faire pour préparer tes prochaines séances.","Add an exercise to prepare your next sessions.")+'</p><button type="button" onclick="switchExoTab(\'ajouter\')">'+exoTexte("Ajouter un exercice","Add an exercise")+'</button></div>'; return; }
+     if (!exoPlanEtat && planifyTarget && restants.some(e=>e.id===planifyTarget)) exoPlanEtat={id:planifyTarget};
+@@ -651,7 +654,7 @@
          container.innerHTML='<div class="epn-intro"><div><span>'+exoTexte("UNE ÉTAPE À LA FOIS","ONE STEP AT A TIME")+'</span><h3>'+exoTexte("Quel exercice veux-tu planifier ?","Which exercise would you like to schedule?")+'</h3><p>'+exoTexte("Choisis un exercice, puis compose tes séances à ton rythme.","Choose an exercise, then plan your sessions at your own pace.")+'</p></div><span class="epn-count">'+restants.length+exoTexte(' à faire',' to do')+'</span></div>' +
          '<div class="epn-list">'+restants.map(exo=>{
              const dl=exoLireDate(exo.deadline), date=dl?dl.toLocaleDateString(exoTexte('fr-FR','en-GB'),{day:'numeric',month:'long',year:'numeric'}):exoTexte("date à vérifier","check date");
@@ -18,7 +57,7 @@
          }).join('')+'</div>'; return;
      }
      const exo=choisi, conseil=exoPlanConseil(exo), etat=exoPlanEtat;
-@@ -660,7 +660,7 @@
+@@ -660,7 +663,7 @@
      const minutes=etat.minutes!==undefined ? etat.minutes : conseil.minutes;
      const durees=exoPlanRepartition(exo,Number(nombre),minutes);
      let html=exoPlanBouton('retour',exo.id,exoTexte("← Tous mes exercices","← All my exercises"),'epn-back') +
@@ -27,7 +66,23 @@
      if (exo.scheduledSlot && !(typeof customEvents !== 'undefined' && customEvents.some(e=>e && e.exoId===exo.id && !e.date))) html+=exoCartePlanifiee(exo.scheduledSlot);
      if (etat.termine) {
          html+='<div class="epn-success"><strong>'+exoTexte("Tout est prêt !","All set!")+'</strong><p>'+exoTexte("Tes séances sont enregistrées dans ton planning. Tu peux les retrouver ci-dessus.","Your sessions have been saved to your schedule. You can find them above.")+'</p></div>' +
-@@ -848,6 +848,58 @@
+@@ -679,7 +682,15 @@
+     }
+     container.innerHTML=html;
+     // Les rafraîchissements de fond ne doivent pas interrompre la saisie.
++    if (etat.erreurValidation) {
++        const erreur=document.getElementById('exoPlanErreur');
++        if (erreur) erreur.textContent=exoTexte('Choisis entre 1 et 8 séances d’au moins 15 minutes, pour un total de ', 'Choose between 1 and 8 sessions of at least 15 minutes, for a total of ')+exoPlanDuree(exoPlanTotal(exo))+'.';
++    }
+     if (focusId) { const champ=document.getElementById(focusId); if (champ && !champ.disabled) champ.focus({preventScroll:true}); }
++    else if (focusAction) {
++        const bouton=Array.from(container.querySelectorAll('[data-exo-action]')).find(el=>el.dataset.exoAction===focusAction.action && el.dataset.exoId===focusAction.id && el.dataset.signature===focusAction.signature);
++        if (bouton) bouton.focus({preventScroll:true});
++    }
+ }
+ 
+ // ── MOTEUR DE PLANIFICATION EXERCICES ───────────────────────
+@@ -848,6 +859,58 @@
      if (saved) try { exercices = JSON.parse(saved); } catch(e) {}
  })();
  

@@ -48,6 +48,9 @@ try { for(const width of [320,1280]) {
  assert.equal(await input.inputValue(),'3');assert.equal(await page.locator('#exoTextInput').inputValue(),'Texte personnel <privé>');
  await input.fill('0');await page.locator('#planifierContent [data-exo-action=calcul]').click();
  assert.match(await page.locator('#exoPlanErreur').innerText(),/Choisis entre/);
+ await page.evaluate(()=>planningActualiser());
+ assert.match(await page.locator('#exoPlanErreur').innerText(),/Choisis entre/);
+ assert.equal(await page.locator('#planifierContent [data-exo-action=calcul]').evaluate(e=>document.activeElement===e),true);
  await page.evaluate(()=>StudyplanI18n.choisir('en'));
  assert.match(await page.locator('#exoPlanErreur').innerText(),/Choose between/);
  assert.equal(await page.locator('#planifierContent [data-exo-action=calcul]').evaluate(e=>document.activeElement===e),true);

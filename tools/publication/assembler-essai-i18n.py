@@ -101,6 +101,7 @@ for nom, empreinte in {
     'onboarding-travaux': 'b117b1983dce2276bd766721a38791f042911e908a1172615e14b836f2bed3aa',
     'onboarding-libre': '14091ac100bac44d82230512db331dbcf7c109d0b6f4085235e51f6ca1df9a5a',
     'onboarding-sommeil': '747358c10e5173a20c5896058e3c7e6afd2c7d57061d7c4bd7b51ed39c3090fe',
+    'planning-moteur': '11ef579d31f6e9cfc9a3bb22f973b59ff5ee7d967173c48cfe1c1a3006a51972',
     'planning-base': 'c1c7881d6038384400cae1b305bdba0248cfe9a98555c99c1c6e6e9eac1a5fdb',
     'exercices': '97e03ff849fa7aa90f0d17f3a1736dd88fe0728bce8bb529135379a3febbdca9',
     'boite': 'dc6134072d1abcedc60262265dbab6b73036b07e92f7898e603c330b40aa5046',
