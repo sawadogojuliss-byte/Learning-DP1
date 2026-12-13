@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   regles-voix:
-    if: ${{ !contains(github.event.head_commit.message, '[import-video]') && !contains(github.event.head_commit.message, '[fetch-mozart]') && !contains(github.event.head_commit.message, '[audio-source]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[import-video]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -93,7 +93,7 @@ jobs:
               echo "Un autre déploiement est en cours : arrêt avant publication."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "dd460fe30d7f7718f9560773894014f7cf11859d" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
+          test "$actif" = "8af4c8256f1eda5300bf26f3cd3d44c232224060" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
           type=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type)
           test "$type" = workflow || { echo "Configurer d'abord GitHub Pages sur GitHub Actions."; exit 1; }
       - name: Assembler les changements publiés et la légende
@@ -164,6 +164,7 @@ jobs:
           python3 correctif/tools/publication/assembler-essai-i18n.py site site-traduit
           mv site site-public
           mv site-traduit site
+          python3 correctif/tools/publication/installer-mozart.py site
           node --check site/js/pages/i18n.js
           node --check site/js/pages/pomodoro-parametres.js
           node --check site/js/pages/salon-focus.js
@@ -210,6 +211,7 @@ jobs:
           executer_test correctif/tools/tester-page-mes-exercices-bilingue.mjs
           executer_test correctif/tools/tester-sombre-trois-encarts.mjs
           executer_test correctif/tools/tester-contraste-dynamique-sombre.mjs
+          executer_test correctif/tools/tester-opera.cjs
           executer_test correctif/tools/tester-i18n-navigateur.cjs
           executer_test correctif/tools/tester-surfaces-complementaires.mjs
           executer_test correctif/tools/tester-i18n-etats-complementaires.mjs
@@ -356,7 +358,7 @@ jobs:
               echo "Un autre déploiement est en cours : publication annulée."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "dd460fe30d7f7718f9560773894014f7cf11859d" || { echo "Le site public a changé : publication annulée."; exit 1; }
+          test "$actif" = "8af4c8256f1eda5300bf26f3cd3d44c232224060" || { echo "Le site public a changé : publication annulée."; exit 1; }
       - name: Publier le site testé
         id: deploiement
         uses: actions/deploy-pages@v4
@@ -413,6 +415,7 @@ jobs:
           executer_test correctif/tools/tester-page-mes-exercices-bilingue.mjs
           executer_test correctif/tools/tester-sombre-trois-encarts.mjs
           executer_test correctif/tools/tester-contraste-dynamique-sombre.mjs
+          executer_test correctif/tools/tester-opera.cjs
           executer_test correctif/tools/tester-i18n-navigateur.cjs
           executer_test correctif/tools/tester-accessibilite-bilingue.mjs
           executer_test correctif/tools/tester-emplois-admin-i18n.mjs
