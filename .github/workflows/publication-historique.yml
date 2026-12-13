@@ -93,7 +93,7 @@ jobs:
               echo "Un autre déploiement est en cours : arrêt avant publication."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "8af4c8256f1eda5300bf26f3cd3d44c232224060" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
+          test "$actif" = "f343334d3befcfb360a76b6e54da21e0a13fa17d" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
           type=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type)
           test "$type" = workflow || { echo "Configurer d'abord GitHub Pages sur GitHub Actions."; exit 1; }
       - name: Assembler les changements publiés et la légende
@@ -204,6 +204,9 @@ jobs:
           trap 'kill "$serveur"' EXIT
           # Tests de réconciliation et parcours bilingues sur le site réellement assemblé.
           (cd correctif && node tools/tester-i18n.cjs && python3 tools/tester-analyse-integration-i18n.py "$GITHUB_WORKSPACE/site-public" && node tools/tester-cinq-integrations.cjs "$GITHUB_WORKSPACE/site-public" "$GITHUB_WORKSPACE/site" && node tools/tester-dix-pages-i18n.cjs "$GITHUB_WORKSPACE/site-public" "$GITHUB_WORKSPACE/site" && STUDY_QUATRE_VUES=1 node tools/tester-dix-pages-i18n.cjs "$GITHUB_WORKSPACE/site-public" "$GITHUB_WORKSPACE/site")
+          # Ajouter les sélecteurs après les comparaisons structurelles de réconciliation.
+          python3 correctif/tools/publication/installer-langue-entete.py site
+          executer_test correctif/tools/tester-langue-entete.cjs
           # Vérifier les nouveaux messages, les états dynamiques et les données fictives avant publication.
           executer_test correctif/tools/auditer-messages-onboarding-i18n.mjs
           executer_test correctif/tools/tester-trois-sections-bilingues-sombres.mjs
@@ -358,7 +361,7 @@ jobs:
               echo "Un autre déploiement est en cours : publication annulée."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "8af4c8256f1eda5300bf26f3cd3d44c232224060" || { echo "Le site public a changé : publication annulée."; exit 1; }
+          test "$actif" = "f343334d3befcfb360a76b6e54da21e0a13fa17d" || { echo "Le site public a changé : publication annulée."; exit 1; }
       - name: Publier le site testé
         id: deploiement
         uses: actions/deploy-pages@v4
@@ -409,6 +412,7 @@ jobs:
             return 1
           }
           executer_test correctif/tools/tester-parametres-navigation.cjs
+          executer_test correctif/tools/tester-langue-entete.cjs
           executer_test correctif/tools/auditer-messages-onboarding-i18n.mjs
           executer_test correctif/tools/tester-trois-sections-bilingues-sombres.mjs
           executer_test correctif/tools/tester-trois-sections-suivantes-i18n-sombre.mjs
