@@ -93,7 +93,7 @@ jobs:
               echo "Un autre déploiement est en cours : arrêt avant publication."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "0790b245c085095ef1875b1a366a40b015938b5a" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
+          test "$actif" = "675753f030c11855a8eb8d5dc7d00f882f2ce301" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
           type=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type)
           test "$type" = workflow || { echo "Configurer d'abord GitHub Pages sur GitHub Actions."; exit 1; }
       - name: Assembler les changements publiés et la légende
@@ -207,6 +207,8 @@ jobs:
           # Ajouter les sélecteurs après les comparaisons structurelles de réconciliation.
           python3 correctif/tools/publication/installer-langue-entete.py site
           python3 correctif/tools/publication/installer-synchronisation.py site
+          python3 correctif/tools/publication/installer-flamme-temporaire.py site
+          STUDY_SITE_DIR="$GITHUB_WORKSPACE/site" node correctif/tools/tester-flamme-temporaire.cjs
           node --check site/js/synchro.js
           node --check site/js/compte.js
           node --check site/js/pages/statistiques.js
@@ -369,7 +371,7 @@ jobs:
               echo "Un autre déploiement est en cours : publication annulée."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "0790b245c085095ef1875b1a366a40b015938b5a" || { echo "Le site public a changé : publication annulée."; exit 1; }
+          test "$actif" = "675753f030c11855a8eb8d5dc7d00f882f2ce301" || { echo "Le site public a changé : publication annulée."; exit 1; }
       - name: Publier le site testé
         id: deploiement
         uses: actions/deploy-pages@v4
