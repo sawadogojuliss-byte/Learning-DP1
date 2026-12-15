@@ -1,0 +1,31 @@
+--- a/js/synchro.js
++++ b/js/synchro.js
+@@ -608,7 +608,15 @@
+         ecrire('studyPlanIB_minuteurParametres', JSON.stringify(recu.parametres));
+         if (typeof focusReglagesVus !== 'undefined') focusReglagesVus = null;
+     }
+-    if (typeof recu.fond === 'string' && /^\d{1,3}$/.test(recu.fond)) ecrire('studyPlanIB_focusFond', recu.fond);
++    var fondRecu = typeof recu.fond === 'string' && /^\d{1,3}$/.test(recu.fond) ? Number(recu.fond) : -1;
++    var fondValide = fondRecu >= 0 && (typeof FOCUS_FONDS === 'undefined' ||
++        (FOCUS_FONDS[fondRecu] && FOCUS_FONDS[fondRecu].id !== 'personnel-local'));
++    if (fondValide) {
++        ecrire('studyPlanIB_focusFond', String(fondRecu));
++        // Une photo locale en cours de chargement ne doit pas écraser le choix du compte.
++        try { localStorage.removeItem('studyPlanIB_themePersonnelActif'); } catch (e) {}
++        if (typeof focusPersonnelSelectionRevision !== 'undefined') focusPersonnelSelectionRevision++;
++    }
+     if (Array.isArray(recu.ambiance)) ecrire('studyPlanIB_focusAmbiance', JSON.stringify(recu.ambiance.slice(0, 12)));
+     if (Array.isArray(recu.taches)) ecrire('studyPlanIB_focusTaches', JSON.stringify(recu.taches.slice(-40)));
+     if (recu.volumes && typeof recu.volumes === 'object') {
+@@ -625,6 +633,11 @@
+     var applique = syncFocusLire();
+     applique.modifieAt = syncNombre(recu.modifieAt);
+     ecrire(SYNC_CLE_FOCUS, JSON.stringify(applique));
++    // Mettre à jour le décor déjà affiché sans réécrire ni renvoyer le réglage reçu.
++    if (fondValide && typeof focusPret !== 'undefined' && focusPret && typeof focusPoserFond === 'function') {
++        focusPoserFond(fondRecu, true);
++        if (typeof focusPeindreParametres === 'function') focusPeindreParametres();
++    }
+ }
+ 
+ 

@@ -228,6 +228,18 @@ async function ouvrirEnDirect(c, nuage) {
   figer(b);
   verif('0 les deux téléphones ont le même emploi après connexion', memes(a, b), true);
 
+  /* Décor choisi sur A : visible sur B en direct et après rechargement. */
+  geste(a, "focusPret=true; syncFocusCourant(); focusPoserFond(3);");
+  geste(b, "focusPret=true;");
+  await envoyer(a); await attendre(1000);
+  verif('0c thème reçu sur B sans rechargement', geste(b, 'focusEtat.fond'), 3);
+  verif('0d thème conservé localement sur B', geste(b, "localStorage.getItem('studyPlanIB_focusFond')"), '3');
+  geste(b, "focusPoserFond(5);");
+  await envoyer(b); await attendre(5000);
+  verif('0f thème reçu sur A dans le sens inverse', geste(a, 'focusEtat.fond'), 5);
+  b = await recharger(b, nuage); await ouvrirEnDirect(b, nuage);
+  verif('0e thème conservé après rechargement', geste(b, "localStorage.getItem('studyPlanIB_focusFond')"), '5');
+
   /* ── 1. En direct : A ajoute un cours, B (ouvert, sans rechargement) le reçoit ── */
   await ouvrirEnDirect(a, nuage); await ouvrirEnDirect(b, nuage);
   ajouterCours(a, ev('c9', 3, '14:00', '15:00', 'Physique', 'course'));
