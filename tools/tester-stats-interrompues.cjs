@@ -63,7 +63,7 @@ const base = process.env.STUDY_SITE || 'http://127.0.0.1:8742/';
     return {tout:statsResume('tout',fin,donnees),hier:statsResume('jour',avant,donnees),aujourdhui:statsResume('jour',fin,donnees)};
    });
    assert.equal(minuit.tout.minutesFocus,25,'la fin après minuit ne double pas la durée');
-   assert.equal(minuit.hier.minutesFocus,25,'la durée cumulée reste attribuée au jour de départ');
+   assert.equal(minuit.hier.minutesFocus,25,'les anciennes séances sans détail restent attribuées au jour de départ');
    assert.equal(minuit.aujourdhui.minutesFocus,0);
    assert.equal(minuit.aujourdhui.minuteurs,1,'la fin est comptée au jour où elle a lieu');
    await page.evaluate(()=>{
