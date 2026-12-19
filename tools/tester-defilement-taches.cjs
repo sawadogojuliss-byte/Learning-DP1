@@ -1,4 +1,4 @@
-/* Vérifie le défilement du vrai panneau, sa fermeture et le mouvement réduit. */
+/* Tester l'ouverture du formulaire par le crayon et le menu, puis l'enregistrement. */
 const assert=require('node:assert/strict'),path=require('node:path');
 const {chromium}=require(path.join(process.env.STUDY_TEST_MODULES||'/tmp/task-test/node_modules','playwright'));
 const base=process.env.STUDY_SITE||'http://127.0.0.1:8742/';
@@ -15,18 +15,24 @@ const base=process.env.STUDY_SITE||'http://127.0.0.1:8742/';
    document.getElementById('planningModal').classList.add('active');navigateTo('pomodoro');focusCharger();
    focusTaches=Array.from({length:15},(_,i)=>({id:i+1,texte:'Tâche '+(i+1),fait:false}));
    document.getElementById('focusTaches').hidden=false;focusPeindreTaches();
-   const bouton=document.querySelector('#focusListe > li:last-child .focus-tache-menu');
+   const bouton=document.querySelector('#focusListe > li:last-child .focus-tache-modifier');
    bouton.scrollIntoView({behavior:'instant',block:'end'});bouton.click();
   });
   await page.waitForFunction(()=>{
-   const menu=document.querySelector('#focusListe .focus-menu'), panneau=document.getElementById('focusTaches');
-   if(!menu||!panneau)return false;
-   const m=menu.getBoundingClientRect(), p=panneau.getBoundingClientRect();
+   const form=document.querySelector('#focusListe .focus-edition-tache'), panneau=document.getElementById('focusTaches');
+   if(!form||!panneau)return false;
+   const m=form.getBoundingClientRect(),p=panneau.getBoundingClientRect();
    return m.bottom<=Math.min(p.bottom,innerHeight)+2 && m.top>=Math.max(p.top,0)-2;
   },null,{timeout:7000});
-  assert.equal(await page.locator('#focusListe .focus-menu-item').count(),3);
-  await page.evaluate(()=>document.querySelector('#focusListe > li:last-child .focus-tache-menu').click());
-  assert.equal(await page.locator('#focusListe .focus-menu').count(),0);
-  assert.deepEqual(errors,[]);await context.close();console.log('Défilement tâches OK',largeur,reducedMotion);
+  await page.locator('#focusListe .focus-edition-tache input').fill('Tâche modifiée');
+  await page.locator('#focusListe .focus-edition-tache button[type=submit]').click();
+  assert.equal(await page.evaluate(()=>focusTaches[14].texte),'Tâche modifiée');
+  await page.evaluate(()=>{
+   const row=document.querySelector('#focusListe > li:last-child .focus-ligne');
+   row.querySelector('.focus-tache-menu:not(.focus-tache-modifier)').click();
+   document.querySelector('#focusListe .focus-menu-item:nth-child(2)').click();
+  });
+  assert.equal(await page.locator('#focusListe .focus-edition-tache input').count(),1);
+  assert.deepEqual(errors,[]);await context.close();console.log('Édition des tâches OK',largeur,reducedMotion);
  }}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
