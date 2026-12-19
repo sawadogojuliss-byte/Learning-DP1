@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rend visible le formulaire d'édition dans le panneau de tâches assemblé."""
+"""Révèle le formulaire d’édition, sans défilement pour les mouvements réduits."""
 import sys
 from pathlib import Path
 p = Path(sys.argv[1]) / 'js/pages/pomodoro-page.js'
