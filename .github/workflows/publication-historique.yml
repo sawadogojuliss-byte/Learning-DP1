@@ -93,7 +93,7 @@ jobs:
               echo "Un autre déploiement est en cours : arrêt avant publication."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "30b7b8683ba73ff58268e20a86dcc906b736b70f" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
+          test "$actif" = "50d419e64c650ffc9e3c64bd3d724168fc1dfd9b" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
           type=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type)
           test "$type" = workflow || { echo "Configurer d'abord GitHub Pages sur GitHub Actions."; exit 1; }
       - name: Assembler les changements publiés et la légende
@@ -211,6 +211,7 @@ jobs:
           python3 correctif/tools/publication/installer-flamme-temporaire.py site
           python3 correctif/tools/publication/installer-themes-synchronises.py site
           python3 correctif/tools/publication/installer-seances-minuit.py site
+          python3 correctif/tools/publication/installer-defilement-taches.py site
           STUDY_SITE_DIR="$GITHUB_WORKSPACE/site" node correctif/tools/tester-flamme-temporaire.cjs
           node --check site/js/synchro.js
           node --check site/js/compte.js
@@ -220,6 +221,7 @@ jobs:
           executer_test correctif/tools/tester-theme-synchro.cjs
           executer_test correctif/tools/tester-stats-interrompues.cjs
           executer_test correctif/tools/tester-stats-minuit.cjs
+          executer_test correctif/tools/tester-defilement-taches.cjs
           STUDY_SITE_DIR="$GITHUB_WORKSPACE/site" executer_test correctif/tools/verifier-synchro-deux-telephones.js
           STUDY_SITE_DIR="$GITHUB_WORKSPACE/site" STUDY_SOAK_SECONDS=5 executer_test correctif/tools/soak-synchro-statistiques.cjs
           # Vérifier les nouveaux messages, les états dynamiques et les données fictives avant publication.
@@ -376,7 +378,7 @@ jobs:
               echo "Un autre déploiement est en cours : publication annulée."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "30b7b8683ba73ff58268e20a86dcc906b736b70f" || { echo "Le site public a changé : publication annulée."; exit 1; }
+          test "$actif" = "50d419e64c650ffc9e3c64bd3d724168fc1dfd9b" || { echo "Le site public a changé : publication annulée."; exit 1; }
       - name: Publier le site testé
         id: deploiement
         uses: actions/deploy-pages@v4
@@ -431,6 +433,7 @@ jobs:
           executer_test correctif/tools/tester-theme-synchro.cjs
           executer_test correctif/tools/tester-stats-interrompues.cjs
           executer_test correctif/tools/tester-stats-minuit.cjs
+          executer_test correctif/tools/tester-defilement-taches.cjs
           executer_test correctif/tools/auditer-messages-onboarding-i18n.mjs
           executer_test correctif/tools/tester-trois-sections-bilingues-sombres.mjs
           executer_test correctif/tools/tester-trois-sections-suivantes-i18n-sombre.mjs
