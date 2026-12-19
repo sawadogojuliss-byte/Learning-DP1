@@ -69,7 +69,7 @@ try {
   debloquer[noms[1]]();
   await page.waitForFunction(id=>focusFondActif === FOCUS_FONDS[focusIndexParId(id)].src,noms[1],{timeout:30000});
   assert.equal(await page.evaluate(()=>window.__deuxiemeDecodeTermine),true,'les deux demandes reçoivent le résultat');
-  assert.equal(await page.evaluate(id=>window.__imagesDecodees.filter(url=>new URL(url).pathname.endsWith('/'+id+'.webp')).length,noms[1]),1,'les deux demandes partagent le décodage');
+  assert.equal(await page.evaluate(id=>window.__imagesDecodees.filter(url=>{const p=new URL(url).pathname;return !p.includes('/mini/') && p.endsWith('/'+id+'.webp')}).length,noms[1]),1,'les deux demandes partagent le décodage');
   assert.equal(await page.evaluate(()=>document.getElementById('focusBg').style.backgroundImage.includes('/mini/')),false);
   // Survoler ne doit pas lancer le son ; cliquer réutilise le lecteur amorcé.
   await page.evaluate(()=>focusBasculerSons());
