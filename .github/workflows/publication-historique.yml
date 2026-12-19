@@ -183,6 +183,7 @@ jobs:
           NODE_PATH: /tmp/study-test/node_modules
         run: |
           set -euo pipefail
+          trap 'echo "::error title=Vérification interrompue::Ligne ${LINENO} : ${BASH_COMMAND}"' ERR
           npm install --prefix /tmp/study-test playwright jsdom@26 node-turn@0.0.6
           /tmp/study-test/node_modules/.bin/playwright install --with-deps chromium
           executer_test() {
