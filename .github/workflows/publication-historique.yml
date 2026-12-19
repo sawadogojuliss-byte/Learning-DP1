@@ -310,7 +310,7 @@ jobs:
           executer_test travail/tools/tester-upload-emploi.cjs
           executer_test travail/tools/tester-navigation-retours.mjs
           executer_test travail/tools/tester-salon-navigation.mjs
-          executer_test travail/tools/tester-latence-pomodoro.mjs
+          executer_test correctif/tools/tester-latence-pomodoro.ci.mjs
           executer_test travail/tools/tester-pomodoro-anime.mjs
           executer_test travail/tools/tester-pip-anime.mjs
           executer_test travail/tools/tester-salon-apercu.mjs
