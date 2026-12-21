@@ -18,7 +18,7 @@ window.STUDYPLAN_HTML = [
     'pages/onboarding-activites.html',
     'pages/onboarding-ecran.html',
     'pages/onboarding-libre.html',
-    'pages/planning.html',
+    'pages/planning-v2.html',
     'pages/seances.html',
     'pages/pomodoro.html',
     'pages/soutien.html',

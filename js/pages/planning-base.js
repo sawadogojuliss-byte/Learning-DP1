@@ -121,6 +121,83 @@ function planningChangerSemaine(pas) {
     renderPlanning();
 }
 
+// ═══════════════════════════════════════════════════════════════════════
+// HISTORIQUE DE CONCENTRATION — Semaines précédentes
+// Calcule et stocke un score de concentration (0-100) pour chaque semaine
+// affiché dans le planning, afin de pouvoir les consulter en arrière-plan.
+// ═══════════════════════════════════════════════════════════════════════
+
+var historiqueConcentration = {};
+try {
+    var hc = localStorage.getItem('studyPlanIB_historiqueConcentration');
+    if (hc) historiqueConcentration = JSON.parse(hc);
+} catch (e) { historiqueConcentration = {}; }
+
+/* Retourne une clé unique ISO (ex: "2026-W46") pour la semaine décalée. */
+function getCleSemaineIso(decalage) {
+    const dates = getWeekDates(new Date(), decalage);
+    const lundi = dates[0].date;
+    const jeudi = new Date(lundi.getTime());
+    jeudi.setDate(jeudi.getDate() + 3); // jeudi de la semaine ISO
+    const annee = jeudi.getFullYear();
+    const unJeudi = new Date(annee, 0, 4);
+    const decalageJours = Math.round((jeudi - unJeudi) / 86400000);
+    const semaine = 1 + Math.floor(decalageJours / 7);
+    return annee + '-W' + String(semaine).padStart(2, '0');
+}
+
+/* Calcule le score de concentration (0-100) d'une semaine donnée.
+   Compte les minutes de type study/exercices (custom + générés). */
+function calculerScoreConcentration(decalage) {
+    const dates = getWeekDates(new Date(), decalage);
+    let totalMinutes = 0;
+    for (let i = 0; i < 7; i++) {
+        const cleDate = planningCleDate(dates[i].date);
+        // Événements personnalisés enregistrés
+        const eventsDuJour = (customEvents || []).filter(e =>
+            e && e.day === i &&
+            (e.type === 'study' || e.type === 'exercices' || e.type === 'revision') &&
+            (!e.date || e.date === cleDate)
+        );
+        eventsDuJour.forEach(e => {
+            totalMinutes += Math.max(0, timeToMinutes(e.endTime) - timeToMinutes(e.startTime));
+        });
+        // Événements générés automatiquement (révisions quotidiennes)
+        try {
+            const generates = generateDayEvents(i);
+            generates.forEach(ev => {
+                if (ev && (ev.type === 'study' || ev.type === 'exercices')) {
+                    totalMinutes += Math.max(0, timeToMinutes(ev.endTime) - timeToMinutes(ev.startTime));
+                }
+            });
+        } catch (e) {}
+    }
+    // 10 h de révision dans la semaine = score 100
+    const heures = totalMinutes / 60;
+    return Math.min(100, Math.round(heures * 10));
+}
+
+/* Sauvegarde le score d'une semaine dans localStorage. */
+function sauvegarderScoreConcentration(decalage, score) {
+    const cle = getCleSemaineIso(decalage);
+    historiqueConcentration[cle] = score;
+    try { localStorage.setItem('studyPlanIB_historiqueConcentration', JSON.stringify(historiqueConcentration)); } catch (e) {}
+}
+
+/* Retourne le score stocké pour une semaine, ou null. */
+function getScoreConcentration(decalage) {
+    const cle = getCleSemaineIso(decalage);
+    return historiqueConcentration[cle] !== undefined ? historiqueConcentration[cle] : null;
+}
+
+/* Calcule et stocke les scores pour la semaine en cours et les 8 semaines précédentes. */
+function rafraichirHistoriqueConcentration() {
+    for (let d = 0; d >= -8; d--) {
+        const score = calculerScoreConcentration(d);
+        sauvegarderScoreConcentration(d, score);
+    }
+}
+
 function planningRevenirAujourdhui() {
     planningDecalageSemaine = 0;
     selectedDay = indexJourCourant();
@@ -490,6 +567,7 @@ function buildNextActivityHTML(nextActivity) {
 }
 
 function renderPlanning() {
+    injecterStylesGraphiqueSemaine();
     poserJourCourant();
     const weekDates = getWeekDates();
     
@@ -501,6 +579,9 @@ function renderPlanning() {
         dayNavHtml += '<button onclick="selectDay(' + index + ')" style="display: flex; flex-direction: column; align-items: center; padding: 0.5rem 0.75rem; border-radius: 0.75rem; min-width: 3.5rem; border: none; cursor: pointer; transition: all 0.3s; ' + bgClass + '"><span style="font-size: 0.75rem; font-weight: 500;">' + day.dayName + '</span><span style="font-size: 1.125rem; font-weight: 700;">' + day.dayNumber + '</span></button>';
     });
     document.getElementById('dayNavigation').innerHTML = dayNavHtml;
+    
+    // Render timeline de concentration (semaines précédentes)
+    renderTimelineConcentration();
     
     // Render next activity banner
     const nextActivity = getNextActivity();
@@ -556,6 +637,290 @@ function renderPlanning() {
     document.getElementById('statScore').textContent = targetScore;
     document.getElementById('statSubjects').textContent = subjects.length + optionalSubjects.length;
     document.getElementById('statActivities').textContent = selectedActivities.length;
+
+    // Render graphique de concentration hebdomadaire
+    renderGraphiqueConcentration();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   TIMELINE DE CONCENTRATION — Semaines précédentes
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Navigue vers une semaine spécifique du passé (décalage négatif). */
+function planningAllerSemaine(decalage) {
+    planningDecalageSemaine = Math.max(-52, Math.min(52, decalage));
+    selectedDay = indexJourCourant();
+    window.__jourCourantPose = true;
+    window.__jourCourantCle = cleJourLocal();
+    renderPlanning();
+}
+
+/* Formate les dates d'une semaine (ex: "11-17 nov"). */
+function formatPlageSemaine(decalage) {
+    const dates = getWeekDates(new Date(), decalage);
+    const debut = dates[0].date;
+    const fin = dates[6].date;
+    const mois = ['jan', 'fév', 'mar', 'avr', 'mai', 'jui', 'jul', 'aoû', 'sep', 'oct', 'nov', 'déc'];
+    const d1 = debut.getDate();
+    const d2 = fin.getDate();
+    const m1 = mois[debut.getMonth()];
+    const m2 = mois[fin.getMonth()];
+    if (m1 === m2) return d1 + '-' + d2 + ' ' + m1;
+    return d1 + ' ' + m1 + ' – ' + d2 + ' ' + m2;
+}
+
+/* Retourne une couleur verte selon le score (0-100). */
+function couleurConcentration(score) {
+    if (score >= 80) return '#047857';
+    if (score >= 60) return '#059669';
+    if (score >= 40) return '#10b981';
+    if (score >= 20) return '#34d399';
+    return '#a7f3d0';
+}
+
+/* Retourne un fond selon le score. */
+function fondConcentration(score) {
+    if (score >= 80) return '#ecfdf5';
+    if (score >= 60) return '#f0fdf4';
+    if (score >= 40) return '#f7fdfa';
+    if (score >= 20) return '#fbfdfc';
+    return '#fefefe';
+}
+
+/* Rendu de la timeline de concentration (semaines précédentes). */
+function renderTimelineConcentration() {
+    const container = document.getElementById('timelineConcentrationList');
+    if (!container) return;
+
+    const semaines = [];
+    for (let d = -1; d >= -6; d--) {
+        const score = getScoreConcentration(d);
+        const dates = getWeekDates(new Date(), d);
+        semaines.push({
+            decalage: d,
+            score: score || 0,
+            debut: dates[0].date,
+            fin: dates[6].date,
+            plage: formatPlageSemaine(d),
+            estActuelle: d === 0
+        });
+    }
+
+    let html = '';
+    semaines.forEach(function(s) {
+        const estActive = (s.decalage === planningDecalageSemaine);
+        const couleur = couleurConcentration(s.score);
+        const fond = fondConcentration(s.score);
+        const tailleCercle = 40 + Math.round(s.score * 0.35);
+        const labelScore = s.score >= 20 ? s.score + 'h' : '—';
+        const texteScore = s.score >= 80 ? 'Intense' : s.score >= 60 ? 'Forte' : s.score >= 40 ? 'Modérée' : s.score >= 20 ? 'Légère' : 'Aucune';
+        const bordure = estActive ? '3px solid ' + couleur : '2px solid #e5e7eb';
+        const ombre = estActive ? '0 4px 12px rgba(16,185,129,0.25)' : 'none';
+
+        html += '<button type="button" onclick="planningAllerSemaine(' + s.decalage + ')" class="timeline-semaine" style="display:flex;flex-direction:column;align-items:center;gap:0.5rem;padding:0.65rem 0.5rem;background:' + fond + ';border:' + bordure + ';border-radius:1rem;cursor:pointer;transition:all 0.25s;min-width:5.5rem;' + (estActive ? 'box-shadow:' + ombre + ';' : '') + '" aria-label="Semaine ' + s.plage + ' - ' + texteScore + '">' +
+            '<div style="width:' + tailleCercle + 'px;height:' + tailleCercle + 'px;border-radius:50%;background:' + couleur + ';display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:0.85rem;box-shadow:0 2px 8px rgba(4,120,87,0.2);">' + labelScore + '</div>' +
+            '<span style="font-size:0.65rem;font-weight:700;color:#047857;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">' + s.plage + '</span>' +
+            '<span style="font-size:0.55rem;color:#6b7280;margin-top:0.1rem;text-transform:uppercase;letter-spacing:0.05em;">' + texteScore + '</span>' +
+        '</button>';
+    });
+
+    container.innerHTML = html;
+    const timeline = document.getElementById('timelineConcentration');
+    if (timeline) timeline.style.display = semaines.length > 0 ? 'flex' : 'none';
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   GRAPHIQUE DE CONCENTRATION HEBDOMADAIRE
+   Affiche le temps de révision/exercice par jour (courbe + valeurs)
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Calcule le temps de concentration (minutes) pour chaque jour de la semaine décalée. */
+function calculerConcentrationParJour(decalage) {
+    const dates = getWeekDates(new Date(), decalage);
+    const jours = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+    const resultat = [];
+
+    for (let i = 0; i < 7; i++) {
+        const cleDate = planningCleDate(dates[i].date);
+        let totalMinutes = 0;
+
+        // Événements personnalisés de type study/exercices/revision
+        (customEvents || []).forEach(function (e) {
+            if (!e) return;
+            if ((e.type === 'study' || e.type === 'exercices' || e.type === 'revision') &&
+                e.day === i &&
+                (!e.date || e.date === cleDate)) {
+                totalMinutes += Math.max(0, timeToMinutes(e.endTime) - timeToMinutes(e.startTime));
+            }
+        });
+
+        // Événements générés automatiquement (révisions quotidiennes du modèle)
+        try {
+            const generates = generateDayEvents(i);
+            generates.forEach(function (ev) {
+                if (ev && (ev.type === 'study' || ev.type === 'exercices')) {
+                    totalMinutes += Math.max(0, timeToMinutes(ev.endTime) - timeToMinutes(ev.startTime));
+                }
+            });
+        } catch (e) {}
+
+        resultat.push({ jour: jours[i], minutes: totalMinutes, date: dates[i].date });
+    }
+    return resultat;
+}
+
+/* Formate des minutes en "X h YY" ou "ZZ min". */
+function formaterConcentration(minutes) {
+    if (minutes === 0) return '0 min';
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    if (h > 0 && m > 0) return h + ' h ' + m + ' min';
+    if (h > 0) return h + ' h';
+    return m + ' min';
+}
+
+/* Calcule la date de début et fin de semaine pour l'affichage. */
+function getPeriodeSemaine(decalage) {
+    const dates = getWeekDates(new Date(), decalage);
+    const debut = dates[0].date;
+    const fin = dates[6].date;
+    const mois = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    const d1 = debut.getDate();
+    const d2 = fin.getDate();
+    const m1 = mois[debut.getMonth()];
+    const m2 = mois[fin.getMonth()];
+    if (m1 === m2) return 'du ' + d1 + ' au ' + d2 + ' ' + m1;
+    return 'du ' + d1 + ' ' + m1 + ' au ' + d2 + ' ' + m2;
+}
+
+/* Génère le chemin SVG d'une courbe lissée à travers les points. */
+function genererCheminCourbe(points, largeur, hauteur, margeHaut, margeBas) {
+    if (points.length === 0) return '';
+    const maxVal = Math.max(...points.map(p => p.val), 1);
+    const pasX = largeur / (points.length - 1);
+    const chemin = [];
+
+    // Point de départ
+    const y0 = hauteur - margeBas - (points[0].val / maxVal) * (hauteur - margeHaut - margeBas);
+    chemin.push('M 0 ' + y0);
+
+    // Points intermédiaires avec courbe de Bézier quadratique simple
+    for (let i = 1; i < points.length; i++) {
+        const x = i * pasX;
+        const y = hauteur - margeBas - (points[i].val / maxVal) * (hauteur - margeHaut - margeBas);
+        const xPrev = (i - 1) * pasX;
+        const yPrev = hauteur - margeBas - (points[i - 1].val / maxVal) * (hauteur - margeHaut - margeBas);
+        // Point de contrôle au milieu pour lisser
+        const cx = (xPrev + x) / 2;
+        chemin.push('Q ' + cx + ' ' + yPrev + ' ' + x + ' ' + y);
+    }
+
+    return chemin.join(' ');
+}
+
+/* Rendu du graphique de concentration hebdomadaire. */
+function renderGraphiqueConcentration() {
+    const svg = document.getElementById('graphiqueCourbe');
+    const valeurs = document.getElementById('graphiqueValeurs');
+    const periode = document.getElementById('graphiquePeriode');
+    if (!svg || !valeurs || !periode) return;
+
+    const decalage = graphiqueDecalageSemaine || 0;
+    const jours = calculerConcentrationParJour(decalage);
+
+    // Période affichée
+    periode.textContent = getPeriodeSemaine(decalage);
+
+    // Valeurs affichées au-dessus du graphique
+    valeurs.innerHTML = jours.map(function (j) {
+        return '<span>' + formaterConcentration(j.minutes) + '</span>';
+    }).join('');
+
+    // Dessine la courbe SVG
+    const largeur = 100;
+    const hauteur = 60;
+    const margeHaut = 6;
+    const margeBas = 14;
+    const points = jours.map(function (j) { return { val: j.minutes }; });
+    const chemin = genererCheminCourbe(points, largeur, hauteur, margeHaut, margeBas);
+    const maxVal = Math.max(...points.map(p => p.val), 1);
+
+    // Dégradé vert selon l'inspiration du site
+    svg.innerHTML = '' +
+        '<defs>' +
+        '<linearGradient id="gradConcentration" x1="0" x2="0" y1="0" y2="1">' +
+        '<stop offset="0%" stop-color="#10b981" stop-opacity="0.35"/>' +
+        '<stop offset="100%" stop-color="#059669" stop-opacity="0.85"/>' +
+        '</linearGradient>' +
+        '</defs>' +
+        '<path d="' + chemin + '" fill="none" stroke="url(#gradConcentration)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+        points.map(function (p, i) {
+            const x = i * (largeur / (points.length - 1));
+            const y = hauteur - margeBas - (p.val / maxVal) * (hauteur - margeHaut - margeBas);
+            return '<circle cx="' + x + '" cy="' + y + '" r="2.5" fill="#059669"/>';
+        }).join('');
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+/* ══════════════════════════════════════════════════════════════════════
+   NAVIGATION SEMAINE DU GRAPHIQUE DE CONCENTRATION
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Injection des styles de navigation semaine via JavaScript
+   (contourne le cache CDN de GitHub Pages sur le fichier CSS externe) */
+function injecterStylesGraphiqueSemaine() {
+    var style = document.createElement('style');
+    style.textContent = '' +
+    '#planningModal .graphique-semaine-nav {' +
+    '  margin: 0.5rem 1rem 0.25rem;' +
+    '  max-width: 56rem;' +
+    '  display: flex;' +
+    '  justify-content: center;' +
+    '  gap: 0.5rem;' +
+    '}' +
+    '#planningModal .graphique-semaine-label {' +
+    '  font-size: 0.85rem;' +
+    '  font-weight: 800;' +
+    '  color: #047857;' +
+    '  background: #ecfdf5;' +
+    '  border: 1.5px solid #a7f3d0;' +
+    '  border-radius: 0.75rem;' +
+    '  padding: 0.4rem 0.9rem;' +
+    '  white-space: nowrap;' +
+    '  cursor: pointer;' +
+    '}' +
+    '#planningModal .graphique-semaine-label:hover {' +
+    '  background: #d1fae5;' +
+    '}' +
+    '';
+    // Supprimer l'ancien style s'il existe
+    var ancien = document.getElementById('style-graphique-semaine');
+    if (ancien) ancien.remove();
+    style.id = 'style-graphique-semaine';
+    document.head.appendChild(style);
+}
+
+var graphiqueDecalageSemaine = 0;
+
+function graphiqueChangerSemaine(pas) {
+    var nouveau = graphiqueDecalageSemaine + Number(pas || 0);
+    if (nouveau < -8) nouveau = -8;
+    if (nouveau > 0) nouveau = 0;
+    graphiqueDecalageSemaine = nouveau;
+    renderGraphiqueConcentration();
+    var label = document.getElementById('graphiqueSemaineLabel');
+    if (label) {
+        if (nouveau === 0) label.textContent = 'Cette semaine';
+        else {
+            var dates = getWeekDates(new Date(), nouveau);
+            var mois = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+            var d1 = dates[0].date.getDate();
+            var d2 = dates[6].date.getDate();
+            var m1 = mois[dates[0].date.getMonth()];
+            var m2 = mois[dates[6].date.getMonth()];
+            label.textContent = (m1 === m2 ? d1 + '-' + d2 + ' ' + m1 : d1 + ' ' + m1 + ' – ' + d2 + ' ' + m2);
+        }
+    }
 }
 
 function openAddModal() {

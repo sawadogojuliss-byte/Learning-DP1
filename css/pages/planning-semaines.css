@@ -30,3 +30,203 @@
     #planningModal .planning-jour strong { font-size: .95rem; }
 }
 @media(prefers-reduced-motion: reduce) { #planningModal .planning-jour, #planningModal .planning-semaine button { transition: none; } }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   TIMELINE DE CONCENTRATION — Semaines précédentes
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#planningModal .timeline-concentration {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0.75rem 1rem 0.25rem;
+    max-width: 56rem;
+}
+
+#planningModal .timeline-concentration-label {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #047857;
+    margin-left: 0.25rem;
+}
+
+#planningModal .timeline-concentration-list {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding: 0.25rem 0 0.5rem;
+    scrollbar-width: none;
+}
+
+#planningModal .timeline-concentration-list::-webkit-scrollbar {
+    display: none;
+}
+
+#planningModal .timeline-semaine {
+    flex: 0 0 auto;
+    min-width: 5.5rem;
+    padding: 0.65rem 0.5rem;
+    background: #fefefe;
+    border: 2px solid #e5e7eb;
+    border-radius: 1rem;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    outline: none;
+}
+
+#planningModal .timeline-semaine:hover:not(:active) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+    border-color: #a7f3d0;
+}
+
+#planningModal .timeline-semaine:active {
+    transform: scale(0.96);
+}
+
+#planningModal .timeline-semaine:focus-visible {
+    outline: 3px solid #047857;
+    outline-offset: 2px;
+}
+
+@media (max-width: 420px) {
+    #planningModal .timeline-concentration {
+        margin: 0.5rem 0.75rem 0.25rem;
+    }
+    #planningModal .timeline-semaine {
+        min-width: 5rem;
+        padding: 0.5rem 0.4rem;
+    }
+    #planningModal .timeline-semaine span {
+        font-size: 0.6rem;
+    }
+    #planningModal .timeline-semaine span:last-child {
+        font-size: 0.5rem;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   GRAPHIQUE DE CONCENTRATION HEBDOMADAIRE
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#planningModal .graphique-concentration {
+    margin: 1rem 1rem 0.5rem;
+    max-width: 56rem;
+    background: #064e3b;
+    border-radius: 1.25rem;
+    padding: 1rem 1.25rem;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(16, 185, 129, 0.15);
+}
+
+#planningModal .graphique-entete {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 1rem;
+    gap: 1rem;
+}
+
+#planningModal .graphique-titre {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #fff;
+    margin: 0;
+    letter-spacing: -0.01em;
+}
+
+#planningModal .graphique-periode {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #6ee7b7;
+    margin: 0;
+    white-space: nowrap;
+}
+
+#planningModal .graphique-valeurs {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    gap: 0.25rem;
+}
+
+#planningModal .graphique-valeurs span {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #34d399;
+    min-width: 0;
+    text-align: center;
+}
+
+#planningModal .graphique-courbe {
+    width: 100%;
+    height: 7rem;
+    display: block;
+    margin-bottom: 0.5rem;
+}
+
+#planningModal .graphique-jours {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0.25rem;
+    gap: 0.25rem;
+}
+
+#planningModal .graphique-jours span {
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.55);
+    min-width: 0;
+    text-align: center;
+}
+
+#planningModal .graphique-jours span:last-child {
+    color: #34d399;
+}
+
+@media (max-width: 420px) {
+    #planningModal .graphique-concentration {
+        margin: 0.75rem 0.75rem 0.5rem;
+        padding: 0.875rem 1rem;
+    }
+    #planningModal .graphique-titre {
+        font-size: 1rem;
+    }
+    #planningModal .graphique-valeurs span {
+        font-size: 0.6rem;
+    }
+    #planningModal .graphique-jours span {
+        font-size: 0.58rem;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+
+/* ═══════════════════════════════════════════════════════════════════════
+   NAVIGATION SEMAINE DU GRAPHIQUE DE CONCENTRATION
+   ═══════════════════════════════════════════════════════════════════════ */
+
+#planningModal .graphique-semaine-nav {
+    margin: 0.5rem 1rem 0.25rem;
+    max-width: 56rem;
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+#planningModal .graphique-semaine-label {
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: #047857;
+    background: #ecfdf5;
+    border: 1.5px solid #a7f3d0;
+    border-radius: 0.75rem;
+    padding: 0.4rem 0.9rem;
+    white-space: nowrap;
+}
