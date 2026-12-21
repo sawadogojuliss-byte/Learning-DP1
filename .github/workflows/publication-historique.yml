@@ -93,7 +93,7 @@ jobs:
               echo "Un autre déploiement est en cours : arrêt avant publication."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "9de73e5be51504a140d819ee89bfe4706db66174" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
+          test "$actif" = "242e30ae8d8a164829f3d7984c5f8b449bf1c1ab" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
           type=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type)
           test "$type" = workflow || { echo "Configurer d'abord GitHub Pages sur GitHub Actions."; exit 1; }
       - name: Assembler les changements publiés et la légende
@@ -223,6 +223,8 @@ jobs:
           python3 correctif/tools/voix-anglaise/tester-installation.py site/js/pages/chrono-voix.js
           python3 correctif/tools/voix-anglaise/installer-voix-anglaise.py site
           python3 correctif/tools/voix-anglaise/installer-voix-anglaise-feminine.py site
+          python3 correctif/tools/audit-global/installer-corrections.py site
+          node --check site/js/pages/i18n.js
           node correctif/tools/voix-anglaise/tester-selection-deux-voix.cjs site/js/pages/chrono-voix.js
           node --check site/js/pages/chrono-voix.js
           STUDY_SITE_DIR="$GITHUB_WORKSPACE/site" node correctif/tools/tester-flamme-temporaire.cjs
@@ -236,6 +238,7 @@ jobs:
           executer_test correctif/tools/tester-stats-minuit.cjs
           executer_test correctif/tools/tester-defilement-taches.cjs
           executer_test correctif/tools/voix-anglaise/tester-voix-navigateur.cjs
+          executer_test correctif/tools/audit-global/tester-feries-bilingue-sombre.cjs
           STUDY_SITE_DIR="$GITHUB_WORKSPACE/site" executer_test correctif/tools/verifier-synchro-deux-telephones.js
           STUDY_SITE_DIR="$GITHUB_WORKSPACE/site" STUDY_SOAK_SECONDS=5 executer_test correctif/tools/soak-synchro-statistiques.cjs
           # Vérifier les nouveaux messages, les états dynamiques et les données fictives avant publication.
@@ -392,7 +395,7 @@ jobs:
               echo "Un autre déploiement est en cours : publication annulée."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "9de73e5be51504a140d819ee89bfe4706db66174" || { echo "Le site public a changé : publication annulée."; exit 1; }
+          test "$actif" = "242e30ae8d8a164829f3d7984c5f8b449bf1c1ab" || { echo "Le site public a changé : publication annulée."; exit 1; }
       - name: Publier le site testé
         id: deploiement
         uses: actions/deploy-pages@v4
@@ -449,6 +452,7 @@ jobs:
           executer_test correctif/tools/tester-stats-minuit.cjs
           executer_test correctif/tools/tester-defilement-taches.cjs
           executer_test correctif/tools/voix-anglaise/tester-voix-navigateur.cjs
+          executer_test correctif/tools/audit-global/tester-feries-bilingue-sombre.cjs
           executer_test correctif/tools/auditer-messages-onboarding-i18n.mjs
           executer_test correctif/tools/tester-trois-sections-bilingues-sombres.mjs
           executer_test correctif/tools/tester-trois-sections-suivantes-i18n-sombre.mjs
