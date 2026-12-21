@@ -93,7 +93,7 @@ jobs:
               echo "Un autre déploiement est en cours : arrêt avant publication."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "d681e22d30bfbe13079c526f2f2ec6c3ce15eb0d" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
+          test "$actif" = "9de73e5be51504a140d819ee89bfe4706db66174" || { echo "Le site public a changé : arrêt avant publication."; exit 1; }
           type=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type)
           test "$type" = workflow || { echo "Configurer d'abord GitHub Pages sur GitHub Actions."; exit 1; }
       - name: Assembler les changements publiés et la légende
@@ -222,6 +222,8 @@ jobs:
           python3 correctif/tools/publication/installer-defilement-taches.py site
           python3 correctif/tools/voix-anglaise/tester-installation.py site/js/pages/chrono-voix.js
           python3 correctif/tools/voix-anglaise/installer-voix-anglaise.py site
+          python3 correctif/tools/voix-anglaise/installer-voix-anglaise-feminine.py site
+          node correctif/tools/voix-anglaise/tester-selection-deux-voix.cjs site/js/pages/chrono-voix.js
           node --check site/js/pages/chrono-voix.js
           STUDY_SITE_DIR="$GITHUB_WORKSPACE/site" node correctif/tools/tester-flamme-temporaire.cjs
           node --check site/js/synchro.js
@@ -390,7 +392,7 @@ jobs:
               echo "Un autre déploiement est en cours : publication annulée."; exit 1
             fi
           done < <(gh api "repos/${GITHUB_REPOSITORY}/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id,.sha] | @tsv')
-          test "$actif" = "d681e22d30bfbe13079c526f2f2ec6c3ce15eb0d" || { echo "Le site public a changé : publication annulée."; exit 1; }
+          test "$actif" = "9de73e5be51504a140d819ee89bfe4706db66174" || { echo "Le site public a changé : publication annulée."; exit 1; }
       - name: Publier le site testé
         id: deploiement
         uses: actions/deploy-pages@v4
