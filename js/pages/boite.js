@@ -225,7 +225,70 @@ function boiteDocMasque(nom, id, data) {
     return !!(tech && tech.effaceParEleve === true);
 }
 
+/* ----- Backend Studyplan : envois et lectures de la boîte -----
+   Utilisé quand l'élève (ou l'équipe) est connecté au backend ; sinon, Firebase comme avant. */
+function boiteApiPret() {
+    return !!(window.StudyplanApi && StudyplanApi.actif() && StudyplanApi.connecte());
+}
+
+function boiteEmailValide(texte) {
+    var t = String(texte || '').trim();
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t) ? t : '';
+}
+
+function boiteEcrireApi(collection, propre, maintenant) {
+    if (collection === 'questions' || collection === 'feedbacks') {
+        var tech = propre.z_donnees_techniques || {};
+        var cle = collection === 'questions' ? '04_question' : '04_feedback';
+        return StudyplanApi.envoyerMessage({
+            kind: collection === 'questions' ? 'question' : 'feedback',
+            texte: String(propre[cle] || '').trim().padEnd(3, '.'),
+            nom: String(propre['02_nom_utilisateur'] || '').slice(0, 120),
+            emailReponse: boiteEmailValide(tech.email_reponse)
+        }).then(function () { return true; });
+    }
+    /* Emploi du temps : une version de plus pour la semaine, avec un accusé de réception. */
+    return StudyplanApi.moi().then(function (moi) {
+        var technique = propre.z_donnees_techniques || (propre.z_donnees_techniques = {});
+        technique.email = moi.email || '';
+        technique.google = moi.email || '';
+        technique.googleNom = moi.name || '';
+        technique.semaine = boiteSemaineCle(maintenant);
+        return StudyplanApi.envoyerSemaine({ weekStart: technique.semaine, payload: propre });
+    }).then(function (envoi) { return envoi.receiptId; });
+}
+
+/* Lecture admin depuis le backend, au format que le reste de la boîte attend. */
+function boiteLireApi(nom) {
+    if (nom === 'questions' || nom === 'feedbacks') {
+        var type = nom === 'questions' ? 'question' : 'feedback';
+        return StudyplanApi.toutesPagesAdmin('/admin/messages', { kind: type }).then(function (liste) {
+            return liste.map(function (m) {
+                return {
+                    type: type, id: String(m.id), at: String(m.createdAt || ''), nom: m.nom || '', texte: m.texte || '',
+                    email: m.emailReponse || '', google: '', googleNom: '', docId: String(m.id), docColl: nom
+                };
+            });
+        });
+    }
+    return StudyplanApi.toutesPagesAdmin('/admin/weekplans', {}).then(function (liste) {
+        return liste.map(function (w) {
+            var fiche = Object.assign({}, w.payload || {});
+            var t = fiche.z_donnees_techniques = Object.assign({}, fiche.z_donnees_techniques || {});
+            if (w.eleve) { t.email = t.email || w.eleve.email || ''; t.google = t.google || w.eleve.email || ''; t.googleNom = t.googleNom || w.eleve.name || ''; }
+            t.semaine = t.semaine || w.weekStart;
+            fiche.docId = String(w.receiptId || w.id);
+            fiche.docColl = 'emplois_du_temps';
+            fiche.id = fiche.id || String(w.id);
+            fiche.at = fiche.at || String(w.createdAt || '');
+            return fiche;
+        });
+    });
+}
+var BOITE_NOMS_API = { questions: 1, feedbacks: 1, emplois_du_temps: 1 };
+
 function boiteLireCollection(nom, depuis, max, champDate) {
+    if (BOITE_NOMS_API[nom] && boiteApiPret()) return boiteLireApi(nom);
     var date = champDate || 'at';
     var base = firebase.firestore().collection(nom);
     var requete = depuis ? base.where(date, '>', depuis) : base;
@@ -249,6 +312,10 @@ function boiteLireCollection(nom, depuis, max, champDate) {
    Les pages sont lues uniquement au premier chargement de la session ; les
    rafraîchissements suivants restent incrémentaux. */
 function boiteLireCollectionHistorique(nom, champDate, depuis) {
+    if (BOITE_NOMS_API[nom] && boiteApiPret()) {
+        /* Une seule lecture : le champ de date alternatif n'a pas de sens côté backend. */
+        return champDate && champDate !== 'at' ? Promise.resolve([]) : boiteLireApi(nom);
+    }
     var out = [];
     var date = champDate || 'at';
     var base = firebase.firestore().collection(nom);
@@ -508,6 +575,7 @@ function boiteEcrireBoite(record) {
     if (collection === 'emplois_du_temps') propre = boiteEmploiPourFirestore(propre, maintenant);
     if (collection === 'questions' || collection === 'feedbacks') propre = boiteMessagePourFirestore(propre);
     if (!collection) return Promise.reject(new Error('record'));
+    if (BOITE_NOMS_API[collection] && boiteApiPret()) return boiteEcrireApi(collection, propre, maintenant);
     return boiteFirebasePret().then(function (user) {
         /* Élève connecté à Google sur cet appareil mais sans compte Firebase :
            une fiche envoyée maintenant n'aurait ni identifiant Google ni
@@ -1520,13 +1588,13 @@ function boiteRendreRetours(fusion) {
     });
     cartes.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
     if (!cartes.length) {
-        liste.innerHTML = '<p style="color:#6b7280;">' + (fusion.erreurFeedbacks ? 'Lecture des feedbacks indisponible : actualise ou reconnecte ton compte admin.' : fusion.reconnecter ? 'Connecte-toi avec ton compte Google, puis clique sur Actualiser.' : (fusion.partiel ? 'Les retours ne sont pas accessibles pour le moment. Réessaie.' : 'Aucun retour pour le moment.')) + '</p>';
+        liste.innerHTML = '<p style="color:#6b7280;">' + (fusion.erreurFeedbacks ? 'Lecture des avis indisponible : actualise ou reconnecte ton compte admin.' : fusion.reconnecter ? 'Connecte-toi avec ton compte Google, puis clique sur Actualiser.' : (fusion.partiel ? 'Les retours ne sont pas accessibles pour le moment. Réessaie.' : 'Aucun retour pour le moment.')) + '</p>';
     } else {
         liste.innerHTML = cartes.map(function (carte) { return carte.html; }).join('');
     }
     if (statut) {
         statut.textContent = fusion.erreurFeedbacks
-            ? 'Lecture des feedbacks indisponible : impossible de confirmer les nouveaux envois.'
+            ? 'Lecture des avis indisponible : impossible de confirmer les nouveaux envois.'
             : fusion.partiel ? 'Une partie des messages n\'a pas pu être rechargée.'
             : (cartes.length + ' message' + (cartes.length > 1 ? 's' : ''));
     }
@@ -3254,7 +3322,7 @@ function boitePhraseAlerte(groupe) {
     var nom = groupe.nom;
     var f = groupe.feedbacks;
     var q = groupe.questions;
-    var feedback = f > 1 ? 'a fait des feedbacks' : 'a fait un feedback';
+    var feedback = f > 1 ? 'a donné des avis' : 'a donné un avis';
     var question = q > 1 ? 'a des questions' : 'a une question';
     var qui = nom + (groupe.email ? ' (' + groupe.email + ')' : '');
     if (f && q) return qui + ' ' + feedback + ' et ' + question + '.';

@@ -82,13 +82,13 @@ ok(popup.indexOf('data-annuler') !== -1, 'il faut pouvoir annuler sans enregistr
 ok(popup.indexOf('Prendre son créneau') === -1 && popup.indexOf('se décale juste après') === -1,
     'les anciennes promesses trompeuses doivent disparaître');
 
-/* ── Retour des feedbacks : habillage Atelier, actions préservées ────── */
+/* ── Retour des avis : habillage Atelier, actions préservées ────── */
 var html = lire('pages/boite.html');
 var cssRetours = lire('css/pages/retours.css');
 var cssAdmin = lire('css/pages/admin-atelier.css');
 ok(html.indexOf('id="panelRetours"') !== -1 && html.indexOf('class="admin-page-carte"') !== -1,
     'la page des retours doit conserver sa carte Atelier');
-ok(html.indexOf('Retour des feedbacks') !== -1 && html.indexOf('id="retoursListe"') !== -1, 'la liste des retours manque');
+ok(html.indexOf('Retour des avis') !== -1 && html.indexOf('id="retoursListe"') !== -1, 'la liste des retours manque');
 ok(html.indexOf('id="retoursRafraichir"') !== -1, 'le bouton Actualiser manque');
 ok(cssAdmin.indexOf('Georgia,serif') !== -1 && cssAdmin.indexOf('#164633') !== -1,
     'le retour des feedbacks doit reprendre le rail et l’écriture Atelier');

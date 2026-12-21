@@ -66,8 +66,8 @@ document.getElementById('nameInput').addEventListener('keypress', function(e) {
    ------------------------------------------------------------ */
 var ONBOARDING_ETAPES = [
     { ecrans: ['contextModal'], nom: 'Prénom' },
-    { ecrans: ['objectivesModal'], nom: 'Objectif' },
     { ecrans: ['classeModal'], nom: 'Classe' },
+    { ecrans: ['objectivesModal'], nom: 'Objectif' },
     { ecrans: ['subjectsModal'], nom: 'Matières' },
     { ecrans: ['sleepModal'], nom: 'Sommeil' },
     { ecrans: ['habitsModal'], nom: 'Habitudes' },

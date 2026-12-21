@@ -1,11 +1,13 @@
 /* Coquille hors-ligne : uniquement fichiers publics, jamais les comptes,
    les messages, les documents importés ni les bibliothèques audio/OCR. */
-const VERSION = '20261104ay';
+const VERSION = '20261221p';
 const CACHE = 'study-plan-coquille-' + VERSION;
 const FICHIERS = [
     "index.html",
     "",
     "js/registre.js",
+    "js/icones.js",
+    "js/ecran.js",
     "js/boot.js",
     "style_v1.css",
     "style_v2.css",
@@ -18,6 +20,11 @@ const FICHIERS = [
     "css/pages/focus-parametres.css",
     "css/compte.css",
     "css/accessibilite.css",
+    "css/design.css",
+    "css/ecran.css",
+    "css/accueil.css",
+    "css/panneaux.css",
+    "css/menu.css",
     "js/accessibilite.js",
     "images/logo.png",
     "app.webmanifest",
@@ -51,6 +58,7 @@ const FICHIERS = [
     "pages/boite.html",
     "pages/compte.html",
     "js/config.js",
+    "js/api.js",
     "js/pages/accueil.js",
     "js/pages/onboarding-prenom.js",
     "js/pages/onboarding-objectif.js",
@@ -121,6 +129,8 @@ self.addEventListener('activate', function (event) {
 });
 self.addEventListener('fetch', function (event) {
     var req = event.request, url = new URL(req.url);
+    /* En développement (localhost), rien n'est mis en cache : le navigateur voit toujours les fichiers à jour. */
+    if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') return;
     if (req.method !== 'GET' || url.origin !== self.location.origin ||
         !url.pathname.startsWith(new URL('./', self.registration.scope).pathname)) return;
     if (url.pathname.includes('/data/') || url.pathname.includes('/api/') ||

@@ -43,7 +43,7 @@ const moodData = {
         tips: [
             'Fais une sieste de 20 minutes si possible — ça réinitialise le cerveau !',
             'Évite les nouvelles notions complexes aujourd\'hui',
-            'Fais plutôt de la révision légère : flashcards, relecture de notes',
+            'Fais plutôt de la révision légère : fiches de révision, relecture de notes',
             'Va dormir tôt ce soir — garde au moins 5 h de sommeil',
             'Mange quelque chose de léger et bois de l\'eau fraîche'
         ],
@@ -139,7 +139,7 @@ const moodData = {
         msg: 'Tout à la fois, c\'est trop. Souffle — et trions ensemble ce qui est vraiment urgent.',
         tips: [
             '📋 Fais une liste de TOUT ce que tu dois faire — sort everything out of your head',
-            'Classe par urgence : rouge (deadline < 2j), orange (< 1 sem), vert (reste)',
+            'Classe par urgence : rouge (échéance < 2 jours), orange (< 1 semaine), vert (reste)',
             'Commence uniquement par le rouge — ignore le reste pour l\'instant',
             'Délègue ou reporte ce qui n\'est pas urgent — tu as le droit',
             'Utilise l\'onglet Exercices pour planifier intelligemment chaque devoir'
@@ -170,7 +170,7 @@ const moodData = {
         bg: 'linear-gradient(135deg,#f9fafb,#ecfdf5)', border: '#d1d5db',
         msg: 'L\'ennui peut être une opportunité déguisée — transforme-le en productivité !',
         tips: [
-            'Change de matière ou de méthode de révision — essaie les flashcards',
+            'Change de matière ou de méthode de révision — essaie les fiches de révision',
             'Fais tes révisions debout ou dans un autre endroit pour stimuler le cerveau',
             'Regarde une vidéo éducative sur la notion que tu révises (YouTube IB)',
             'Crée un quiz ou des questions sur ce que tu as appris — teach to learn !',

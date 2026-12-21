@@ -38,6 +38,7 @@ window.STUDYPLAN_HTML = [
 
 window.STUDYPLAN_SCRIPTS = [
     'js/config.js',
+    'js/api.js',
     'js/pages/accueil.js',
     'js/pages/onboarding-prenom.js',
     'js/pages/onboarding-objectif.js',

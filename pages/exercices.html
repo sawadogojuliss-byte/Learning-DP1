@@ -51,7 +51,7 @@
                         <span style="font-size:0.75rem;color:#56665e;font-weight:600;">OU ÉCRIS TON EXERCICE</span>
                         <div style="flex:1;height:1px;background:#e5e7eb;"></div>
                     </div>
-                    <textarea id="exoTextInput" aria-describedby="exoContenuErreur" oninput="exoEffacerErreur('contenu');exoBrouillonSauver()" placeholder="Ex: Exercice p.47 · Calcul de dérivées · 15 questions..." rows="3" style="width:100%;padding:0.75rem;border:2px solid #e5e7eb;border-radius:0.875rem;font-size:0.9rem;resize:none;font-family:inherit;line-height:1.5;" onfocus="this.style.borderColor='#10b981'" onblur="this.style.borderColor='#e5e7eb'"></textarea>
+                    <textarea id="exoTextInput" aria-describedby="exoContenuErreur" oninput="exoEffacerErreur('contenu');exoBrouillonSauver()" placeholder="Ex. : exercice p. 47 · calcul de dérivées · 15 questions…" rows="3" style="width:100%;padding:0.75rem;border:2px solid #e5e7eb;border-radius:0.875rem;font-size:0.9rem;resize:none;font-family:inherit;line-height:1.5;" onfocus="this.style.borderColor='#10b981'" onblur="this.style.borderColor='#e5e7eb'"></textarea>
                     <p id="exoContenuErreur" role="status" aria-live="polite" aria-atomic="true" style="margin:0.5rem 0 0;color:#b45309;font-size:0.8rem;font-weight:600;"></p>
                 </div>
 
@@ -72,7 +72,7 @@
 
                 <!-- Deadline -->
                 <div style="background:white;border:1.5px solid #e5e7eb;border-radius:1rem;padding:1.25rem;margin-bottom:1.25rem;">
-                    <label style="font-size:0.85rem;font-weight:700;color:#374151;display:block;margin-bottom:0.75rem;">📆 Date limite (deadline)</label>
+                    <label style="font-size:0.85rem;font-weight:700;color:#374151;display:block;margin-bottom:0.75rem;">📆 Date limite</label>
                     <input type="date" id="exoDeadline" aria-describedby="exoDeadlineErreur" oninput="exoEffacerErreur('date');exoBrouillonSauver()" style="width:100%;padding:0.75rem;border:2px solid #e5e7eb;border-radius:0.875rem;font-size:0.95rem;font-weight:600;" onfocus="this.style.borderColor='#10b981'" onblur="this.style.borderColor='#e5e7eb'">
                     <p id="exoDeadlineErreur" role="status" aria-live="polite" aria-atomic="true" style="margin:0.5rem 0 0;color:#b45309;font-size:0.8rem;font-weight:600;"></p>
                 </div>

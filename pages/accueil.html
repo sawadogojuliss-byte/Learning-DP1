@@ -1,212 +1,281 @@
 <!-- ============================================================
      PAGE : Accueil
-     Présentation de Studyplan.
+     Présentation de StudyPlanIb : une page qui se raconte en défilant.
+     Style  : css/accueil.css
      Script : js/pages/accueil.js
+     Les icônes sont posées par le script (data-ico), sans émoji.
      ============================================================ -->
-<nav>
-        <div class="nav-container">
-            <div class="nav-brand">
-                <div class="nav-logo"><img src="images/logo.png?v=20261005i" alt="" width="40" height="40"></div>
-                <span class="nav-title">Studyplan</span>
+<div class="lp" id="lp">
+    <div class="lp-progress" id="lpProgress" aria-hidden="true"></div>
+
+    <!-- ===== Navigation ===== -->
+    <header class="lp-nav" id="lpNav">
+        <nav class="lp-nav-in" aria-label="Accueil">
+            <a class="lp-brand" href="#lp" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">
+                <span class="lp-logo"><img src="images/logo.png?v=20261005i" alt="" width="36" height="36"></span>
+                <span class="lp-brand-nom">StudyPlanIb</span>
+            </a>
+            <div class="lp-liens">
+                <a href="#lp-methode">Méthode</a>
+                <a href="#lp-fonctions">Fonctionnalités</a>
+                <a href="#lp-fin">Commencer</a>
             </div>
-            <div class="nav-actions">
-                <button type="button" id="navCompteBtn" class="btn-compte" onclick="ouvrirCompte()">Se connecter</button>
-                <button type="button" id="btnCommencer" class="btn-primary" onclick="openContextModal()">Commencer</button>
+            <div class="lp-actions">
+                <button type="button" id="navCompteBtn" class="lp-btn lp-btn-fantome" onclick="ouvrirCompte()">Se connecter</button>
+                <button type="button" id="btnCommencer" class="lp-btn lp-btn-plein" onclick="openContextModal()">Commencer</button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- ===== Haut de page ===== -->
+    <section class="lp-hero" id="lpHero">
+        <span class="lp-blob lp-blob-1" data-vitesse="0.12"></span>
+        <span class="lp-blob lp-blob-2" data-vitesse="-0.08"></span>
+        <span class="lp-blob lp-blob-3" data-vitesse="0.18"></span>
+        <span class="lp-grille" aria-hidden="true"></span>
+
+        <div class="lp-hero-in">
+            <div class="lp-hero-txt">
+                <span class="lp-pill lp-rev"><i class="lp-pastille"></i>Pour les élèves du Baccalauréat International</span>
+                <h1 class="lp-h1" id="lpTitre">
+                    <span class="lp-mot">Transforme</span> <span class="lp-mot">ta</span> <span class="lp-mot">façon</span> <span class="lp-mot">de</span>
+                    <span class="lp-mot lp-degrade">réviser</span> <span class="lp-mot lp-degrade">pour</span> <span class="lp-mot lp-degrade">l'IB</span>
+                </h1>
+                <p class="lp-lead lp-rev" data-d="3">
+                    Un planning qui se construit tout seul autour de tes cours, de tes devoirs et de tes examens.
+                    Tu sais toujours quoi réviser, et quand.
+                </p>
+                <div class="lp-cta-ligne lp-rev" data-d="4">
+                    <button type="button" class="lp-btn lp-btn-plein lp-btn-grand lp-mag" onclick="openContextModal()">
+                        <span class="lp-ico" data-ico="fusee"></span>Créer mon planning
+                    </button>
+                    <a class="lp-btn lp-btn-fantome lp-btn-grand" href="#lp-methode">Voir comment ça marche</a>
+                </div>
+                <ul class="lp-preuves lp-rev" data-d="5">
+                    <li><span class="lp-ico" data-ico="valide"></span>100 % gratuit</li>
+                    <li><span class="lp-ico" data-ico="valide"></span>DP1 et DP2, SL et HL</li>
+                    <li><span class="lp-ico" data-ico="valide"></span>Sur téléphone et ordinateur</li>
+                </ul>
+            </div>
+
+            <div class="lp-hero-visu" id="lpVisu" aria-hidden="true">
+                <div class="lp-tel" id="lpTelHero">
+                    <div class="lp-tel-haut"><i></i></div>
+                    <div class="ph">
+                        <div class="ph-bandeau"><span class="lp-ico" data-ico="horloge"></span><div><b>Prochaine : Maths AA</b><small>16:30 → 17:30</small></div><em>Dans 42 min</em></div>
+                        <div class="ph-semaine"><span>Lun<b>14</b></span><span class="on">Mar<b>15</b></span><span>Mer<b>16</b></span><span>Jeu<b>17</b></span><span>Ven<b>18</b></span></div>
+                        <div class="ph-ligne ph-jaune"><span class="ph-i"><span class="lp-ico" data-ico="aube"></span></span><b>Réveil</b><time>06:00</time></div>
+                        <div class="ph-ligne ph-bleu"><span class="ph-i"><span class="lp-ico" data-ico="ecole"></span></span><b>Cours</b><time>07:50</time></div>
+                        <div class="ph-ligne ph-vert ph-fort"><span class="ph-i"><span class="lp-ico" data-ico="livre"></span></span><b>Révision Maths AA</b><time>16:30</time></div>
+                        <div class="ph-ligne ph-violet"><span class="ph-i"><span class="lp-ico" data-ico="crayon"></span></span><b>Exercices Physique</b><time>18:00</time></div>
+                        <div class="ph-ligne ph-gris"><span class="ph-i"><span class="lp-ico" data-ico="repas"></span></span><b>Dîner</b><time>19:30</time></div>
+                    </div>
+                </div>
+                <div class="lp-flotte lp-flotte-1"><span class="lp-ico" data-ico="flamme"></span><div><b>Série de 12 jours</b><small>Continue comme ça</small></div></div>
+                <div class="lp-flotte lp-flotte-2"><span class="lp-ico" data-ico="horloge"></span><div><b>25:00</b><small>Pomodoro en cours</small></div></div>
+                <div class="lp-flotte lp-flotte-3"><span class="lp-ico" data-ico="cible"></span><div><b>Examen dans 14 jours</b><small>Révisions placées</small></div></div>
             </div>
         </div>
-    </nav>
 
-    <section class="hero">
-        <div class="hero-container">
-            <div class="welcome-badge animate-fade-in-up">
-                <span class="animate-wave">👋</span>
-                <span>Bienvenue, futur diplômé IB !</span>
+        <a class="lp-defile" href="#lp-bande" aria-label="Descendre"><i></i></a>
+    </section>
+
+    <!-- ===== Bande qui défile ===== -->
+    <div class="lp-bande" id="lp-bande" aria-hidden="true">
+        <div class="lp-bande-piste">
+            <div class="lp-bande-lot">
+                <span>Mathématiques</span><i></i><span>Physique-chimie</span><i></i><span>Biologie</span><i></i><span>Anglais</span><i></i><span>Français</span><i></i><span>Théorie de la connaissance</span><i></i><span>Mémoire (EE)</span><i></i><span>Histoire</span><i></i><span>Économie</span><i></i><span>Informatique</span><i></i>
             </div>
-
-            <h1 class="hero-title animate-fade-in-up animation-delay-100">
-                Transforme ta façon de <span class="highlight">réviser pour l'IB</span>
-            </h1>
-
-            <p class="hero-subtitle animate-fade-in-up animation-delay-200">
-                L'outil de planification intelligent conçu spécialement pour les <span class="green">étudiants du Baccalauréat International</span>. Organise, planifie et réussis.
-            </p>
-
-            <div class="hero-buttons animate-fade-in-up animation-delay-300">
-                <button class="btn-hero btn-hero-primary" onclick="openContextModal()">🚀 Créer mon planning</button>
+            <div class="lp-bande-lot">
+                <span>Mathématiques</span><i></i><span>Physique-chimie</span><i></i><span>Biologie</span><i></i><span>Anglais</span><i></i><span>Français</span><i></i><span>Théorie de la connaissance</span><i></i><span>Mémoire (EE)</span><i></i><span>Histoire</span><i></i><span>Économie</span><i></i><span>Informatique</span><i></i>
             </div>
+        </div>
+    </div>
+
+    <!-- ===== Avant / Après ===== -->
+    <section class="lp-sec lp-ba" id="beforeAfter">
+        <div class="lp-tete lp-rev">
+            <span class="lp-badge"><span class="lp-ico" data-ico="eclat"></span>La transformation</span>
+            <h2 class="lp-h2">Avant, c'était le chaos.<br><span class="lp-degrade">Maintenant, tout est clair.</span></h2>
+            <p class="lp-sous">Voilà ce qui change quand ton planning s'occupe de l'organisation à ta place.</p>
+        </div>
+
+        <div class="lp-ba-grille">
+            <article class="lp-carte lp-avant lp-rev" id="beforeCard">
+                <header>
+                    <span class="lp-carte-ico"><span class="lp-ico" data-ico="triste"></span></span>
+                    <div><span class="lp-etiquette">Avant</span><h3>Le chaos total</h3></div>
+                </header>
+                <ul>
+                    <li><i><span class="lp-ico" data-ico="croix"></span></i>Notes éparpillées partout</li>
+                    <li><i><span class="lp-ico" data-ico="croix"></span></i>Échéances oubliées constamment</li>
+                    <li><i><span class="lp-ico" data-ico="croix"></span></i>Révisions de dernière minute</li>
+                    <li><i><span class="lp-ico" data-ico="croix"></span></i>Stress permanent et anxiété</li>
+                    <li><i><span class="lp-ico" data-ico="croix"></span></i>Résultats en dessous du potentiel</li>
+                </ul>
+                <div class="lp-jauge">
+                    <div class="lp-jauge-tete"><span>Niveau de stress</span><b class="lp-rouge" id="stressValue">75%</b></div>
+                    <div class="lp-jauge-piste"><i class="lp-jauge-rouge" id="stressFill" style="--v:.75"></i></div>
+                </div>
+            </article>
+
+            <article class="lp-carte lp-apres lp-rev" data-d="2" id="afterCard">
+                <header>
+                    <span class="lp-carte-ico"><span class="lp-ico" data-ico="sourire"></span></span>
+                    <div><span class="lp-etiquette">Après</span><h3>L'harmonie totale</h3></div>
+                </header>
+                <ul>
+                    <li><i><span class="lp-ico" data-ico="valide"></span></i>Tu places tes révisions dans tes moments libres</li>
+                    <li><i><span class="lp-ico" data-ico="valide"></span></i>Tu suis ton mémoire et tes évaluations internes, avec un pourcentage d'avancement</li>
+                    <li><i><span class="lp-ico" data-ico="valide"></span></i>Tu ajoutes tes propres activités et tes séances d'étude au planning</li>
+                    <li><i><span class="lp-ico" data-ico="valide"></span></i>Un minuteur Pomodoro pour tes séances de révision</li>
+                </ul>
+                <div class="lp-jauge">
+                    <div class="lp-jauge-tete"><span>Productivité</span><b class="lp-vert" id="prodValue">20%</b></div>
+                    <div class="lp-jauge-piste"><i class="lp-jauge-vert" id="prodFill" style="--v:.2"></i></div>
+                </div>
+            </article>
         </div>
     </section>
 
-    <section class="before-after" id="beforeAfter">
-        <div class="section-container">
-            <div class="section-header">
-                <span class="section-badge">✨ LA TRANSFORMATION</span>
-                <h2 class="section-title">Avant vs Après <span class="green">Studyplan</span></h2>
-                <p class="section-desc">Découvre comment notre outil transforme l'expérience des étudiants IB</p>
-            </div>
+    <!-- ===== Comment ça marche : une scène qui change en défilant ===== -->
+    <section class="lp-how" id="lp-methode">
+        <div class="lp-how-pile" id="lpPile">
+            <div class="lp-how-sticky">
+                <div class="lp-how-in">
+                    <div class="lp-how-gauche">
+                        <span class="lp-badge"><span class="lp-ico" data-ico="actualiser"></span>Processus simple</span>
+                        <h2 class="lp-h2">Comment ça <span class="lp-degrade">marche</span> ?</h2>
+                        <p class="lp-sous">En 4 étapes, tu passes du désordre à un plan clair.</p>
 
-            <div class="cards-grid">
-                <div class="card card-before" id="beforeCard">
-                    <div class="card-decoration"></div>
-                    
-                    <div class="card-header">
-                        <div class="card-icon">😰</div>
-                        <div>
-                            <span class="card-label">AVANT</span>
-                            <h3 class="card-name">Le Chaos Total</h3>
-                        </div>
+                        <ol class="lp-etapes" id="lpEtapes">
+                            <li class="on" data-i="0"><span class="lp-num">1</span><div><h3>Crée ton profil</h3><p>Indique tes matières IB, ton niveau (SL/HL) et tes objectifs pour une expérience sur mesure.</p></div></li>
+                            <li data-i="1"><span class="lp-num">2</span><div><h3>Planifie ton temps</h3><p>StudyPlanIb crée ton planning selon tes échéances, tes examens et ton temps disponible.</p></div></li>
+                            <li data-i="2"><span class="lp-num">3</span><div><h3>Suis tes exercices</h3><p>Marque chaque exercice « Fait » quand il est terminé. Un minuteur t'aide à tenir tes séances.</p></div></li>
+                            <li data-i="3"><span class="lp-num">4</span><div><h3>Révise avant chaque examen</h3><p>Dès 14 jours avant chaque épreuve, tes révisions sont placées dans tes moments libres.</p></div></li>
+                        </ol>
+                        <div class="lp-trait"><i id="lpTrait"></i></div>
                     </div>
 
-                    <ul class="card-list">
-                        <li><div class="card-list-icon">✗</div><span>Notes éparpillées partout</span></li>
-                        <li><div class="card-list-icon">✗</div><span>Deadlines oubliées constamment</span></li>
-                        <li><div class="card-list-icon">✗</div><span>Révisions de dernière minute</span></li>
-                        <li><div class="card-list-icon">✗</div><span>Stress permanent et anxiété</span></li>
-                        <li><div class="card-list-icon">✗</div><span>Résultats en dessous du potentiel</span></li>
-                    </ul>
-
-                    <div class="meter-box">
-                        <div class="meter-header">
-                            <span class="meter-label">Niveau de stress</span>
-                            <span class="meter-value meter-value-red" id="stressValue">75%</span>
-                        </div>
-                        <div class="meter-bar">
-                            <div class="meter-fill meter-fill-red" id="stressFill" style="width: 75%"></div>
+                    <div class="lp-how-droite" aria-hidden="true">
+                        <div class="lp-tel lp-tel-grand" id="lpTelHow">
+                            <div class="lp-tel-haut"><i></i></div>
+                            <div class="ph ph-scenes">
+                                <!-- 1 : profil -->
+                                <div class="ph-scene on" data-i="0">
+                                    <h4>Ton profil</h4>
+                                    <div class="ph-champ"><small>Prénom</small><b>Ada</b></div>
+                                    <div class="ph-champ"><small>Classe</small><b>DP1</b></div>
+                                    <div class="ph-puces">
+                                        <span class="on">Maths AA · HL</span><span class="on">Physique · HL</span><span class="on">Anglais · SL</span><span>Biologie · SL</span><span class="on">Français · HL</span><span>TOK</span>
+                                    </div>
+                                    <div class="ph-champ"><small>Objectif</small><b>40 points IB</b></div>
+                                </div>
+                                <!-- 2 : planning -->
+                                <div class="ph-scene" data-i="1">
+                                    <h4>Ta semaine</h4>
+                                    <div class="ph-semaine"><span>Lun<b>14</b></span><span class="on">Mar<b>15</b></span><span>Mer<b>16</b></span><span>Jeu<b>17</b></span><span>Ven<b>18</b></span></div>
+                                    <div class="ph-ligne ph-bleu"><span class="ph-i"><span class="lp-ico" data-ico="ecole"></span></span><b>Cours</b><time>07:50</time></div>
+                                    <div class="ph-ligne ph-vert ph-fort"><span class="ph-i"><span class="lp-ico" data-ico="livre"></span></span><b>Révision</b><time>16:30</time></div>
+                                    <div class="ph-ligne ph-violet"><span class="ph-i"><span class="lp-ico" data-ico="crayon"></span></span><b>Exercices</b><time>18:00</time></div>
+                                    <div class="ph-ligne ph-gris"><span class="ph-i"><span class="lp-ico" data-ico="repas"></span></span><b>Dîner</b><time>19:30</time></div>
+                                </div>
+                                <!-- 3 : exercices -->
+                                <div class="ph-scene" data-i="2">
+                                    <h4>Mes exercices</h4>
+                                    <div class="ph-tache fait"><i><span class="lp-ico" data-ico="valide"></span></i><div><b>Dérivées p.47</b><small>Maths AA · 1 h</small></div></div>
+                                    <div class="ph-tache fait"><i><span class="lp-ico" data-ico="valide"></span></i><div><b>Lecture chap. 3</b><small>Français · 45 min</small></div></div>
+                                    <div class="ph-tache"><i></i><div><b>Problèmes d'optique</b><small>Physique · 1 h 30</small></div></div>
+                                    <div class="ph-minuteur"><span class="lp-ico" data-ico="horloge"></span><b>25:00</b><small>Séance en cours</small></div>
+                                </div>
+                                <!-- 4 : examen -->
+                                <div class="ph-scene" data-i="3">
+                                    <h4>Examens</h4>
+                                    <div class="ph-compte"><small>Mathématiques AA</small><b>J-14</b><div class="ph-barre"><i></i></div></div>
+                                    <div class="ph-ligne ph-vert ph-fort"><span class="ph-i"><span class="lp-ico" data-ico="livre"></span></span><b>Révision : suites</b><time>Mer</time></div>
+                                    <div class="ph-ligne ph-vert"><span class="ph-i"><span class="lp-ico" data-ico="livre"></span></span><b>Révision : probabilités</b><time>Ven</time></div>
+                                    <div class="ph-ligne ph-vert"><span class="ph-i"><span class="lp-ico" data-ico="livre"></span></span><b>Annales corrigées</b><time>Sam</time></div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
-
-                <div class="card card-after animate-shake-subtle" id="afterCard">
-                    <div class="card-decoration"></div>
-                    
-                    <div class="card-header">
-                        <div class="card-icon animate-glow">😌</div>
-                        <div>
-                            <span class="card-label">APRÈS</span>
-                            <h3 class="card-name">L'Harmonie Totale</h3>
-                        </div>
-                    </div>
-
-                    <ul class="card-list">
-                        <li><div class="card-list-icon">✓</div><span>Tu places tes révisions dans tes moments libres</span></li>
-                        <li><div class="card-list-icon">✓</div><span>Tu suis ton mémoire et tes évaluations internes, avec un pourcentage d'avancement</span></li>
-                        <li><div class="card-list-icon">✓</div><span>Tu ajoutes tes propres activités et tes séances d'étude au planning</span></li>
-                        <li><div class="card-list-icon">✓</div><span>Un minuteur Pomodoro pour tes séances de révision</span></li>
-                    </ul>
-
-                    <div class="meter-box">
-                        <div class="meter-header">
-                            <span class="meter-label">Productivité</span>
-                            <span class="meter-value meter-value-green" id="prodValue">20%</span>
-                        </div>
-                        <div class="meter-bar">
-                            <div class="meter-fill meter-fill-green" id="prodFill" style="width: 20%"></div>
-                        </div>
-                    </div>
-                </div>
             </div>
+        </div>
+
+        <!-- Sur téléphone : la scène laisse place à une liste simple. -->
+    </section>
+
+    <!-- ===== Fonctionnalités ===== -->
+    <section class="lp-sec lp-fonc" id="lp-fonctions">
+        <div class="lp-tete lp-rev">
+            <span class="lp-badge"><span class="lp-ico" data-ico="gemme"></span>Fonctionnalités</span>
+            <h2 class="lp-h2">Tout ce dont tu as <span class="lp-degrade">besoin</span></h2>
+            <p class="lp-sous">Des outils pensés pour le rythme du Diplôme IB, au même endroit.</p>
+        </div>
+
+        <div class="lp-bento">
+            <article class="lp-cellule lp-c-large lp-rev">
+                <span class="lp-cellule-ico lp-t-vert"><span class="lp-ico" data-ico="calendrier"></span></span>
+                <h3>Un planning qui se fait seul</h3>
+                <p>Ajoute tes devoirs, tes examens et tes exercices. StudyPlanIb place tes révisions pendant tes moments libres, jour après jour.</p>
+                <div class="lp-mini-semaine" aria-hidden="true"><i style="--h:40%"></i><i style="--h:72%"></i><i style="--h:55%"></i><i style="--h:90%" class="on"></i><i style="--h:35%"></i><i style="--h:62%"></i><i style="--h:20%"></i></div>
+            </article>
+            <article class="lp-cellule lp-rev" data-d="1">
+                <span class="lp-cellule-ico lp-t-teal"><span class="lp-ico" data-ico="horloge"></span></span>
+                <h3>Pomodoro</h3>
+                <p>Un minuteur de concentration qui te prévient quand ta séance ou ta pause est finie.</p>
+            </article>
+            <article class="lp-cellule lp-rev" data-d="1">
+                <span class="lp-cellule-ico lp-t-cyan"><span class="lp-ico" data-ico="crayon"></span></span>
+                <h3>Exercices</h3>
+                <p>Note, planifie et coche ce que tu as fait. Rien ne se perd.</p>
+            </article>
+            <article class="lp-cellule lp-rev" data-d="2">
+                <span class="lp-cellule-ico lp-t-vert"><span class="lp-ico" data-ico="diplome"></span></span>
+                <h3>Mémoire et IA</h3>
+                <p>Suis l'avancement de ton mémoire et de tes évaluations internes, en pourcentage.</p>
+            </article>
+            <article class="lp-cellule lp-c-large lp-rev" data-d="2">
+                <span class="lp-cellule-ico lp-t-teal"><span class="lp-ico" data-ico="globe"></span></span>
+                <h3>Ton compte te suit partout</h3>
+                <p>Connecte-toi avec Google : ton planning se retrouve sur ton téléphone comme sur ton ordinateur, et se met à jour tout seul.</p>
+                <div class="lp-appareils" aria-hidden="true"><span><span class="lp-ico" data-ico="telephone"></span></span><i></i><span><span class="lp-ico" data-ico="ordinateur"></span></span></div>
+            </article>
         </div>
     </section>
 
-    <section class="carousel-section">
-        <div class="carousel-container">
-            <div class="section-header">
-                <span class="section-badge section-badge-teal">🔄 PROCESSUS SIMPLE</span>
-                <h2 class="section-title">Comment ça <span class="green">marche</span> ?</h2>
-                <p class="section-desc">En 4 étapes simples, change ta façon de réviser</p>
-            </div>
-
-            <div class="carousel-wrapper">
-                <div class="carousel-slides">
-                    <div class="carousel-slide active" data-index="0">
-                        <div class="slide-icon" style="background: linear-gradient(to bottom right, #34d399, #059669);">
-                            📝
-                            <div class="slide-step" style="background: #10b981;">1</div>
-                        </div>
-                        <h3 class="slide-title">Crée ton profil</h3>
-                        <p class="slide-desc">Indique tes matières IB, ton niveau (SL/HL) et tes objectifs personnels pour une expérience sur mesure.</p>
-                    </div>
-                    <div class="carousel-slide" data-index="1">
-                        <div class="slide-icon" style="background: linear-gradient(to bottom right, #2dd4bf, #0d9488);">
-                            📊
-                            <div class="slide-step" style="background: #14b8a6;">2</div>
-                        </div>
-                        <h3 class="slide-title">Planifie ton temps</h3>
-                        <p class="slide-desc">Le site crée ton planning selon tes échéances, tes examens et ton temps disponible.</p>
-                    </div>
-                    <div class="carousel-slide" data-index="2">
-                        <div class="slide-icon" style="background: linear-gradient(to bottom right, #22d3ee, #0891b2);">
-                            🎯
-                            <div class="slide-step" style="background: #06b6d4;">3</div>
-                        </div>
-                        <h3 class="slide-title">Suis tes exercices</h3>
-                        <p class="slide-desc">Marque chaque exercice comme « Fait » quand tu l'as terminé. Un minuteur t'aide à tenir tes séances de concentration.</p>
-                    </div>
-                    <div class="carousel-slide" data-index="3">
-                        <div class="slide-icon" style="background: linear-gradient(to bottom right, #10b981, #0d9488);">
-                            🏆
-                            <div class="slide-step" style="background: #059669;">4</div>
-                        </div>
-                        <h3 class="slide-title">Révise avant chaque examen</h3>
-                        <p class="slide-desc">Dès 14 jours avant chaque épreuve, Studyplan place tes révisions dans tes moments libres.</p>
-                    </div>
-                </div>
-
-                <button class="carousel-nav carousel-nav-prev" onclick="prevSlide()"><svg class="fleche-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-                <button class="carousel-nav carousel-nav-next" onclick="nextSlide()"><svg class="fleche-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-
-                <div class="carousel-dots">
-                    <button class="carousel-dot active" data-index="0" onclick="goToSlide(0)"></button>
-                    <button class="carousel-dot" data-index="1" onclick="goToSlide(1)"></button>
-                    <button class="carousel-dot" data-index="2" onclick="goToSlide(2)"></button>
-                    <button class="carousel-dot" data-index="3" onclick="goToSlide(3)"></button>
-                </div>
-            </div>
+    <!-- ===== Chiffres ===== -->
+    <section class="lp-chiffres">
+        <div class="lp-chiffres-in">
+            <div class="lp-chiffre lp-rev"><b><span data-count="14">0</span></b><span>jours avant chaque examen, tes révisions sont placées</span></div>
+            <div class="lp-chiffre lp-rev" data-d="1"><b><span data-count="7">0</span></b><span>jours : un planning hebdomadaire toujours à jour</span></div>
+            <div class="lp-chiffre lp-rev" data-d="2"><b><span data-count="10">0</span></b><span>étapes guidées pour créer ton profil</span></div>
+            <div class="lp-chiffre lp-rev" data-d="3"><b><span data-count="0">0</span> €</b><span>gratuit, sans publicité</span></div>
         </div>
     </section>
 
-    <section class="features">
-        <div class="section-header">
-            <span class="section-badge">💎 FONCTIONNALITÉS</span>
-            <h2 class="section-title">Tout ce dont tu as <span class="green">besoin</span></h2>
-        </div>
-
-        <div class="features-grid">
-            <div class="feature-card">
-                <div class="feature-icon feature-icon-emerald">📅</div>
-                <h3 class="feature-title">Planning Intelligent</h3>
-                <p class="feature-desc">Un emploi du temps qui s'adapte à ton rythme et tes objectifs</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon feature-icon-teal">🔔</div>
-                <h3 class="feature-title">Pomodoro</h3>
-                <p class="feature-desc">Un minuteur de concentration qui te prévient quand ta séance ou ta pause est finie.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon feature-icon-cyan">📈</div>
-                <h3 class="feature-title">Un planning qui se fait en fonction de tes échéances</h3>
-                <p class="feature-desc">Ajoute tes devoirs, tes examens et tes exercices. Le site place tes révisions pendant tes moments libres.</p>
-            </div>
+    <!-- ===== Appel final ===== -->
+    <section class="lp-fin" id="lp-fin">
+        <span class="lp-blob lp-blob-4" data-vitesse="0.1"></span>
+        <span class="lp-blob lp-blob-5" data-vitesse="-0.1"></span>
+        <div class="lp-fin-in lp-rev">
+            <h2>Prêt à transformer<br>tes révisions ?</h2>
+            <p>Crée ton planning en quelques minutes. Gratuit, et il est à toi.</p>
+            <button type="button" class="lp-btn lp-btn-blanc lp-btn-grand lp-mag btn-cta" onclick="openContextModal()">
+                <span class="lp-ico" data-ico="cible"></span>Commencer maintenant
+            </button>
         </div>
     </section>
 
-    <section class="cta">
-        <div class="cta-shape cta-shape-1 animate-float"></div>
-        <div class="cta-shape cta-shape-2 animate-float-reverse"></div>
-        
-        <div class="cta-container">
-            <div class="cta-box">
-                <h2 class="cta-title">Prêt à transformer tes révisions ?</h2>
-                <button class="btn-cta" onclick="openContextModal()">🎯 Commencer maintenant — C'est gratuit !</button>
+    <footer class="lp-pied">
+        <div class="lp-pied-in">
+            <div class="lp-pied-marque">
+                <span class="lp-logo"><img src="images/logo.png?v=20261005i" alt="" width="36" height="36"></span>
+                <span class="lp-brand-nom">StudyPlanIb</span>
             </div>
+            <p class="lp-pied-desc">L'outil de planification intelligent pour les étudiants du Baccalauréat International</p>
+            <p class="lp-pied-copie">© 2026 StudyPlanIb. Tous droits réservés. · <a href="confidentialite.html">Règles de confidentialité</a> · <a href="conditions.html">Conditions d’utilisation</a></p>
         </div>
-    </section>
-
-    <footer>
-        <div class="footer-brand">
-            <div class="footer-logo"><img src="images/logo.png?v=20261005i" alt="" width="40" height="40"></div>
-            <span class="footer-title">Studyplan</span>
-        </div>
-        <p class="footer-desc">L'outil de planification intelligent pour les étudiants du Baccalauréat International</p>
-        <p class="footer-copy">© 2026 Studyplan. Tous droits réservés. · <a href="confidentialite.html">Règles de confidentialité</a> · <a href="conditions.html">Conditions d’utilisation</a></p>
     </footer>
+</div>
