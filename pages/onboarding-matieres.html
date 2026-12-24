@@ -26,8 +26,8 @@
                     <span style="font-size: 2.5rem;">📚</span>
                 </div>
 
-                <h1 class="context-title">Tes matières IB</h1>
-                <p class="context-subtitle" id="subjectsSubtitle">Choisis tes matières et le niveau de tes matières de l'IB ci-dessous.</p>
+                <h1 class="context-title" data-i18n="static.c2861b934eef">Tes matières IB</h1>
+                <p class="context-subtitle" id="subjectsSubtitle" data-i18n="extra.e6bc6219c405">Choisis tes matières et le niveau de tes matières de l'IB ci-dessous.</p>
 
                 <!-- HL/SL Counters -->
                 <div style="display: flex; justify-content: center; gap: 1rem; margin-bottom: 2rem;">
@@ -38,7 +38,7 @@
                 <!-- Une seule section : toutes les matières -->
                 <div style="margin-bottom: 2rem; background: linear-gradient(to bottom right, #f9fafb, #f0fdfa); border: 1px solid #e5e7eb; border-radius: 1.25rem; padding: 1.25rem;">
                     <h3 style="font-size: 1.125rem; font-weight: 700; color: #1f2937; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between;">
-                        <span style="display: flex; align-items: center;"><span style="width: 0.5rem; height: 0.5rem; background: #10b981; border-radius: 50%; margin-right: 0.5rem;"></span>Matières</span>
+                        <span style="display: flex; align-items: center;"><span style="width: 0.5rem; height: 0.5rem; background: #10b981; border-radius: 50%; margin-right: 0.5rem;"></span><span data-i18n="static.8a9a91d976e2">Matières</span></span>
                         <span id="subjectsCount" style="font-size: 0.875rem; font-weight: 700; color: #047857; background: #d1fae5; border-radius: 999px; padding: 0.25rem 0.7rem;">0/6</span>
                     </h3>
                     <div id="subjectsList" style="display: flex; flex-direction: column; gap: 1rem;"></div>
@@ -48,11 +48,11 @@
                 </div>
 
                 <!-- Validation Message -->
-                <div id="validationMsg" class="validation-box invalid">⚠️ Configuration incomplète. Il te faut exactement 6 matières (3 HL et 3 SL)</div>
+                <div id="validationMsg" class="validation-box invalid" data-i18n="extra.f2e8da164190">⚠️ Configuration incomplète. Il te faut exactement 6 matières (3 HL et 3 SL)</div>
 
                 <div class="context-buttons">
-                    <button id="subjectsContinueBtn" class="btn-continue" onclick="validateSubjects()" disabled>Continuer →</button>
-                    <button class="btn-back" onclick="hideSubjectsPage()">← Retour</button>
+                    <button id="subjectsContinueBtn" class="btn-continue" onclick="validateSubjects()" disabled data-i18n="static.1a4c7fa1beae">Continuer →</button>
+                    <button class="btn-back" onclick="hideSubjectsPage()" data-i18n="static.de0fc125772a">← Retour</button>
                 </div>
             </div>
         </div>

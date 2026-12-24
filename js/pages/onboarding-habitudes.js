@@ -134,11 +134,40 @@ function habitudesSuiteEffective() {
     return habitudesSuite === 'planning' ? 'planning' : 'transport';
 }
 
+function habitudesAnglais() {
+    return !!(window.StudyplanI18n && window.StudyplanI18n.langue() === 'en');
+}
+function habitudesTraduireMessage(message) {
+    if (!habitudesAnglais() || !message) return message;
+    var exacts = {
+        "Indique les heures de préparation.": "Enter your preparation times.",
+        "Les deux préparations se chevauchent. Écarte leurs horaires.": "The two preparation periods overlap. Choose different times.",
+        "Indique l'heure du petit-déjeuner, ou choisis Aucun.": "Set a breakfast time or choose None.",
+        "Indique l'heure du dîner, ou choisis Aucun.": "Set a dinner time or choose None.",
+        "L'heure du petit-déjeuner n'est pas valide.": "The breakfast time is invalid.",
+        "L'heure du dîner n'est pas valide.": "The dinner time is invalid.",
+        "Le petit-déjeuner dépasse minuit. Avance l'heure ou raccourcis la durée.": "Breakfast ends after midnight. Choose an earlier time or shorten its duration.",
+        "Le dîner dépasse minuit. Avance l'heure ou raccourcis la durée.": "Dinner ends after midnight. Choose an earlier time or shorten its duration.",
+        "Le petit-déjeuner tombe pendant les cours (8 h 00 – 16 h 25). Choisis une autre heure, ou Aucun.": "Breakfast overlaps with classes (08:00–16:25). Choose another time or None.",
+        "Le dîner tombe pendant les cours (8 h 00 – 16 h 25). Choisis une autre heure, ou Aucun.": "Dinner overlaps with classes (08:00–16:25). Choose another time or None.",
+        "Le petit-déjeuner et le dîner se chevauchent. Écarte leurs horaires.": "Breakfast and dinner overlap. Choose different times."
+    };
+    if (exacts[message]) return exacts[message];
+    var nom = message.indexOf('du matin') !== -1 ? 'morning' : 'evening';
+    if (message.indexOf('Indique une heure de début et une heure de fin pour la préparation ') === 0) return 'Enter a start and end time for your ' + nom + ' preparation. The end must be after the start.';
+    if (message.indexOf('La préparation ') === 0 && message.indexOf('au moins 5 minutes') !== -1) return 'Your ' + nom + ' preparation must last at least 5 minutes.';
+    if (message.indexOf('La préparation ') === 0 && message.indexOf('dépasser 3 heures') !== -1) return 'Your ' + nom + ' preparation cannot exceed 3 hours.';
+    if (message.indexOf('La préparation ') === 0 && message.indexOf('pendant les cours') !== -1) return 'Your ' + nom + ' preparation overlaps with classes (08:00–16:25). Choose different times.';
+    return message;
+}
 function habitudesErreur(message) {
+    var statut = document.getElementById('habitsSaved');
+    if (statut) statut.textContent = '';
     var el = document.getElementById('habitsError');
     if (!el) return;
     el.style.display = message ? 'block' : 'none';
-    el.textContent = message || '';
+    el.textContent = habitudesTraduireMessage(message || '');
+    el.dataset.habitudesMessage = message || '';
 }
 
 function habitudesBrouillonInitial() {
@@ -172,8 +201,9 @@ function peindreChoixRepas(cle, choix) {
     var actif = choix === 'heure';
     var aucun = choix === 'aucun';
     if (heureBtn) {
-        heureBtn.style.background = actif ? (cle === 'diner' ? '#ecfdf5' : '#faf5ff') : 'white';
-        heureBtn.style.borderColor = actif ? (cle === 'diner' ? '#10b981' : '#a855f7') : (cle === 'diner' ? '#a7f3d0' : '#e9d5ff');
+        heureBtn.style.background = actif ? '#ecfdf5' : 'white';
+        heureBtn.style.borderColor = actif ? '#10b981' : '#a7f3d0';
+        heureBtn.style.color = '#065f46';
     }
     if (aucunBtn) {
         aucunBtn.style.background = aucun ? '#f3f4f6' : 'white';
@@ -205,14 +235,29 @@ function renderHabitudes() {
     if (dinerDuree) dinerDuree.textContent = habitudesTexteDuree(b.dinerMinutes);
     var petitFin = document.getElementById('petitDejFinLabel');
     var dinerFin = document.getElementById('dinerFinLabel');
-    if (petitFin) petitFin.textContent = 'fin ' + habitudesHorloge(habitudesVersMinutes(b.petitDejHeure) + b.petitDejMinutes);
-    if (dinerFin) dinerFin.textContent = 'fin ' + habitudesHorloge(habitudesVersMinutes(b.dinerHeure) + b.dinerMinutes);
+    if (petitFin) petitFin.textContent = (habitudesAnglais() ? 'ends ' : 'fin ') + habitudesHorloge(habitudesVersMinutes(b.petitDejHeure) + b.petitDejMinutes);
+    if (dinerFin) dinerFin.textContent = (habitudesAnglais() ? 'ends ' : 'fin ') + habitudesHorloge(habitudesVersMinutes(b.dinerHeure) + b.dinerMinutes);
     peindreChoixRepas('petitDej', b.petitDejChoix);
     peindreChoixRepas('diner', b.dinerChoix);
 }
 
+/* Les deux parcours partagent les mêmes champs, jamais deux formulaires actifs. */
+function routineChangerVue(id, ancien) {
+    var modal = document.getElementById(id + 'Modal');
+    var modele = document.getElementById(id + 'AncienModele');
+    if (!modal || !modele) return;
+    var mode = ancien ? 'profil' : 'section';
+    if (modal.dataset.routineMode === mode) return;
+    if (!modal.dataset.routineMode) modal._routineSectionHTML = modal.innerHTML;
+    modal.innerHTML = ancien ? modele.innerHTML : modal._routineSectionHTML;
+    modal.classList.toggle('routine-page', !ancien);
+    modal.dataset.routineMode = mode;
+    if (window.StudyplanI18n) window.StudyplanI18n.appliquer(modal);
+}
+
 function showHabitsPage(suite) {
     habitudesSuite = suite === 'planning' ? 'planning' : 'transport';
+    routineChangerVue('habits', habitudesSuite !== 'planning');
     habitudesBrouillon = habitudesBrouillonInitial();
     document.querySelectorAll('.context-modal').forEach(function (el) {
         if (el.id !== 'habitsModal') el.classList.remove('active');
@@ -233,6 +278,7 @@ function hideHabitsPage() {
     if (habitudesSuiteEffective() === 'planning') {
         var planning = document.getElementById('planningModal');
         if (planning) planning.classList.add('active');
+        if (typeof renderPlanning === 'function') renderPlanning();
         return;
     }
     var sleep = document.getElementById('sleepModal');
@@ -364,7 +410,7 @@ function appliquerHabitudes(data) {
     habitudesBrouillon = null;
 }
 
-function validateHabits() {
+function validateHabits(rester) {
     if (!habitudesBrouillon) habitudesBrouillon = habitudesBrouillonInitial();
     var matinDebut = document.getElementById('prepMatinDebutInput');
     var matinFin = document.getElementById('prepMatinFinInput');
@@ -402,9 +448,35 @@ function validateHabits() {
     if (typeof memoireSauvegarder === 'function') {
         try { memoireSauvegarder(); } catch (e) {}
     }
+    if (rester === true && habitudesSuiteEffective() === 'planning') {
+        habitudesBrouillon = habitudesBrouillonInitial();
+        habitudesErreur('');
+        renderHabitudes();
+        var statut = document.getElementById('habitsSaved');
+        if (statut) statut.textContent = habitudesAnglais() ? 'Your routines have been saved and your schedule is up to date.' : 'Tes habitudes sont enregistrées et ton planning est à jour.';
+        return;
+    }
     var modal = document.getElementById('habitsModal');
     if (modal) modal.classList.remove('active');
     /* Continuer ouvre toujours l'écran suivant, même pour un profil déjà
        complet. */
     if (typeof showTransportPage === 'function') showTransportPage();
 }
+
+// Mettre à jour les indications calculées sans reconstruire le formulaire ni son brouillon.
+document.addEventListener('studyplan:langue', function () {
+    var modal = document.getElementById('habitsModal');
+    if (!modal || !modal.classList.contains('active')) return;
+    var erreur = document.getElementById('habitsError');
+    if (erreur && erreur.dataset.habitudesMessage) erreur.textContent = habitudesTraduireMessage(erreur.dataset.habitudesMessage);
+    var statut = document.getElementById('habitsSaved');
+    if (statut && statut.textContent.trim()) statut.textContent = habitudesAnglais() ? 'Your routines have been saved and your schedule is up to date.' : 'Tes habitudes sont enregistrées et ton planning est à jour.';
+    ['petitDej', 'diner'].forEach(function (repas) {
+        var label = document.getElementById(repas + 'FinLabel');
+        var champ = document.getElementById(repas + 'HeureInput');
+        if (label && champ && habitudesBrouillon && habitudesHeureValide(champ.value)) {
+            var duree = repas === 'petitDej' ? habitudesBrouillon.petitDejMinutes : habitudesBrouillon.dinerMinutes;
+            label.textContent = (habitudesAnglais() ? 'ends ' : 'fin ') + habitudesHorloge(habitudesVersMinutes(champ.value) + duree);
+        }
+    });
+});

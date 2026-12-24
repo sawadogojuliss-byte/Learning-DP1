@@ -8,6 +8,12 @@
    de mot de passe ni de nom de canal public.
    ============================================================ */
 
+function boiteAdminTexte(fr, anglais) { return window.StudyplanI18n && window.StudyplanI18n.langue()==='en' ? anglais : fr; }
+function boiteDateAdmin(iso) {
+    try { return new Date(iso).toLocaleString(boiteAdminTexte('fr-FR','en-GB'), {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); }
+    catch (_) { return ''; }
+}
+
 var BOITE_COLLECTION = 'boite'; /* archive conservée, jamais utilisée pour les nouveaux formulaires */
 var BOITE_PUBLIE = 'publie';
 /* Les semaines valides sont désormais publiées ; les archives restent intactes. */
@@ -225,70 +231,7 @@ function boiteDocMasque(nom, id, data) {
     return !!(tech && tech.effaceParEleve === true);
 }
 
-/* ----- Backend Studyplan : envois et lectures de la boîte -----
-   Utilisé quand l'élève (ou l'équipe) est connecté au backend ; sinon, Firebase comme avant. */
-function boiteApiPret() {
-    return !!(window.StudyplanApi && StudyplanApi.actif() && StudyplanApi.connecte());
-}
-
-function boiteEmailValide(texte) {
-    var t = String(texte || '').trim();
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t) ? t : '';
-}
-
-function boiteEcrireApi(collection, propre, maintenant) {
-    if (collection === 'questions' || collection === 'feedbacks') {
-        var tech = propre.z_donnees_techniques || {};
-        var cle = collection === 'questions' ? '04_question' : '04_feedback';
-        return StudyplanApi.envoyerMessage({
-            kind: collection === 'questions' ? 'question' : 'feedback',
-            texte: String(propre[cle] || '').trim().padEnd(3, '.'),
-            nom: String(propre['02_nom_utilisateur'] || '').slice(0, 120),
-            emailReponse: boiteEmailValide(tech.email_reponse)
-        }).then(function () { return true; });
-    }
-    /* Emploi du temps : une version de plus pour la semaine, avec un accusé de réception. */
-    return StudyplanApi.moi().then(function (moi) {
-        var technique = propre.z_donnees_techniques || (propre.z_donnees_techniques = {});
-        technique.email = moi.email || '';
-        technique.google = moi.email || '';
-        technique.googleNom = moi.name || '';
-        technique.semaine = boiteSemaineCle(maintenant);
-        return StudyplanApi.envoyerSemaine({ weekStart: technique.semaine, payload: propre });
-    }).then(function (envoi) { return envoi.receiptId; });
-}
-
-/* Lecture admin depuis le backend, au format que le reste de la boîte attend. */
-function boiteLireApi(nom) {
-    if (nom === 'questions' || nom === 'feedbacks') {
-        var type = nom === 'questions' ? 'question' : 'feedback';
-        return StudyplanApi.toutesPagesAdmin('/admin/messages', { kind: type }).then(function (liste) {
-            return liste.map(function (m) {
-                return {
-                    type: type, id: String(m.id), at: String(m.createdAt || ''), nom: m.nom || '', texte: m.texte || '',
-                    email: m.emailReponse || '', google: '', googleNom: '', docId: String(m.id), docColl: nom
-                };
-            });
-        });
-    }
-    return StudyplanApi.toutesPagesAdmin('/admin/weekplans', {}).then(function (liste) {
-        return liste.map(function (w) {
-            var fiche = Object.assign({}, w.payload || {});
-            var t = fiche.z_donnees_techniques = Object.assign({}, fiche.z_donnees_techniques || {});
-            if (w.eleve) { t.email = t.email || w.eleve.email || ''; t.google = t.google || w.eleve.email || ''; t.googleNom = t.googleNom || w.eleve.name || ''; }
-            t.semaine = t.semaine || w.weekStart;
-            fiche.docId = String(w.receiptId || w.id);
-            fiche.docColl = 'emplois_du_temps';
-            fiche.id = fiche.id || String(w.id);
-            fiche.at = fiche.at || String(w.createdAt || '');
-            return fiche;
-        });
-    });
-}
-var BOITE_NOMS_API = { questions: 1, feedbacks: 1, emplois_du_temps: 1 };
-
 function boiteLireCollection(nom, depuis, max, champDate) {
-    if (BOITE_NOMS_API[nom] && boiteApiPret()) return boiteLireApi(nom);
     var date = champDate || 'at';
     var base = firebase.firestore().collection(nom);
     var requete = depuis ? base.where(date, '>', depuis) : base;
@@ -312,10 +255,6 @@ function boiteLireCollection(nom, depuis, max, champDate) {
    Les pages sont lues uniquement au premier chargement de la session ; les
    rafraîchissements suivants restent incrémentaux. */
 function boiteLireCollectionHistorique(nom, champDate, depuis) {
-    if (BOITE_NOMS_API[nom] && boiteApiPret()) {
-        /* Une seule lecture : le champ de date alternatif n'a pas de sens côté backend. */
-        return champDate && champDate !== 'at' ? Promise.resolve([]) : boiteLireApi(nom);
-    }
     var out = [];
     var date = champDate || 'at';
     var base = firebase.firestore().collection(nom);
@@ -514,11 +453,12 @@ function boiteMessageDepuisFirestore(collection, data, identifiant) {
     var type = collection === 'questions' ? 'question' : 'feedback';
     if (technique.type !== type) return null;
     var cleTexte = type === 'question' ? '04_question' : '04_feedback';
+    var contenu = boiteImagesDecoder(String(data[cleTexte] || ''));
     return {
         type: type, id: String(technique.id || identifiant || ''),
         at: String(technique.at || ''),
         nom: String(data['02_nom_utilisateur'] || ''),
-        texte: String(data[cleTexte] || ''),
+        texte: contenu.texte, images: contenu.images,
         email: String(technique.email_reponse || ''),
         google: String(technique.google_connecte || ''),
         googleNom: String(technique.google_nom || '')
@@ -575,7 +515,6 @@ function boiteEcrireBoite(record) {
     if (collection === 'emplois_du_temps') propre = boiteEmploiPourFirestore(propre, maintenant);
     if (collection === 'questions' || collection === 'feedbacks') propre = boiteMessagePourFirestore(propre);
     if (!collection) return Promise.reject(new Error('record'));
-    if (BOITE_NOMS_API[collection] && boiteApiPret()) return boiteEcrireApi(collection, propre, maintenant);
     return boiteFirebasePret().then(function (user) {
         /* Élève connecté à Google sur cet appareil mais sans compte Firebase :
            une fiche envoyée maintenant n'aurait ni identifiant Google ni
@@ -926,6 +865,7 @@ function boiteGarderVu() { boiteMemoriserVus(); }
 
 function boiteNettoyerSession() {
     boiteSessionGeneration++;
+    boiteReponsesEnCours = Object.create(null);
     /* Les brouillons d’annonce appartiennent à un seul compte Google. */
     if (typeof annonceBrouillons !== 'undefined') annonceBrouillons = [];
     if (typeof annonceBrouillonCourant !== 'undefined') annonceBrouillonCourant = '';
@@ -942,6 +882,7 @@ function boiteNettoyerSession() {
     boiteErreurEmplois = '';
     boiteErreurFeedbacks = '';
     boiteLectureEnCours = null;
+    boiteFlammesCache = Object.create(null);
     boiteReceptionPresente = {};
     boiteControleReceptionEnCours = {};
     boiteAdminVerifie = false;
@@ -1234,8 +1175,8 @@ function boiteSupprimerEmploi(ids) {
     }).catch(function (err) {
         var refus = err && (err.code === 'permission-denied' || err.code === 'PERMISSION_DENIED');
         window.alert(refus
-            ? 'La suppression n’est pas encore autorisée par les règles de la base. Les nouvelles règles doivent être publiées dans Firebase.'
-            : 'La suppression n’a pas pu être faite. Vérifie la connexion admin, puis réessaie.');
+            ? boiteAdminTexte("La suppression n’est pas encore autorisée par les règles de la base. Les nouvelles règles doivent être publiées dans Firebase.","Deletion is not yet permitted by the database rules. The new Firebase rules must be published.")
+            : boiteAdminTexte("La suppression n’a pas pu être faite. Vérifie la connexion admin, puis réessaie.","The timetable could not be deleted. Check the admin connection and try again."));
     });
 }
 
@@ -1281,11 +1222,11 @@ function boiteBoutonSupprimerSemaine(semaine, aSemaine, badge) {
     var cle = boiteEchap(ids.join(','));
     if (boiteEmploiConfirmer === ids.join(',')) {
         return '<div style="text-align:right;max-width:20rem;margin-left:auto;">'
-            + '<p style="margin:0 0 0.5rem;font-weight:700;color:#256444;">Supprimer définitivement cet emploi du temps de la base ?</p>'
-            + '<button type="button" data-emploi-confirmer="' + cle + '" style="margin:0 0.3rem 0 0;padding:0.5rem 0.9rem;border:1px solid #047857;border-radius:0.6rem;background:#047857;color:#fff;font-weight:700;cursor:pointer;">Oui, supprimer</button>'
-            + '<button type="button" data-emploi-annuler="1" style="padding:0.5rem 0.9rem;border:1px solid #d1d5db;border-radius:0.6rem;background:#fff;color:#374151;font-weight:700;cursor:pointer;">Annuler</button></div>';
+            + '<p style="margin:0 0 0.5rem;font-weight:700;color:#256444;">' + boiteAdminTexte("Supprimer définitivement cet emploi du temps de la base ?","Permanently delete this timetable from the database?") + '</p>'
+            + '<button type="button" data-emploi-confirmer="' + cle + '" style="margin:0 0.3rem 0 0;padding:0.5rem 0.9rem;border:1px solid #047857;border-radius:0.6rem;background:#047857;color:#fff;font-weight:700;cursor:pointer;">' + boiteAdminTexte("Oui, supprimer","Yes, delete") + '</button>'
+            + '<button type="button" data-emploi-annuler="1" style="padding:0.5rem 0.9rem;border:1px solid #d1d5db;border-radius:0.6rem;background:#fff;color:#374151;font-weight:700;cursor:pointer;">' + boiteAdminTexte("Annuler","Cancel") + '</button></div>';
     }
-    return '<button type="button" data-emploi-supprimer-demande="' + cle + '" style="padding:0.5rem 0.9rem;border:1px solid #047857;border-radius:0.6rem;background:#e1f3e8;color:#256444;font-weight:700;cursor:pointer;">Supprimer l’emploi du temps</button>';
+    return '<button type="button" data-emploi-supprimer-demande="' + cle + '" style="padding:0.5rem 0.9rem;border:1px solid #047857;border-radius:0.6rem;background:#e1f3e8;color:#256444;font-weight:700;cursor:pointer;">' + boiteAdminTexte("Supprimer l’emploi du temps","Delete timetable") + '</button>';
 }
 
 /* Tous les documents qui composent une semaine (un emploi peut être envoyé en plusieurs morceaux). */
@@ -1513,6 +1454,57 @@ function boiteFusionner(items) {
     };
 }
 
+/* Seul un emploi authentifié à l'adresse emplois_du_temps/{uid} prouve
+   l'association. Une adresse, un nom ou une archive ne sont pas une preuve. */
+var boiteFlammesCache = Object.create(null);
+function boiteFlammesLire(fusion, generation) {
+    var panneau = document.getElementById('panelEmplois');
+    if (!boiteEstAdmin() || !panneau || !panneau.classList.contains('active')) return Promise.resolve(fusion);
+    var permis = Object.create(null);
+    boiteBruts.forEach(function (brut) {
+        var item = boiteEmploiDepuisDocument(brut);
+        if (item && item.type === 'emploi' && item.docColl === 'emplois_du_temps' &&
+            item.firebaseUid && item.docId === item.firebaseUid) permis[item.firebaseUid] = true;
+    });
+    var uids = Object.create(null);
+    boitePersonnes(fusion).forEach(function (item) {
+        if (item.firebaseUid && permis[item.firebaseUid]) uids[item.firebaseUid] = true;
+    });
+    return Promise.all(Object.keys(uids).map(function (uid) {
+        var existant = boiteFlammesCache[uid];
+        if (existant && Date.now() - existant.luLe < 60000) return Promise.resolve();
+        return firebase.firestore().collection('documents').doc(uid).get({ source: 'server' }).then(function (snap) {
+            if (generation !== boiteSessionGeneration) return;
+            var data = snap && snap.exists ? snap.data() || {} : {};
+            var valable = (!data.uid || data.uid === uid) && Number.isInteger(data.flammes) &&
+                data.flammes >= 0 && data.flammes <= 100000 && /^\d{4}-\d{2}-\d{2}$/.test(String(data.flammeJour || ''));
+            boiteFlammesCache[uid] = valable
+                ? { nombre: data.flammes, jour: data.flammeJour, luLe: Date.now() }
+                : { luLe: Date.now() };
+        }, function () {
+            if (generation === boiteSessionGeneration) boiteFlammesCache[uid] = { luLe: Date.now() };
+        });
+    })).then(function () {
+        var resultats = Object.create(null);
+        if (generation === boiteSessionGeneration) Object.keys(uids).forEach(function (uid) {
+            resultats[uid] = boiteFlammesCache[uid];
+        });
+        fusion.flammesComptes = resultats;
+        return fusion;
+    });
+}
+
+function boiteBadgeFlammes(item, fusion) {
+    var valeur = item.firebaseUid && fusion.flammesComptes && fusion.flammesComptes[item.firebaseUid];
+    if (!valeur || typeof valeur.nombre !== 'number') {
+        return '<span class="emploi-atelier-flamme indisponible" aria-label="' + boiteAdminTexte("Flammes indisponibles","Streak unavailable") + '" title="' + boiteAdminTexte("Flammes indisponibles : compte non vérifié ou données non accessibles","Streak unavailable: account not verified or data inaccessible") + '"><span aria-hidden="true">✧</span> <span>—</span></span>';
+    }
+    var nombre = valeur.nombre.toLocaleString(boiteAdminTexte("fr-FR","en-GB"));
+    var unite = boiteAdminTexte('jour' + (valeur.nombre > 1 ? 's' : ''), 'day' + (valeur.nombre === 1 ? '' : 's'));
+    var texte = boiteAdminTexte(nombre + ' ' + unite + ' de flammes', nombre + ' ' + unite + ' streak');
+    return '<span class="emploi-atelier-flamme" aria-label="' + boiteEchap(texte) + '" title="' + boiteEchap(texte) + boiteAdminTexte(' · dernière série enregistrée',' · last recorded streak') + '"><span class="emploi-atelier-flamme-icone" aria-hidden="true">🔥</span><span class="emploi-atelier-flamme-nombre">' + boiteEchap(nombre) + '</span><span class="emploi-atelier-flamme-unite">' + unite + '</span></span>';
+}
+
 /* Relit la boîte : Firestore pour tout le monde (partie publique), et
    la partie privée pour les quatre admins seulement. Le fichier local
    ne sert plus qu'à garder les envois pas encore partis. */
@@ -1539,9 +1531,12 @@ function boiteChargerListes(force) {
         /* Un admin dont la session Firebase a expiré doit le savoir :
            sinon la boîte paraît vide sans raison. */
         fusion.reconnecter = !!(boiteEstAdmin() && boiteErreurLecture);
-        boiteListesCache = fusion;
-        boiteMemoriserVus();
-        return fusion;
+        return boiteFlammesLire(fusion, generation).then(function () {
+            if (generation !== boiteSessionGeneration) return boiteFusionner([]);
+            boiteListesCache = fusion;
+            boiteMemoriserVus();
+            return fusion;
+        });
     });
     boiteLectureEnCours = { generation: generation, promise: lecture };
     lecture.then(function () {
@@ -1552,31 +1547,92 @@ function boiteChargerListes(force) {
     return lecture;
 }
 
-function boiteCarte(titre, meta, corps) {
+function boiteCarte(titre, meta, corps, images) {
     return '<article style="background:white;border:1.5px solid #e5e7eb;border-radius:1rem;padding:0.9rem 1rem;margin-bottom:0.75rem;">'
         + '<p style="font-weight:800;color:#111827;">' + titre + '</p>'
         + '<p style="font-size:0.78rem;color:#6b7280;margin:0.2rem 0 0.55rem;">' + meta + '</p>'
         + '<p style="font-size:0.92rem;color:#1f2937;line-height:1.45;white-space:pre-wrap;">' + corps + '</p>'
+        + boiteImagesAdmin(images)
         + '</article>';
+}
+
+/* Les deux listes contiennent chacune leurs propres éditeurs. Conserver les
+   cartes actives pendant un rafraîchissement, y compris leurs contrôles et les
+   références utilisées par une vérification ou un envoi en cours. Rien n'est
+   stocké sur l'appareil : la déconnexion efface les données privées. */
+function boiteGarderEditeurs(liste) {
+    if (!liste.querySelectorAll) return [];
+    var actif = document.activeElement;
+    return Array.prototype.map.call(liste.querySelectorAll('[data-reponse-texte]'), function (champ) {
+        var article = champ.closest('article');
+        var bouton = article && article.querySelector('[data-repondre]');
+        var statut = article && article.querySelector('[data-reponse-statut]');
+        var analyse = article && article.querySelector('[data-reponse-analyse]');
+        if (!article || !(champ.value || article.contains(actif) || (bouton && bouton.disabled) ||
+            (statut && statut.textContent) || (analyse && analyse.childNodes.length))) return null;
+        return { id: champ.getAttribute('data-reponse-texte'), article: article,
+            actif: article.contains(actif) ? actif : null,
+            debut: actif === champ ? champ.selectionStart : null,
+            fin: actif === champ ? champ.selectionEnd : null,
+            direction: actif === champ ? champ.selectionDirection : null };
+    }).filter(Boolean);
+}
+
+function boiteRestaurerEditeurs(liste, gardes) {
+    if (!liste.querySelectorAll) return;
+    var champs = liste.querySelectorAll('[data-reponse-texte]');
+    gardes.forEach(function (garde) {
+        var nouveau = Array.prototype.find.call(champs, function (champ) {
+            return champ.getAttribute('data-reponse-texte') === garde.id;
+        });
+        if (nouveau) {
+            var nouvelleCarte = nouveau.closest('article');
+            garde.article.querySelectorAll('[data-admin-copy]').forEach(function (ancien) {
+                var source = nouvelleCarte.querySelector('[data-admin-copy="' + ancien.getAttribute('data-admin-copy') + '"]');
+                if (source) ancien.textContent = source.textContent;
+            });
+            var ancienneCase = garde.article.querySelector('input[type=checkbox]');
+            var nouvelleCase = nouvelleCarte.querySelector('input[type=checkbox]');
+            if (ancienneCase && nouvelleCase) ancienneCase.setAttribute('aria-label', nouvelleCase.getAttribute('aria-label'));
+            var ancienBouton = garde.article.querySelector('[data-repondre]');
+            var nouveauBouton = nouvelleCarte.querySelector('[data-repondre]');
+            if (ancienBouton && nouveauBouton) ancienBouton.textContent = nouveauBouton.textContent;
+            garde.article.querySelector('[data-reponse-texte]').placeholder = nouveau.placeholder;
+            nouvelleCarte.replaceWith(garde.article);
+        } else {
+            /* Une lecture partielle ou une réponse sur un autre appareil ne
+               doit pas détruire le texte : prévenir avant un éventuel envoi. */
+            var bouton = garde.article.querySelector('[data-repondre]');
+            if (bouton) bouton.disabled = true;
+            boiteDireDans(garde.article.querySelector('[data-reponse-statut]'),
+                boiteAdminTexte('Question modifiée ou indisponible. Copie ton texte avant de quitter et vérifie son état.','Question changed or unavailable. Copy your text before leaving and check its status.'), true);
+            liste.appendChild(garde.article);
+        }
+        if (garde.actif && garde.actif.focus) {
+            garde.actif.focus({ preventScroll: true });
+            if (garde.debut !== null && garde.actif.setSelectionRange) garde.actif.setSelectionRange(garde.debut, garde.fin, garde.direction);
+        }
+    });
 }
 
 function boiteRendreRetours(fusion) {
     var liste = document.getElementById('retoursListe');
     var statut = document.getElementById('retoursStatut');
     if (!liste) return;
+    var editeurs = boiteGarderEditeurs(liste);
     var cartes = [];
     fusion.feedbacks.forEach(function (item) {
         var qui = boiteNomExpediteur(item);
-        var meta = boiteEchap(boiteDate(item.at)) + ' · ' + (item.email ? boiteEchap(item.email) : 'E-mail non renseigné');
+        var meta = boiteEchap(boiteDateAdmin(item.at)) + ' · ' + (item.email ? boiteEchap(item.email) : boiteAdminTexte("E-mail non renseigné","Email not provided"));
         if (item.googleNom && item.nom && boiteNormaliser(item.nom) !== boiteNormaliser(item.googleNom)) {
-            meta += ' · compte Google : ' + boiteEchap(item.googleNom);
+            meta += boiteAdminTexte(" · compte Google : "," · Google account: ") + boiteEchap(item.googleNom);
         }
         cartes.push({
             at: item.at || '',
             html: boiteCarte(
-                'Suggestion · ' + boiteEchap(qui.nom),
+                boiteAdminTexte("Suggestion · ","Suggestion · ") + boiteEchap(qui.nom),
                 meta,
-                boiteEchap(item.texte || '')
+                boiteEchap(item.texte || ''), item.images
             )
         });
     });
@@ -1588,16 +1644,17 @@ function boiteRendreRetours(fusion) {
     });
     cartes.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
     if (!cartes.length) {
-        liste.innerHTML = '<p style="color:#6b7280;">' + (fusion.erreurFeedbacks ? 'Lecture des avis indisponible : actualise ou reconnecte ton compte admin.' : fusion.reconnecter ? 'Connecte-toi avec ton compte Google, puis clique sur Actualiser.' : (fusion.partiel ? 'Les retours ne sont pas accessibles pour le moment. Réessaie.' : 'Aucun retour pour le moment.')) + '</p>';
+        liste.innerHTML = '<p style="color:#6b7280;">' + (fusion.erreurFeedbacks ? boiteAdminTexte("Lecture des feedbacks indisponible : actualise ou reconnecte ton compte admin.","Feedback unavailable: refresh or reconnect your admin account.") : fusion.reconnecter ? boiteAdminTexte("Connecte-toi avec ton compte Google, puis clique sur Actualiser.","Sign in with your Google account, then click Refresh.") : (fusion.partiel ? boiteAdminTexte("Les retours ne sont pas accessibles pour le moment. Réessaie.","Feedback is unavailable right now. Please try again.") : boiteAdminTexte("Aucun retour pour le moment.","No feedback yet."))) + '</p>';
     } else {
         liste.innerHTML = cartes.map(function (carte) { return carte.html; }).join('');
     }
     if (statut) {
         statut.textContent = fusion.erreurFeedbacks
-            ? 'Lecture des avis indisponible : impossible de confirmer les nouveaux envois.'
-            : fusion.partiel ? 'Une partie des messages n\'a pas pu être rechargée.'
-            : (cartes.length + ' message' + (cartes.length > 1 ? 's' : ''));
+            ? boiteAdminTexte("Lecture des feedbacks indisponible : impossible de confirmer les nouveaux envois.","Feedback unavailable: new submissions cannot be confirmed.")
+            : fusion.partiel ? boiteAdminTexte("Une partie des messages n'a pas pu être rechargée.","Some messages could not be reloaded.")
+            : (boiteAdminTexte(cartes.length + ' message' + (cartes.length > 1 ? 's' : ''), cartes.length + ' message' + (cartes.length === 1 ? '' : 's')));
     }
+    boiteRestaurerEditeurs(liste, editeurs);
     boiteMajConnexion(fusion);
 }
 
@@ -1678,11 +1735,11 @@ function boiteReponsesDe(fusion, questionId) {
 }
 
 function boiteCase(cochee) {
-    return '<input type="checkbox" disabled ' + (cochee ? 'checked' : '') + ' style="width:1.15rem;height:1.15rem;accent-color:#059669;flex:none;">';
+    return '<input type="checkbox" disabled aria-label="' + (cochee ? boiteAdminTexte('Réponse confirmée','Confirmed response') : boiteAdminTexte('Réponse en attente','Response pending')) + '" ' + (cochee ? 'checked' : '') + ' style="width:1.15rem;height:1.15rem;accent-color:#059669;flex:none;">';
 }
 
 function boiteCarteQuestion(item, reponses) {
-    var compte = item.google ? boiteEchap(item.google) : 'Sans compte Google';
+    var compte = item.google ? boiteEchap(item.google) : boiteAdminTexte("Sans compte Google","No Google account");
     if (item.googleNom) compte += ' · ' + boiteEchap(item.googleNom);
     var email = boiteEmailQuestion(item);
     var cochee = reponses.some(boiteMailConfirme);
@@ -1690,31 +1747,32 @@ function boiteCarteQuestion(item, reponses) {
         + '<div style="display:flex;align-items:flex-start;gap:0.65rem;">'
         + boiteCase(cochee)
         + '<div style="flex:1;min-width:0;">'
-        + '<p style="font-weight:800;color:#111827;">' + boiteEchap(item.nom || 'Sans nom') + '</p>'
-        + '<p style="font-size:0.78rem;color:#6b7280;margin:0.2rem 0 0.55rem;">' + boiteEchap(boiteDate(item.at)) + ' · Compte Google : ' + compte + '</p>'
-        + '<p style="font-size:0.92rem;color:#1f2937;line-height:1.45;white-space:pre-wrap;">' + boiteEchap(item.texte || '') + '</p>';
+        + '<p style="font-weight:800;color:#111827;">' + boiteEchap(item.nom || boiteAdminTexte("Sans nom","No name")) + '</p>'
+        + '<p data-admin-copy="meta" style="font-size:0.78rem;color:#6b7280;margin:0.2rem 0 0.55rem;">' + boiteEchap(boiteDateAdmin(item.at)) + boiteAdminTexte(" · Compte Google : "," · Google account: ") + compte + '</p>'
+        + '<p style="font-size:0.92rem;color:#1f2937;line-height:1.45;white-space:pre-wrap;">' + boiteEchap(item.texte || '') + '</p>'
+        + boiteImagesAdmin(item.images);
     reponses.forEach(function (rep) {
         if (!String(rep.texte || '').trim()) return;
         var ok = boiteMailConfirme(rep) || cochee;
         html += '<div style="margin-top:0.75rem;background:#f0fdf4;border-radius:0.75rem;padding:0.7rem 0.8rem;">'
-            + '<p style="font-size:0.75rem;font-weight:800;color:#047857;">' + (ok ? 'Message envoyé' : 'Envoi non confirmé') + ' · ' + boiteEchap(boiteDate(rep.at)) + '</p>'
-            + (rep.nom ? '<p style="display:inline-block;margin-top:0.35rem;background:#d1fae5;color:#065f46;border:1px solid #a7f3d0;border-radius:999px;padding:0.15rem 0.6rem;font-size:0.74rem;font-weight:700;">Envoyé par ' + boiteEchap(rep.nom) + '</p>' : '')
+            + '<p style="font-size:0.75rem;font-weight:800;color:#047857;">' + (ok ? boiteAdminTexte("Message envoyé","Message sent") : boiteAdminTexte("Envoi non confirmé","Delivery not confirmed")) + ' · ' + boiteEchap(boiteDateAdmin(rep.at)) + '</p>'
+            + (rep.nom ? '<p style="display:inline-block;margin-top:0.35rem;background:#d1fae5;color:#065f46;border:1px solid #a7f3d0;border-radius:999px;padding:0.15rem 0.6rem;font-size:0.74rem;font-weight:700;">' + boiteAdminTexte("Envoyé par ","Sent by ") + '' + boiteEchap(rep.nom) + '</p>' : '')
             + (rep.salutation ? '<p style="font-size:0.92rem;font-weight:800;color:#111827;white-space:nowrap;margin-top:0.25rem;">' + boiteEchap(rep.salutation) + '</p>' : '')
             + '<p style="font-size:0.88rem;color:#1f2937;white-space:pre-wrap;margin-top:0.25rem;">' + boiteEchap(rep.texte || '') + '</p>'
-            + '<p style="font-size:0.75rem;color:#6b7280;margin-top:0.3rem;">' + (ok ? 'Mail confirmé à ' + boiteEchap(rep.destinataire || email) + ' par l\'équipe Studyplan' : 'Gmail n\'a pas confirmé cet envoi.') + '</p>'
+            + '<p style="font-size:0.75rem;color:#6b7280;margin-top:0.3rem;">' + (ok ? boiteAdminTexte("Mail confirmé à ","Email confirmed to ") + boiteEchap(rep.destinataire || email) + boiteAdminTexte(" par l'équipe Studyplan"," by the Studyplan team") : boiteAdminTexte("Gmail n'a pas confirmé cet envoi.","Gmail did not confirm delivery.")) + '</p>'
             + '</div>';
     });
     if (!cochee) {
         if (!boiteEmailValide(email)) {
-            html += '<p style="margin-top:0.75rem;font-size:0.84rem;color:#b45309;">Cette personne n\'a pas laissé d\'e-mail. Le mail ne peut pas partir.</p>';
+            html += '<p style="margin-top:0.75rem;font-size:0.84rem;color:#b45309;">' + boiteAdminTexte("Cette personne n'a pas laissé d'e-mail. Le mail ne peut pas partir.","This person did not provide an email address. The email cannot be sent.") + '</p>';
         } else {
             var ligneMail = boiteSalutation(boiteNomPourMail(item), new Date());
-            html += '<label style="display:block;margin-top:0.85rem;font-size:0.8rem;font-weight:700;color:#374151;">Message pour ' + boiteEchap(email) + '</label>'
-                + '<p style="margin:0.35rem 0 0;font-size:0.95rem;font-weight:800;color:#111827;white-space:nowrap;">Le mail commencera par : ' + boiteEchap(ligneMail) + '</p>'
-                + '<textarea data-reponse-texte="' + boiteEchap(item.id) + '" maxlength="800" rows="4" placeholder="Écris le message…" style="width:100%;box-sizing:border-box;margin-top:0.35rem;border:1.5px solid #e5e7eb;border-radius:0.8rem;padding:0.7rem 0.8rem;font:inherit;font-size:0.9rem;resize:vertical;outline:none;"></textarea>'
-                + '<p style="font-size:0.75rem;color:#6b7280;margin-top:0.35rem;">Avant l\'envoi, le message est relu : orthographe, grammaire et conjugaison.</p>'
+            html += '<label data-admin-copy="label" style="display:block;margin-top:0.85rem;font-size:0.8rem;font-weight:700;color:#374151;">' + boiteAdminTexte("Message pour ","Message for ") + '' + boiteEchap(email) + '</label>'
+                + '<p data-admin-copy="salutation" style="margin:0.35rem 0 0;font-size:0.95rem;font-weight:800;color:#111827;white-space:nowrap;">' + boiteAdminTexte("Le mail commencera par : ","The email will begin with: ") + '' + boiteEchap(ligneMail) + '</p>'
+                + '<textarea data-reponse-texte="' + boiteEchap(item.id) + '" maxlength="800" rows="4" placeholder="' + boiteAdminTexte('Écris le message…','Write your message…') + '" style="width:100%;box-sizing:border-box;margin-top:0.35rem;border:1.5px solid #e5e7eb;border-radius:0.8rem;padding:0.7rem 0.8rem;font:inherit;font-size:0.9rem;resize:vertical;outline:none;"></textarea>'
+                + '<p data-admin-copy="hint" style="font-size:0.75rem;color:#6b7280;margin-top:0.35rem;">' + boiteAdminTexte("Avant l'envoi, le message est relu : orthographe, grammaire et conjugaison.","Before sending, the message is checked for spelling, grammar and verb forms.") + '</p>'
                 + '<div data-reponse-analyse="' + boiteEchap(item.id) + '"></div>'
-                + '<button type="button" data-repondre="' + boiteEchap(item.id) + '" style="width:100%;margin-top:0.55rem;padding:0.75rem 1rem;border:none;border-radius:0.8rem;background:#059669;color:white;font-weight:800;cursor:pointer;">Envoyer le mail et le message</button>'
+                + '<button type="button" data-repondre="' + boiteEchap(item.id) + '" style="width:100%;margin-top:0.55rem;padding:0.75rem 1rem;border:none;border-radius:0.8rem;background:#059669;color:white;font-weight:800;cursor:pointer;">' + boiteAdminTexte("Envoyer le mail et le message","Send the email and message") + '</button>'
                 + '<p data-reponse-statut="' + boiteEchap(item.id) + '" style="min-height:1.1rem;margin-top:0.4rem;font-size:0.8rem;color:#047857;"></p>';
         }
     }
@@ -1726,6 +1784,7 @@ function boiteRendreQuestions(fusion) {
     var liste = document.getElementById('questionsListe');
     var statut = document.getElementById('questionsStatut');
     if (!liste) return;
+    var editeurs = boiteGarderEditeurs(liste);
     var attente = [];
     var repondues = [];
     (fusion.questions || []).forEach(function (item) {
@@ -1741,20 +1800,21 @@ function boiteRendreQuestions(fusion) {
             + '</section>';
     }
     if (!fusion.questions.length && fusion.partiel) {
-        liste.innerHTML = '<p style="color:#6b7280;">' + (fusion.reconnecter ? 'Connecte-toi avec ton compte Google, puis clique sur Actualiser.' : 'Les questions ne sont pas accessibles pour le moment. Réessaie.') + '</p>';
+        liste.innerHTML = '<p style="color:#6b7280;">' + (fusion.reconnecter ? boiteAdminTexte("Connecte-toi avec ton compte Google, puis clique sur Actualiser.","Sign in with your Google account, then click Refresh.") : boiteAdminTexte("Les questions ne sont pas accessibles pour le moment. Réessaie.","Questions are unavailable right now. Please try again.")) + '</p>';
     } else {
         liste.innerHTML = '<section style="margin-bottom:1.25rem;">'
-            + '<h3 style="font-size:0.95rem;font-weight:800;color:#111827;margin-bottom:0.35rem;">Questions en attente</h3>'
-            + '<p style="font-size:0.78rem;color:#6b7280;margin-bottom:0.65rem;">Le mail part au nom de l\'équipe Studyplan. La première fois, Gmail peut le classer en indésirable.</p>'
-            + (attente.length ? attente.join('') : '<p style="color:#6b7280;">Aucune question en attente.</p>')
+            + '<h3 style="font-size:0.95rem;font-weight:800;color:#111827;margin-bottom:0.35rem;">' + boiteAdminTexte("Questions en attente","Pending questions") + '</h3>'
+            + '<p style="font-size:0.78rem;color:#6b7280;margin-bottom:0.65rem;">' + boiteAdminTexte("Le mail part au nom de l'équipe Studyplan. La première fois, Gmail peut le classer en indésirable.","The email is sent on behalf of the Studyplan team. Gmail may initially classify it as spam.") + '</p>'
+            + (attente.length ? attente.join('') : '<p style="color:#6b7280;">' + boiteAdminTexte("Aucune question en attente.","No pending questions.") + '</p>')
             + '</section>'
-            + bloc('Questions répondues', repondues, 'Aucune question répondue.');
+            + bloc(boiteAdminTexte("Questions répondues","Answered questions"), repondues, boiteAdminTexte("Aucune question répondue.","No answered questions."));
     }
     if (statut) {
         statut.textContent = fusion.partiel
-            ? 'Une partie des questions n\'a pas pu être rechargée.'
-            : (attente.length + ' en attente · ' + repondues.length + ' répondue' + (repondues.length > 1 ? 's' : ''));
+            ? boiteAdminTexte("Une partie des questions n'a pas pu être rechargée.","Some questions could not be reloaded.")
+            : (boiteAdminTexte(attente.length + ' en attente · ' + repondues.length + ' répondue' + (repondues.length > 1 ? 's' : ''), attente.length + ' pending · ' + repondues.length + ' answered'));
     }
+    boiteRestaurerEditeurs(liste, editeurs);
 }
 
 function boiteOctets(str) {
@@ -1888,15 +1948,23 @@ function boiteHtmlMail(message, question, nom, quand) {
 function boiteMessageEchecMail(err, data) {
     var type = err && (err.type || err.message) || '';
     var api = data && data.error ? String(data.error.message || data.error.status || '') : '';
-    if (type === 'salutation') return 'Le mail doit commencer par Bonjour ou Bonsoir, avec le nom sur la même ligne. Il n\'est pas parti.';
-    if (type === 'script') return 'L\'envoi au nom de l\'équipe Studyplan n\'est pas encore activé. La question reste en attente.';
-    if (type === 'compte') return 'Le mail doit partir de ibstudyplan@gmail.com. La question reste en attente.';
-    if (type === 'popup_failed_to_open') return 'Autorise la fenêtre Google, puis réessaie. La question reste en attente.';
-    if (type === 'popup_closed') return 'La fenêtre Google a été fermée. La question reste en attente.';
+    if (type === 'salutation') return boiteAdminTexte("Le mail doit commencer par Bonjour ou Bonsoir, avec le nom sur la même ligne. Il n'est pas parti.","The email must begin with Bonjour or Bonsoir and the name on the same line. It was not sent.");
+    if (type === 'script') return boiteAdminTexte("L'envoi au nom de l'équipe Studyplan n'est pas encore activé. La question reste en attente.","Sending on behalf of the Studyplan team is not enabled yet. The question remains pending.");
+    if (type === 'mail_session') return boiteAdminTexte("La connexion Google admin à Firebase est absente ou a changé. Reconnecte ton compte puis réessaie ; le mail n’est pas parti.","The administrator's Google connection to Firebase is missing or has changed. Reconnect your account and try again; the email was not sent.");
+    if (type === 'mail_acces') return boiteAdminTexte("Accès refusé à la configuration privée du mail. Vérifie les droits admin et les règles Firestore ; le mail n’est pas parti.","Access to the private email configuration was denied. Check admin permissions and Firestore rules; the email was not sent.");
+    if (type === 'mail_configuration') return boiteAdminTexte("Configuration privée du mail absente ou invalide (config/mail). Le mail n’est pas parti.","The private email configuration is missing or invalid (config/mail). The email was not sent.");
+    if (type === 'mail_adresse') return boiteAdminTexte("Adresse du service mail invalide ou introuvable dans la configuration du site. Le mail n’est pas parti.","The email service address is invalid or missing from the site configuration. The email was not sent.");
+    if (type === 'mail_reseau') return boiteAdminTexte("Impossible de lire la configuration du mail. Vérifie la connexion et réessaie ; le mail n’est pas parti.","Unable to read the email configuration. Check the connection and try again; the email was not sent.");
+    if (type === 'incertain') return boiteAdminTexte("Envoi non confirmé : le mail a peut-être été envoyé. Vérifie les messages envoyés avant de réessayer.","Delivery was not confirmed: the email may have been sent. Check sent messages before trying again.");
+    if (type === 'refus' && err.raison === 'secret') return boiteAdminTexte("Le service mail a refusé la configuration : le secret du script ne correspond pas. Le mail n’est pas parti.","The email service rejected its configuration: the script secret does not match. The email was not sent.");
+    if (type === 'refus') return boiteAdminTexte("Le service mail signale un échec. Vérifie les messages envoyés et les autorisations du script avant de réessayer.","The email service reported a failure. Check sent messages and script permissions before trying again.");
+    if (type === 'compte') return boiteAdminTexte("Le mail doit partir de ibstudyplan@gmail.com. La question reste en attente.","The email must be sent from ibstudyplan@gmail.com. The question remains pending.");
+    if (type === 'popup_failed_to_open') return boiteAdminTexte("Autorise la fenêtre Google, puis réessaie. La question reste en attente.","Allow the Google pop-up and try again. The question remains pending.");
+    if (type === 'popup_closed') return boiteAdminTexte("La fenêtre Google a été fermée. La question reste en attente.","The Google pop-up was closed. The question remains pending.");
     if (/SERVICE_DISABLED|accessNotConfigured|has not been used/i.test(api)) {
-        return 'Le service Gmail n\'est pas activé. La question reste en attente.';
+        return boiteAdminTexte("Le service Gmail n'est pas activé. La question reste en attente.","The Gmail service is not enabled. The question remains pending.");
     }
-    return 'Gmail n\'a pas confirmé l\'envoi. La question reste en attente.';
+    return boiteAdminTexte("Gmail n'a pas confirmé l'envoi. La question reste en attente.","Gmail did not confirm delivery. The question remains pending.");
 }
 
 function boiteConnexionPartagee(fusion) {
@@ -1932,7 +2000,7 @@ function boiteConnecterPartage() {
 
 function boiteMajConnexion() {
     var texte = document.getElementById('retoursPartageTexte');
-    if (texte) texte.textContent = 'Les réponses partent au nom de l\'équipe Studyplan.';
+    if (texte) texte.textContent = boiteAdminTexte("Les réponses partent au nom de l'équipe Studyplan.",'Replies are sent on behalf of the Studyplan team.');
 }
 
 function boiteNonce() {
@@ -1944,18 +2012,17 @@ function boiteNonce() {
 }
 
 function boiteMailAccepte(data, nonce) {
-    return !!(data && nonce && String(data.id || '') === String(nonce));
+    return !!(data && data.success === true && nonce && String(data.id || '') === String(nonce));
 }
 
 function boiteUrlScript() {
     return boiteFetch('data/mail-script.json?t=' + Date.now(), { cache: 'no-store' }, 8000).then(function (res) {
-        return res.ok ? res.json() : {};
-    }).catch(function () {
-        return {};
-    }).then(function (data) {
+        if (!res.ok) throw new Error('mail_adresse');
+        return res.json().catch(function () { throw new Error('mail_adresse'); });
+    }, function () { throw new Error('mail_reseau'); }).then(function (data) {
         var url = String((data && data.url) || '').trim();
         if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)) {
-            throw new Error('script');
+            throw new Error('mail_adresse');
         }
         return url;
     });
@@ -1970,16 +2037,22 @@ function boiteSecretMail() {
     var generation = boiteSessionGeneration;
     if (boiteSecretCache && boiteEstAdmin() && window.firebase && firebase.auth().currentUser) return Promise.resolve(boiteSecretCache);
     return boiteFirebasePret().then(function (user) {
-        if (!user || !boiteEstAdmin()) throw new Error('script');
-        return firebase.firestore().collection('config').doc('mail').get();
+        if (!user || !boiteEstAdmin() || generation !== boiteSessionGeneration) throw new Error('mail_session');
+        /* Une copie locale périmée ne prouve pas que la configuration existe
+           encore. Lire le serveur et ne jamais exposer la valeur du secret. */
+        return firebase.firestore().collection('config').doc('mail').get({ source: 'server' });
     }).then(function (snap) {
+        if (generation !== boiteSessionGeneration) throw new Error('mail_session');
         var data = snap && snap.exists ? snap.data() : null;
-        var secret = data && data.secret ? String(data.secret) : '';
-        if (!secret || generation !== boiteSessionGeneration) throw new Error('script');
+        var secret = data && typeof data.secret === 'string' ? data.secret : '';
+        if (!secret.trim()) throw new Error('mail_configuration');
         boiteSecretCache = secret;
         return secret;
-    }).catch(function () {
-        throw new Error('script');
+    }).catch(function (err) {
+        if (generation !== boiteSessionGeneration) throw new Error('mail_session');
+        if (err && (err.message === 'mail_session' || err.message === 'mail_configuration')) throw err;
+        if (err && err.code === 'permission-denied') throw new Error('mail_acces');
+        throw new Error('mail_reseau');
     });
 }
 
@@ -2004,9 +2077,9 @@ function boiteMailCommenceBien(payload) {
     var ligne = String(payload && payload.salutation || '');
     var texte = String(payload && payload.text || '');
     var html = String(payload && payload.html || '');
-    if (!/^(Bonjour|Bonsoir) [^,\n]+,$/.test(ligne)) return false;
+    if (!/^(Bonjour|Bonsoir)(?: [^,\n]+)?,$/.test(ligne)) return false;
     if (texte.indexOf(ligne + '\n') !== 0) return false;
-    if (html.indexOf('>' + ligne + '<') === -1) return false;
+    if (html.indexOf('>' + boiteEchap(ligne) + '<') === -1) return false;
     return true;
 }
 
@@ -2054,24 +2127,30 @@ function boiteEnvoyerMail(destinataire, message, question, nom, quand) {
     var email = String(destinataire || '').trim();
     if (!boiteEmailValide(email)) return Promise.reject(new Error('email'));
     var nonce = boiteNonce();
+    var generation = boiteSessionGeneration;
     var moment = quand instanceof Date ? quand : new Date();
     return Promise.all([boiteUrlScript(), boiteSecretMail()]).then(function (prets) {
+        if (generation !== boiteSessionGeneration || !boiteEstAdmin()) throw new Error('mail_session');
         var url = prets[0];
         var payload = boitePayloadMail(email, message, question, nonce, nom, moment, prets[1]);
         if (!boiteMailCommenceBien(payload)) return Promise.reject(new Error('salutation'));
-        return fetch(url, {
-            method: 'POST',
-            redirect: 'follow',
+        /* Ne pas réémettre après une réponse illisible : le serveur a peut-être
+           déjà envoyé le message. Une erreur explicite reste distinguable. */
+        return boiteFetch(url, {
+            method: 'POST', redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify(payload)
-        }).then(function (res) {
+        }, 30000).then(function (res) {
             return res.json().catch(function () { return {}; }).then(function (data) {
                 if (res.ok && boiteMailAccepte(data, nonce)) return data;
-                return boitePosterChamps(url, payload);
+                if (data && data.success === false && data.error) {
+                    var erreur = new Error('refus');
+                    erreur.raison = String(data.error);
+                    throw erreur;
+                }
+                throw new Error('incertain');
             });
-        }).catch(function () {
-            return boitePosterChamps(url, payload);
-        });
+        }, function () { throw new Error('incertain'); });
     });
 }
 
@@ -2091,18 +2170,20 @@ function boiteMontrerAnalyse(questionId, article, texte, erreurs) {
     var lignes = erreurs.map(function (err) {
         var extrait = texte.slice(err.debut, err.fin);
         var suggestion = err.suggestions && err.suggestions.length ? ' Suggestion : « ' + err.suggestions[0] + ' ».' : '';
-        var etiquette = typeof langueEtiquette === 'function' ? langueEtiquette(err.type) : 'À corriger';
+        var etiquette = typeof langueEtiquette === 'function' ? langueEtiquette(err.type) : boiteAdminTexte('À corriger','Needs correction');
         return '<li style="margin:0.35rem 0;"><strong>' + boiteEchap(etiquette) + '.</strong> « ' + boiteEchap(extrait) + ' » — ' + boiteEchap(err.message) + boiteEchap(suggestion) + '</li>';
     }).join('');
     var apercu = typeof langueMarquer === 'function' ? langueMarquer(texte, erreurs) : boiteEchap(texte);
     zone.innerHTML = '<div style="margin-top:0.7rem;background:#fffbeb;border:1.5px solid #fcd34d;border-radius:0.8rem;padding:0.75rem 0.8rem;">'
-        + '<p style="font-weight:800;color:#92400e;margin:0;">Corrige ces points avant l\'envoi. Le mail n\'est pas parti.</p>'
+        + '<p style="font-weight:800;color:#92400e;margin:0;">' + boiteAdminTexte("Corrige ces points avant l'envoi. Le mail n'est pas parti.",'Correct these issues before sending. The email was not sent.') + '</p>'
         + '<p style="font-size:0.9rem;line-height:1.45;white-space:pre-wrap;margin:0.55rem 0 0;color:#1f2937;">' + apercu + '</p>'
         + '<ul style="margin:0.55rem 0 0;padding-left:1.1rem;color:#78350f;font-size:0.84rem;">' + lignes + '</ul>'
-        + '<button type="button" data-repondre-quand-meme="' + boiteEchap(questionId) + '" style="width:100%;margin-top:0.7rem;padding:0.7rem 1rem;border:1.5px solid #d97706;border-radius:0.8rem;background:white;color:#92400e;font-weight:800;cursor:pointer;">Envoyer malgré ces remarques</button>'
+        + '<button type="button" data-repondre-quand-meme="' + boiteEchap(questionId) + '" style="width:100%;margin-top:0.7rem;padding:0.7rem 1rem;border:1.5px solid #d97706;border-radius:0.8rem;background:white;color:#92400e;font-weight:800;cursor:pointer;">' + boiteAdminTexte('Envoyer malgré ces remarques','Send despite these issues') + '</button>'
         + '</div>';
     if (zone.scrollIntoView) zone.scrollIntoView({ block: 'nearest' });
 }
+
+var boiteReponsesEnCours = Object.create(null);
 
 function boiteRepondre(questionId, origine, forcer) {
     if (!boiteEstAdmin() || !boiteListesCache) return;
@@ -2119,21 +2200,32 @@ function boiteRepondre(questionId, origine, forcer) {
     var email = boiteEmailQuestion(question);
     var texte = champ ? champ.value.trim() : '';
     if (!boiteEmailValide(email)) {
-        boiteDireDans(zone, 'Cette personne n\'a pas laissé d\'e-mail.', true);
+        boiteDireDans(zone, boiteAdminTexte("Cette personne n'a pas laissé d'e-mail.","This person did not provide an email address."), true);
         return;
     }
     if (texte.length < 2) {
-        boiteDireDans(zone, 'Écris le message avant de l\'envoyer.', true);
+        boiteDireDans(zone, boiteAdminTexte("Écris le message avant de l'envoyer.","Write the message before sending it."), true);
         return;
     }
     if (bouton && bouton.disabled) return;
+    if (boiteReponsesEnCours[questionId]) { boiteDireDans(zone, boiteAdminTexte("Une réponse est déjà en cours pour cette question.","A response to this question is already being processed."), true); return; }
+    var generation = boiteSessionGeneration;
+    boiteReponsesEnCours[questionId] = true;
     if (bouton) bouton.disabled = true;
     function envoyer() {
+        if (generation !== boiteSessionGeneration) return;
+        if (champ && champ.value.trim() !== texte) {
+            delete boiteReponsesEnCours[questionId];
+            if (bouton) bouton.disabled = false;
+            boiteDireDans(zone, boiteAdminTexte("Le texte a changé. Vérifie-le puis relance l’envoi.","The text has changed. Check it before sending again."), true);
+            return;
+        }
         boiteMontrerAnalyse(questionId, article, texte, []);
         var nomMail = boiteNomPourMail(question);
         var quand = new Date();
         var ligneMail = boiteSalutation(nomMail, quand);
-        boiteDireDans(zone, 'Envoi vers ' + email + ' — ' + ligneMail, false);
+        if (champ) champ.readOnly = true;
+        boiteDireDans(zone, boiteAdminTexte("Envoi vers ","Sending to ") + email + ' — ' + ligneMail, false);
         boiteEnvoyerMail(email, texte.slice(0, 800), question.texte || '', nomMail, quand).then(function (data) {
             var gmailId = String(data && data.id || '');
             var record = {
@@ -2151,12 +2243,26 @@ function boiteRepondre(questionId, origine, forcer) {
                 gmailId: gmailId.length >= 16 ? gmailId : '',
                 partage: true
             };
-            boiteGarderVu(record);
-            boiteListesCache.reponses = (boiteListesCache.reponses || []).concat([record]);
-            boiteRendreQuestions(boiteListesCache);
-            boiteRendreRetours(boiteListesCache);
-            boiteEnvoyer(record).catch(function () {});
+            if (generation !== boiteSessionGeneration) return;
+            /* La confirmation Gmail ne garantit pas l'écriture de l'historique.
+               Ne jamais relancer le mail si cette seconde opération échoue. */
+            boiteDireDans(zone, boiteAdminTexte("Mail accepté. Enregistrement de la réponse…","Email accepted. Saving the response…"), false);
+            boiteEcrireBoite(record).then(function () {
+                if (generation !== boiteSessionGeneration) return;
+                delete boiteReponsesEnCours[questionId];
+                if (article && article.remove) article.remove();
+                if (!boiteListesCache) return;
+                boiteListesCache.reponses = (boiteListesCache.reponses || []).concat([record]);
+                boiteRendreQuestions(boiteListesCache);
+                boiteRendreRetours(boiteListesCache);
+            }).catch(function () {
+                if (generation !== boiteSessionGeneration) return;
+                boiteDireDans(zone, boiteAdminTexte("Mail accepté, mais historique non enregistré. Ne renvoie pas le mail ; copie ce message et contacte l’administrateur.","Email accepted, but the history was not saved. Do not resend the email; copy this message and contact the administrator."), true);
+            });
         }).catch(function (err) {
+            if (generation !== boiteSessionGeneration) return;
+            delete boiteReponsesEnCours[questionId];
+            if (champ) champ.readOnly = false;
             if (bouton) bouton.disabled = false;
             boiteDireDans(zone, boiteMessageEchecMail(err, err && err.api), true);
         });
@@ -2165,11 +2271,19 @@ function boiteRepondre(questionId, origine, forcer) {
         envoyer();
         return;
     }
-    boiteDireDans(zone, 'Vérification de l\'orthographe, de la grammaire et de la conjugaison…', false);
+    boiteDireDans(zone, boiteAdminTexte("Vérification de l'orthographe, de la grammaire et de la conjugaison…","Checking spelling, grammar and verb forms…"), false);
     langueAnalyser(texte.slice(0, 800)).then(function (erreurs) {
-        if (erreurs && erreurs.length) {
+        if (generation !== boiteSessionGeneration) return;
+        if (champ && champ.value.trim() !== texte) {
+            delete boiteReponsesEnCours[questionId];
             if (bouton) bouton.disabled = false;
-            boiteDireDans(zone, 'Le message n\'a pas été envoyé. Les erreurs sont indiquées ci-dessus.', true);
+            boiteDireDans(zone, boiteAdminTexte("Le texte a changé. Vérifie-le puis relance l’envoi.","The text has changed. Check it before sending again."), true);
+            return;
+        }
+        if (erreurs && erreurs.length) {
+            delete boiteReponsesEnCours[questionId];
+            if (bouton) bouton.disabled = false;
+            boiteDireDans(zone, boiteAdminTexte("Le message n'a pas été envoyé. Les erreurs sont indiquées ci-dessus.","The message was not sent. The issues are shown above."), true);
             boiteMontrerAnalyse(questionId, article, texte.slice(0, 800), erreurs);
             return;
         }
@@ -2224,28 +2338,39 @@ function boiteTypeCreneau(slot) {
     return 'autre';
 }
 
+function boiteEmploiDate(iso) {
+    var date = new Date(iso);
+    return isNaN(date.getTime()) ? '' : date.toLocaleString(boiteAdminTexte('fr-FR','en-GB'), {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
+}
+
+function boiteEmploiJour(nom) {
+    var noms = {Lundi:'Monday', Mardi:'Tuesday', Mercredi:'Wednesday', Jeudi:'Thursday', Vendredi:'Friday', Samedi:'Saturday', Dimanche:'Sunday'};
+    return boiteAdminTexte(nom, noms[nom] || nom);
+}
+
 function boiteCalendrierAtelier(item) {
     var noms = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
     var jours = {};
     (item.jours || []).forEach(function (jour) {
         if (jour && noms.indexOf(jour.j) !== -1 && Array.isArray(jour.s)) jours[jour.j] = jour.s;
     });
-    return '<div class="emploi-atelier-calendrier-scroll" role="region" aria-label="Calendrier de la semaine, défilement horizontal possible" tabindex="0">'
+    return '<div class="emploi-atelier-calendrier-scroll" role="region" aria-label="' + boiteAdminTexte('Calendrier de la semaine, défilement horizontal possible','Weekly timetable, horizontally scrollable') + '" tabindex="0">'
         + '<div class="emploi-atelier-calendrier">' + noms.map(function (nom) {
             var slots = jours[nom];
-            var contenu = !slots ? '<p class="emploi-atelier-jour-vide">Jour non transmis dans cette version.</p>'
-                : !slots.length ? '<p class="emploi-atelier-jour-vide">Aucun créneau reçu.</p>'
+            var contenu = !slots ? '<p class="emploi-atelier-jour-vide" data-emploi-vide="non-transmis">' + boiteAdminTexte('Jour non transmis dans cette version.','Day not included in this version.') + '</p>'
+                : !slots.length ? '<p class="emploi-atelier-jour-vide" data-emploi-vide="aucun">' + boiteAdminTexte('Aucun créneau reçu.','No time slots received.') + '</p>'
                 : slots.slice().sort(function (a, b) { return String(a && a.d || '').localeCompare(String(b && b.d || '')); }).map(function (slot) {
                     if (!slot) return '';
                     var heures = String(slot.d || '') + (slot.f ? ' – ' + slot.f : '');
                     return '<div class="emploi-atelier-slot ' + boiteTypeCreneau(slot) + '">'
                         + '<time>' + boiteEchap(heures) + '</time><strong>' + boiteEchap(slot.t || '') + '</strong></div>';
                 }).join('');
-            return '<section class="emploi-atelier-jour"><h5>' + nom + '</h5>' + contenu + '</section>';
+            return '<section class="emploi-atelier-jour"><h5 data-emploi-jour="' + nom + '">' + boiteEmploiJour(nom) + '</h5>' + contenu + '</section>';
         }).join('') + '</div></div>';
 }
 
 function boiteRendreEmplois(fusion) {
+    boiteEmploiTitre();
     var liste = document.getElementById('emploisListe');
     var detail = document.getElementById('emploisDetail');
     var statut = document.getElementById('emploisStatut');
@@ -2274,23 +2399,22 @@ function boiteRendreEmplois(fusion) {
         boiteEmploiVersion = '';
     }
     if (!rows.length) {
-        var vide = personnes.length ? 'Aucun élève ne correspond à ce filtre.'
-            : (fusion.reconnecter ? 'Reconnecte ton compte admin, puis actualise.'
-                : fusion.partiel ? 'Lecture incomplète : impossible de confirmer la liste des emplois pour le moment.'
-                    : 'Aucun emploi reçu pour le moment.');
+        var vide = personnes.length ? boiteAdminTexte("Aucun élève ne correspond à ce filtre.","No students match this filter.")
+            : (fusion.reconnecter ? boiteAdminTexte("Reconnecte ton compte admin, puis actualise.","Reconnect your admin account, then refresh.")
+                : fusion.partiel ? boiteAdminTexte("Lecture incomplète : impossible de confirmer la liste des emplois pour le moment.","Incomplete data: the timetable list cannot be confirmed at the moment.")
+                    : boiteAdminTexte("Aucun emploi reçu pour le moment.","No timetables received yet."));
         liste.innerHTML = '<p class="emploi-atelier-aucun">' + vide + '</p>';
-        if (detail) detail.innerHTML = '<div class="emploi-atelier-attente"><strong>Aucune fiche à afficher</strong>' + vide + '</div>';
+        if (detail) detail.innerHTML = '<div class="emploi-atelier-attente"><strong>' + boiteAdminTexte("Aucune fiche à afficher","No record to display") + '</strong>' + vide + '</div>';
         boiteEmploisVersionsAffichees = [];
     } else {
         liste.innerHTML = rows.map(function (item, index) {
-            var nom = item.nom || item.googleNom || 'Sans nom';
+            var nom = item.nom || item.googleNom || boiteAdminTexte("Sans nom","Unnamed");
             var initiales = nom.trim().split(/\s+/).slice(0, 2).map(function (partie) { return partie.charAt(0).toUpperCase(); }).join('');
-            var recu = boiteEmploiRecu(item);
             return '<button type="button" class="emploi-atelier-personne" data-emploi-personne="' + index + '" aria-current="'
                 + (boiteCleAfficheEmploi(item) === boiteEmploiSelection ? 'true' : 'false') + '">'
                 + '<span class="emploi-atelier-avatar" aria-hidden="true">' + boiteEchap(initiales) + '</span>'
-                + '<span class="emploi-atelier-identite"><strong>' + boiteEchap(nom) + '</strong><small>' + boiteEchap(item.classe || 'Classe non indiquée') + '</small></span>'
-                + '<span class="emploi-atelier-badge ' + (recu ? 'recu' : 'absent') + '">' + (recu ? 'Reçu' : 'Absent') + '</span></button>';
+                + '<span class="emploi-atelier-identite"><strong>' + boiteEchap(nom) + '</strong><small>' + boiteEchap(item.classe || boiteAdminTexte("Classe non indiquée","Class not provided")) + '</small></span>'
+                + boiteBadgeFlammes(item, fusion) + '</button>';
         }).join('');
         var choix = rows.filter(function (item) { return boiteCleAfficheEmploi(item) === boiteEmploiSelection; })[0] || rows[0];
         var versions = boiteVersionsPourEmploi(choix, fusion);
@@ -2300,39 +2424,39 @@ function boiteRendreEmplois(fusion) {
         var semaine = selectionVersion || choix;
         var aSemaine = boiteEmploiRecu(semaine);
         var complet = aSemaine && boiteEstComplet(semaine);
-        var nomAffiche = boiteEchap(choix.nom || choix.googleNom || 'Sans nom');
-        var meta = boiteEchap(choix.classe || 'Classe non indiquée')
-            + (choix.matieres && choix.matieres.length ? ' · ' + choix.matieres.length + ' matière' + (choix.matieres.length > 1 ? 's' : '') : '');
-        var date = semaine.at ? boiteEchap(boiteDate(semaine.at)) : '';
-        var badge = !aSemaine ? 'Aucun planning reçu' : !complet ? 'Semaine partielle / reconstituée' : 'Semaine reçue';
+        var nomAffiche = boiteEchap(choix.nom || choix.googleNom || boiteAdminTexte("Sans nom","Unnamed"));
+        var meta = boiteEchap(choix.classe || boiteAdminTexte("Classe non indiquée","Class not provided"))
+            + (choix.matieres && choix.matieres.length ? ' · ' + choix.matieres.length + boiteAdminTexte(' matière' + (choix.matieres.length > 1 ? 's' : ''), ' subject' + (choix.matieres.length === 1 ? '' : 's')) : '');
+        var date = semaine.at ? boiteEchap(boiteEmploiDate(semaine.at)) : '';
+        var badge = !aSemaine ? boiteAdminTexte("Aucun planning reçu","No timetable received") : !complet ? boiteAdminTexte("Semaine partielle / reconstituée","Partial / reconstructed week") : boiteAdminTexte("Semaine reçue","Week received");
         var calendrier = !aSemaine
-            ? '<div class="emploi-atelier-attente"><strong>Aucun planning reçu</strong>Cette personne est connue par un contact, mais aucune semaine n’est consultable ici.</div>'
+            ? '<div class="emploi-atelier-attente"><strong>' + boiteAdminTexte("Aucun planning reçu","No timetable received") + '</strong>' + boiteAdminTexte("Cette personne est connue par un contact, mais aucune semaine n’est consultable ici.","This person is known from a contact, but no week is available here.") + '</div>'
             : boiteCalendrierAtelier(semaine);
         var historiqueOuvert = !!(boiteEmploiVersion || (detail && detail.querySelector && detail.querySelector('.emploi-atelier-historique') && detail.querySelector('.emploi-atelier-historique').open));
         var historique = versions.length
-            ? '<details class="emploi-atelier-encart emploi-atelier-historique"' + (historiqueOuvert ? ' open' : '') + '><summary>Versions reçues (' + versions.length + ')</summary>'
-                + '<button type="button" data-emploi-version="courante" aria-current="' + (!boiteEmploiVersion ? 'true' : 'false') + '">Semaine affichée · synthèse actuelle</button>'
+            ? '<details class="emploi-atelier-encart emploi-atelier-historique"' + (historiqueOuvert ? ' open' : '') + '><summary>' + boiteAdminTexte("Versions reçues","Received versions") + ' (' + versions.length + ')</summary>'
+                + '<button type="button" data-emploi-version="courante" aria-current="' + (!boiteEmploiVersion ? 'true' : 'false') + '">' + boiteAdminTexte("Semaine affichée · synthèse actuelle","Displayed week · current summary") + '</button>'
                 + versions.map(function (version, index) {
                     return '<button type="button" data-emploi-version="' + index + '" aria-current="'
                         + (selectionVersion === version ? 'true' : 'false') + '">Version ' + (index + 1)
-                        + (version.at ? ' · ' + boiteEchap(boiteDate(version.at)) : '')
-                        + (boiteEstComplet(version) ? '' : ' · partielle') + '</button>';
+                        + (version.at ? ' · ' + boiteEchap(boiteEmploiDate(version.at)) : '')
+                        + (boiteEstComplet(version) ? '' : boiteAdminTexte(" · partielle"," · partial")) + '</button>';
                 }).join('') + '</details>'
-            : '<div class="emploi-atelier-encart"><strong>Versions reçues</strong>Aucune semaine n’a encore été reçue pour cette personne.</div>';
-        if (detail) detail.innerHTML = '<div class="emploi-atelier-fiche-entete"><div><p class="emploi-atelier-fiche-eyebrow">PLANNING PRIVÉ · VUE ADMIN</p>'
+            : '<div class="emploi-atelier-encart"><strong>' + boiteAdminTexte("Versions reçues","Received versions") + '</strong>' + boiteAdminTexte("Aucune semaine n’a encore été reçue pour cette personne.","No week has yet been received for this person.") + '</div>';
+        if (detail) detail.innerHTML = '<div class="emploi-atelier-fiche-entete"><div><p class="emploi-atelier-fiche-eyebrow">' + boiteAdminTexte("PLANNING PRIVÉ · VUE ADMIN","PRIVATE TIMETABLE · ADMIN VIEW") + '</p>'
             + '<h3>' + nomAffiche + '</h3><p class="emploi-atelier-meta">' + meta + '</p></div>'
             + boiteBoutonSupprimerSemaine(semaine, aSemaine, badge) + '</div>'
-            + (date && aSemaine ? '<p class="emploi-atelier-info">Date indiquée sur la fiche : ' + date + '</p>' : '')
-            + '<div class="emploi-atelier-semaine-tete"><h4>' + (selectionVersion ? 'Version archivée' : 'La semaine en un regard')
-            + '</h4><small>Sept jours · faire défiler si nécessaire →</small></div>' + calendrier
-            + '<div class="emploi-atelier-pied"><div class="emploi-atelier-encart"><strong>Lecture fidèle</strong>Seuls les créneaux effectivement reçus sont présentés. Une lecture incomplète est signalée, jamais complétée par des cours supposés.</div>'
+            + (date && aSemaine ? '<p class="emploi-atelier-info">' + boiteAdminTexte("Date indiquée sur la fiche : ","Date shown on the record: ") + '' + date + '</p>' : '')
+            + '<div class="emploi-atelier-semaine-tete"><h4>' + (selectionVersion ? boiteAdminTexte("Version archivée","Archived version") : boiteAdminTexte("La semaine en un regard","The week at a glance"))
+            + '</h4><small>' + boiteAdminTexte("Sept jours · faire défiler si nécessaire →","Seven days · scroll if needed →") + '</small></div>' + calendrier
+            + '<div class="emploi-atelier-pied"><div class="emploi-atelier-encart"><strong>' + boiteAdminTexte("Lecture fidèle","Accurate view") + '</strong>' + boiteAdminTexte("Seuls les créneaux effectivement reçus sont présentés. Une lecture incomplète est signalée, jamais complétée par des cours supposés.","Only time slots actually received are shown. Incomplete data is flagged and never filled with assumed classes.") + '</div>'
             + historique + '</div>';
     }
     if (statut) {
         var n = personnes.length;
-        statut.textContent = (fusion.erreurEmplois ? 'Lecture des emplois du temps refusée ou indisponible : vérifier la connexion admin et les règles Firestore actives. ' :
-            fusion.partiel ? 'Lecture incomplète : certaines fiches peuvent manquer. ' : '')
-            + n + ' personne' + (n > 1 ? 's' : '') + ' · ' + nbRecus + ' planning' + (nbRecus > 1 ? 's' : '') + ' reçu' + (nbRecus > 1 ? 's' : '');
+        statut.textContent = (fusion.erreurEmplois ? boiteAdminTexte("Lecture des emplois du temps refusée ou indisponible : vérifier la connexion admin et les règles Firestore actives. ","Timetable access denied or unavailable: check the admin connection and active Firestore rules. ") :
+            fusion.partiel ? boiteAdminTexte("Lecture incomplète : certaines fiches peuvent manquer. ","Incomplete data: some records may be missing. ") : '')
+            + boiteAdminTexte(n + ' personne' + (n > 1 ? 's' : '') + ' · ' + nbRecus + ' planning' + (nbRecus > 1 ? 's' : '') + ' reçu' + (nbRecus > 1 ? 's' : ''), n + (n === 1 ? ' person' : ' people') + ' · ' + nbRecus + ' timetable' + (nbRecus === 1 ? '' : 's') + ' received');
         if (statut.setAttribute) statut.setAttribute('data-partiel', fusion.partiel ? 'true' : 'false');
     }
     boiteEmploisSignature = boiteSignatureEmplois(fusion);
@@ -2342,6 +2466,7 @@ function boiteSignatureEmplois(fusion) {
     return JSON.stringify({
         partiel: !!(fusion && fusion.partiel),
         erreurEmplois: fusion && fusion.erreurEmplois || '',
+        flammes: fusion && fusion.flammesComptes || {},
         personnes: boitePersonnes(fusion).map(function (item) {
             return [item.id || '', item.nom || '', item.classe || '', item.google || item.email || '', item.at || '', item.jours || []];
         }),
@@ -2392,7 +2517,7 @@ function boiteOuvrirAdmin(page) {
     if (panneau) panneau.classList.add('active');
     boiteBrancherAdmin();
     var statut = document.getElementById(page === 'retours' ? 'retoursStatut' : (page === 'questions' ? 'questionsStatut' : 'emploisStatut'));
-    if (statut) statut.textContent = 'Chargement…';
+    if (statut) statut.textContent = boiteAdminTexte('Chargement…','Loading…');
     /* Ne jamais montrer uniquement le cache lorsque l'admin ouvre la page :
        un message arrivé depuis la précédente visite doit être relu. */
     boiteChargerListes(true).then(function (fusion) {
@@ -2407,9 +2532,10 @@ function boiteOuvrirAdmin(page) {
 function boiteRafraichirAdmin() {
     ['retoursStatut', 'questionsStatut', 'emploisStatut'].forEach(function (id) {
         var el = document.getElementById(id);
-        if (el) el.textContent = 'Chargement…';
+        if (el) el.textContent = boiteAdminTexte('Chargement…','Loading…');
     });
     boiteListesCache = null;
+    boiteFlammesCache = Object.create(null);
     boiteChargerListes(true).then(function (fusion) {
         boiteRendreRetours(fusion);
         boiteRendreQuestions(fusion);
@@ -2433,7 +2559,7 @@ function boiteBrancherAdmin() {
         }).catch(function () {
             partager.disabled = false;
             var texte = document.getElementById('retoursPartageTexte');
-            if (texte) texte.textContent = 'La boîte n’a pas pu être connectée. Réessaie.';
+            if (texte) texte.textContent = boiteAdminTexte('La boîte n’a pas pu être connectée. Réessaie.', 'Could not connect the inbox. Please try again.');
         });
     };
     var filtre = document.getElementById('emploisFiltre');
@@ -2509,10 +2635,36 @@ function boiteNom() {
     return (typeof userName !== 'undefined' && userName) ? String(userName).trim() : '';
 }
 
+// Traductions limitées aux messages de l'interface, jamais aux textes des élèves.
+function boiteTraduireMessage(texte) {
+    if (!window.StudyplanI18n || window.StudyplanI18n.langue() !== 'en') return texte;
+    var messages = {
+        'Ton message dépasse 1 000 mots. Réduis-le avant de l’envoyer.': 'Your message exceeds 1,000 words. Shorten it before sending.',
+        'Ton message dépasse 100 000 caractères. Réduis-le avant de l’envoyer.': 'Your message exceeds 100,000 characters. Shorten it before sending.',
+        "Écris ta question avant de l'envoyer.": 'Write your question before sending it.',
+        'Envoi…': 'Sending…', 'Indique ton e-mail pour recevoir la réponse.': 'Enter your email address to receive a reply.',
+        "L'envoi n'a pas abouti. Ta question est encore là : réessaie.": 'Your question was not sent. It is still here: please try again.',
+        'Question envoyée.': 'Question sent.',
+        'Indique un e-mail valide pour que la réponse puisse te revenir.': 'Enter a valid email address so we can reply.',
+        "Écris ta suggestion avant de l'envoyer.": 'Write your suggestion before sending it.',
+        "L'envoi n'a pas abouti. Ta suggestion est encore là : réessaie.": 'Your suggestion was not sent. It is still here: please try again.',
+        'Suggestion envoyée.': 'Suggestion sent.',
+        'Image retirée.': 'Image removed.',
+        'Choisis une image JPG, PNG ou WebP de 10 Mo maximum.': 'Choose a JPG, PNG or WebP image up to 10 MB.',
+        'Cette image ne peut pas être ouverte.': 'This image could not be opened.',
+        'Cette image est trop grande. Choisis une image de 24 mégapixels maximum.': 'This image is too large. Choose an image of at most 24 megapixels.',
+        'Cette image est trop détaillée pour être envoyée. Essaie une capture plus petite.': 'This image is too detailed to send. Try a smaller image.',
+        'Cette image ne peut pas être préparée.': 'This image could not be prepared.',
+        'Tu peux joindre deux images maximum.': 'You can attach up to two images.',
+        'Préparation des images…': 'Preparing images…', 'Image indisponible.': 'Image unavailable.'
+    };
+    return messages[texte] || texte;
+}
 function boiteDire(id, texte, erreur) {
     var el = document.getElementById(id);
     if (!el) return;
-    el.textContent = texte;
+    el.dataset.boiteMessage = texte || '';
+    el.textContent = boiteTraduireMessage(texte);
     el.style.color = erreur ? '#b45309' : '#047857';
 }
 
@@ -2534,6 +2686,37 @@ function boiteLierGoogle() {
     return Promise.resolve(boiteSession());
 }
 
+/* Un mot est une suite de caractères séparée par des espaces, retours ou tabulations. */
+var BOITE_MOTS_MAX = 1000;
+var BOITE_TEXTE_MAX = 100000; /* garde-fou technique, distinct de la limite de mots */
+function boiteNombreMots(texte) {
+    var propre = String(texte || '').trim();
+    return propre ? propre.split(/\s+/u).length : 0;
+}
+function boiteVerifierTexte(type, texte) {
+    if (boiteNombreMots(texte) > BOITE_MOTS_MAX) {
+        boiteDire(type + 'Statut', 'Ton message dépasse 1 000 mots. Réduis-le avant de l’envoyer.', true);
+        return false;
+    }
+    if (texte.length > BOITE_TEXTE_MAX) {
+        boiteDire(type + 'Statut', 'Ton message dépasse 100 000 caractères. Réduis-le avant de l’envoyer.', true);
+        return false;
+    }
+    return true;
+}
+function boiteCompteurMots(type) {
+    var champ = document.getElementById(type + 'Texte');
+    var compteur = document.getElementById(type + 'Compteur');
+    if (!champ || !compteur) return;
+    function actualiser() {
+        var n = boiteNombreMots(champ.value);
+        compteur.textContent = boiteAdminTexte(n.toLocaleString('fr-FR') + ' / 1 000 mots · 100 000 caractères maximum', n.toLocaleString('en-GB') + ' / 1,000 words · 100,000 characters maximum');
+        compteur.style.color = n > BOITE_MOTS_MAX ? '#b42318' : '';
+    }
+    if (!champ._compteurMots) { champ.addEventListener('input', actualiser); champ._compteurMots = true; }
+    actualiser();
+}
+
 function boiteQuestion(session) {
     var texte = document.getElementById('aideTexte');
     var valeur = texte ? texte.value.trim() : '';
@@ -2541,6 +2724,7 @@ function boiteQuestion(session) {
         boiteDire('aideStatut', 'Écris ta question avant de l\'envoyer.', true);
         return;
     }
+    if (!boiteVerifierTexte('aide', valeur)) return;
     if (boiteEnvoiEnCours) return;
     boiteEnvoiEnCours = true;
     boiteDire('aideStatut', 'Envoi…', false);
@@ -2571,7 +2755,7 @@ function boiteQuestion(session) {
                 hour: '2-digit', minute: '2-digit', hour12: false
             }) + ' (Ouagadougou)',
             '02_nom_utilisateur': boiteNom() || 'Sans nom',
-            '04_question': valeur.slice(0, 800),
+            '04_question': valeur,
             z_email_reponse: email
         };
         if (gmail) record['03_compte_gmail'] = gmail;
@@ -2584,8 +2768,9 @@ function boiteQuestion(session) {
         boiteDire('aideStatut', 'L\'envoi n\'a pas abouti. Ta question est encore là : réessaie.', true);
         return;
     }
-    boiteEnvoyer(record).then(function () {
+    boiteEnvoyerAvecImages(record, 'aide').then(function () {
         if (texte) texte.value = '';
+        boiteCompteurMots('aide');
         var choix = document.getElementById('aideChoix');
         if (choix) choix.style.display = 'none';
         boiteDire('aideStatut', 'Question envoyée.', false);
@@ -2597,10 +2782,12 @@ function boiteQuestion(session) {
 }
 
 function initAide() {
+    boiteCompteurMots('aide');
     boiteMajMenu();
     boiteReessayerUneFois();
+    boiteImagesMonter('aide');
     var nom = document.getElementById('aideNom');
-    if (nom) nom.textContent = boiteNom() || 'Ton prénom';
+    if (nom) nom.textContent = boiteNom() || boiteAdminTexte('Ton prénom', 'Your first name');
     var mailAide = document.getElementById('aideEmail');
     var sessionAide = boiteSession();
     if (mailAide && !mailAide.value && sessionAide && sessionAide.email) mailAide.value = sessionAide.email;
@@ -2626,9 +2813,11 @@ function initAide() {
 }
 
 function initFeedback() {
+    boiteCompteurMots('feedback');
     boiteMajMenu();
+    boiteImagesMonter('feedback');
     var nom = document.getElementById('feedbackNom');
-    if (nom) nom.textContent = boiteNom() || 'toi';
+    if (nom) nom.textContent = boiteNom() || boiteAdminTexte('toi', 'you');
     var email = document.getElementById('feedbackEmail');
     var session = boiteSession();
     if (email && !email.value && session && session.email) email.value = session.email;
@@ -2649,6 +2838,7 @@ function initFeedback() {
             boiteDire('feedbackStatut', 'Écris ta suggestion avant de l\'envoyer.', true);
             return;
         }
+        if (!boiteVerifierTexte('feedback', texte)) return;
         if (boiteEnvoiEnCours) return;
         boiteEnvoiEnCours = true;
         boiteDire('feedbackStatut', 'Envoi…', false);
@@ -2671,7 +2861,7 @@ function initFeedback() {
                     hour: '2-digit', minute: '2-digit', hour12: false
                 }) + ' (Ouagadougou)',
                 '02_nom_utilisateur': boiteNom() || 'Sans nom',
-                '04_feedback': texte.slice(0, 800),
+                '04_feedback': texte,
                 z_email_reponse: adresse.slice(0, 120)
             };
             if (gmail) record['03_compte_gmail'] = gmail;
@@ -2683,8 +2873,9 @@ function initFeedback() {
             boiteDire('feedbackStatut', 'L\'envoi n\'a pas abouti. Ta suggestion est encore là : réessaie.', true);
             return;
         }
-        boiteEnvoyer(record).then(function () {
+        boiteEnvoyerAvecImages(record, 'feedback').then(function () {
             if (champ) champ.value = '';
+            boiteCompteurMots('feedback');
             boiteDire('feedbackStatut', 'Suggestion envoyée.', false);
         }).catch(function () {
             boiteDire('feedbackStatut', 'L\'envoi n\'a pas abouti. Ta suggestion est encore là : réessaie.', true);
@@ -3178,12 +3369,15 @@ function boiteJourAvant(cle) {
     return boiteJourCle(d);
 }
 
-function boiteFlammes() {
+function boiteFlammes(activite) {
     var aujourd = boiteJourCle(new Date());
     var n = 1;
     try {
         n = parseInt(localStorage.getItem('studyPlanIB_flamme') || '0', 10);
         if (!isFinite(n) || n < 0) n = 0;
+        // Un simple affichage, minuteur ou synchronisation ne compte pas comme visite.
+        if (activite !== true) return n;
+        var vueAvant = typeof compteFlammeVueAvant === 'function' ? compteFlammeVueAvant() : null;
         var dernier = localStorage.getItem('studyPlanIB_flammeJour') || '';
         if (!dernier) {
             var ancien = localStorage.getItem('studyPlanIB_dernierJour') || '';
@@ -3212,6 +3406,7 @@ function boiteFlammes() {
         var changement = localStorage.getItem('studyPlanIB_flamme') !== String(n) || (localStorage.getItem('studyPlanIB_flammeJour') || '') < aujourd;
         localStorage.setItem('studyPlanIB_flamme', String(n));
         localStorage.setItem('studyPlanIB_flammeJour', aujourd);
+        if (changement && typeof compteFlammeVueApres === 'function') compteFlammeVueApres(vueAvant);
         /* Un nouveau jour (ou une valeur recalculée) doit atteindre le nuage, sinon les autres
            téléphones gardent l'ancienne série. Seule la série est envoyée (voir compteFlammesPousser). */
         if (changement && typeof compteFlammesPousser === 'function') compteFlammesPousser();
@@ -3322,7 +3517,7 @@ function boitePhraseAlerte(groupe) {
     var nom = groupe.nom;
     var f = groupe.feedbacks;
     var q = groupe.questions;
-    var feedback = f > 1 ? 'a donné des avis' : 'a donné un avis';
+    var feedback = f > 1 ? 'a fait des feedbacks' : 'a fait un feedback';
     var question = q > 1 ? 'a des questions' : 'a une question';
     var qui = nom + (groupe.email ? ' (' + groupe.email + ')' : '');
     if (f && q) return qui + ' ' + feedback + ' et ' + question + '.';
@@ -3440,7 +3635,9 @@ if (typeof document !== 'undefined') {
     boiteMajMenu();
     /* Les scripts du planning se chargent avant celui de la boîte : rafraîchir
        les trois compteurs avec la vraie série, distincte des jours cumulés. */
-    if (typeof compterJourConnecte === 'function') compterJourConnecte();
+    if (typeof compterJourConnecte === 'function') {
+        compterJourConnecte(window.__flammeActiviteJour === boiteJourCle(new Date()));
+    }
     /* Un envoi raté reste dans la file : on le retente tant que la page
        est ouverte, pas seulement à son ouverture. */
     setInterval(function () {
@@ -3475,3 +3672,194 @@ if (typeof document !== 'undefined') {
         }
     });
 }
+/* Images jointes aux messages : elles restent privées dans le même document
+   Firestore que le message, dont la lecture est réservée aux administrateurs.
+   Un format borné permet de conserver les règles et les anciens messages. */
+var BOITE_IMAGE_MARQUE = '[studyplan-images-v1]\n';
+var BOITE_IMAGE_LIMITE = 200000; /* caractères base64 par image */
+var boiteImagesEtat = { aide: {images: [], charge: false, revision: 0}, feedback: {images: [], charge: false, revision: 0} };
+function boiteImageValide(src) {
+    return typeof src === 'string' && src.length <= BOITE_IMAGE_LIMITE && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(src);
+}
+function boiteImagesDecoder(valeur) {
+    var texte = String(valeur || '');
+    if (texte.indexOf(BOITE_IMAGE_MARQUE) !== 0) return { texte: texte, images: [] };
+    if (texte.length > 1000000) return { texte: 'Message avec pièce jointe illisible.', images: [] };
+    try {
+        var data = JSON.parse(texte.slice(BOITE_IMAGE_MARQUE.length));
+        if (!data || typeof data.texte !== 'string' || data.texte.length > BOITE_TEXTE_MAX || !Array.isArray(data.images) || data.images.length > 2 || !data.images.every(boiteImageValide)) throw new Error('format');
+        return { texte: data.texte, images: data.images };
+    } catch (e) { return { texte: texte.slice(0, 800), images: [] }; }
+}
+function boiteImagesAdmin(images) {
+    var valides = Array.isArray(images) ? images.slice(0, 2).filter(boiteImageValide) : [];
+    if (!valides.length) return '';
+    return '<div class="boite-images-recues"><p>' + boiteAdminTexte('Images jointes', 'Attached images') + '</p><div>' + valides.map(function (src, index) {
+        return '<a href="' + src + '" target="_blank" rel="noopener noreferrer" download="studyplan-image-' + (index + 1) + '.jpg" aria-label="' + boiteAdminTexte('Télécharger l’image jointe ', 'Download attached image ') + (index + 1) + '"><img src="' + src + '" alt="' + boiteAdminTexte('Image jointe ', 'Attached image ') + (index + 1) + '" loading="lazy"></a>';
+    }).join('') + '</div></div>';
+}
+function boiteImagesMonter(type) {
+    var envoyer = document.getElementById(type + 'Envoi');
+    if (!envoyer || !envoyer.parentElement || document.getElementById(type + 'Images')) return;
+    var bloc = document.createElement('section');
+    bloc.id = type + 'Images'; bloc.className = 'boite-images';
+    bloc.innerHTML = '<div class="boite-images-intro"><div class="boite-images-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.4"/><path d="M4 17l5-5 3 3 3-3 5 5"/></svg></div><div><strong>Ajouter une image</strong><p>Une capture d’écran peut nous aider à comprendre.</p></div></div>'
+        + '<label class="boite-images-selection"><span>+ Choisir des images</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple aria-label="Choisir jusqu’à deux images"></label>'
+        + '<p class="boite-images-conseil">JPG, PNG ou WebP · 2 images maximum · 10 Mo chacune. Elles seront réduites pour l’envoi. Évite les informations sensibles.</p>'
+        + '<div class="boite-images-apercus"></div><p class="boite-images-statut" role="status" aria-live="polite"></p>';
+    envoyer.parentElement.insertBefore(bloc, envoyer);
+    bloc.querySelector('input').addEventListener('change', function () {
+        var fichiers = Array.from(this.files || []); this.value = '';
+        if (!fichiers.length) return;
+        boiteImagesAjouter(type, fichiers);
+    });
+    boiteImagesPeindre(type);
+}
+function boiteImagesTraduire(type) {
+    var bloc = document.getElementById(type + 'Images'), state = boiteImagesEtat[type];
+    if (!bloc || !state) return;
+    function texte(sel, fr, en) { var e = bloc.querySelector(sel); if (e) e.textContent = boiteAdminTexte(fr, en); }
+    texte('.boite-images-intro strong', 'Ajouter une image', 'Add an image');
+    texte('.boite-images-intro p', 'Une capture d’écran peut nous aider à comprendre.', 'A screenshot can help us understand.');
+    texte('.boite-images-selection span', '+ Choisir des images', '+ Choose images');
+    texte('.boite-images-conseil', 'JPG, PNG ou WebP · 2 images maximum · 10 Mo chacune. Elles seront réduites pour l’envoi. Évite les informations sensibles.', 'JPG, PNG or WebP · up to 2 images · 10 MB each. They will be resized for sending. Avoid sensitive information.');
+    var input = bloc.querySelector('input');
+    if (input) input.setAttribute('aria-label', boiteAdminTexte('Choisir jusqu’à deux images', 'Choose up to two images'));
+    bloc.querySelectorAll('.boite-images-apercu').forEach(function(carte, index) {
+        var image = state.images[index], img = carte.querySelector('img'), bouton = carte.querySelector('button');
+        if (img) img.alt = boiteAdminTexte('Aperçu de l’image ', 'Image preview ') + (index + 1);
+        if (bouton && image) { bouton.textContent = boiteAdminTexte('Retirer', 'Remove'); bouton.setAttribute('aria-label', boiteAdminTexte('Retirer ', 'Remove ') + image.nom); }
+    });
+    var statut = bloc.querySelector('.boite-images-statut');
+    if (statut) {
+        var message = bloc.dataset.statutImages || '';
+        statut.textContent = message ? boiteTraduireMessage(message) : state.images.length ?
+            boiteAdminTexte(state.images.length + ' image' + (state.images.length > 1 ? 's' : '') + ' prête' + (state.images.length > 1 ? 's' : '') + ' à envoyer.', state.images.length + ' image' + (state.images.length === 1 ? '' : 's') + ' ready to send.') : '';
+    }
+}
+function boiteImagesPeindre(type, statut) {
+    var bloc = document.getElementById(type + 'Images'), state = boiteImagesEtat[type];
+    if (!bloc || !state) return;
+    var liste = bloc.querySelector('.boite-images-apercus'); liste.textContent = '';
+    state.images.forEach(function (image, index) {
+        var carte = document.createElement('div'); carte.className = 'boite-images-apercu';
+        var img = document.createElement('img'); img.src = image.src; img.alt = 'Aperçu de l’image ' + (index + 1);
+        var nom = document.createElement('span'); nom.textContent = image.nom;
+        var bouton = document.createElement('button'); bouton.type = 'button'; bouton.textContent = 'Retirer'; bouton.setAttribute('aria-label', 'Retirer ' + image.nom);
+        bouton.addEventListener('click', function () { state.images.splice(index, 1); boiteImagesPeindre(type, 'Image retirée.'); });
+        carte.appendChild(img); carte.appendChild(nom); carte.appendChild(bouton); liste.appendChild(carte);
+    });
+    bloc.dataset.statutImages = statut || '';
+    boiteImagesTraduire(type);
+    var boutonEnvoi = document.getElementById(type + 'Envoi');
+    if (boutonEnvoi) boutonEnvoi.disabled = !!state.charge;
+    bloc.querySelector('input').disabled = !!state.charge;
+}
+function boiteImageCompresser(file) {
+    return new Promise(function (resolve, reject) {
+        if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 10 * 1024 * 1024 || !file.size) return reject(new Error('Choisis une image JPG, PNG ou WebP de 10 Mo maximum.'));
+        var url = URL.createObjectURL(file), img = new Image();
+        img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('Cette image ne peut pas être ouverte.')); };
+        img.onload = function () {
+            URL.revokeObjectURL(url);
+            if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth * img.naturalHeight > 24000000) return reject(new Error('Cette image est trop grande. Choisis une image de 24 mégapixels maximum.'));
+            try {
+                var taille = 1600, src = '';
+                while (taille >= 800) {
+                    var ratio = Math.min(1, taille / Math.max(img.naturalWidth, img.naturalHeight));
+                    var canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(img.naturalWidth * ratio)); canvas.height = Math.max(1, Math.round(img.naturalHeight * ratio));
+                    var ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Canvas indisponible');
+                    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    for (var q = 0.86; q >= 0.46; q -= 0.1) { src = canvas.toDataURL('image/jpeg', q); if (boiteImageValide(src)) return resolve({src: src, nom: String(file.name || 'Image').slice(0, 80)}); }
+                    taille -= 200;
+                }
+                reject(new Error('Cette image est trop détaillée pour être envoyée. Essaie une capture plus petite.'));
+            } catch (e) { reject(new Error('Cette image ne peut pas être préparée.')); }
+        };
+        img.src = url;
+    });
+}
+async function boiteImagesAjouter(type, fichiers) {
+    var state = boiteImagesEtat[type]; if (!state || state.charge) return;
+    if (state.images.length + fichiers.length > 2) { boiteImagesPeindre(type, 'Tu peux joindre deux images maximum.'); return; }
+    var revision = ++state.revision; state.charge = true; boiteImagesPeindre(type, 'Préparation des images…');
+    try {
+        var nouvelles = [];
+        for (var i = 0; i < fichiers.length; i++) nouvelles.push(await boiteImageCompresser(fichiers[i]));
+        if (revision === state.revision) { state.images = state.images.concat(nouvelles); boiteImagesPeindre(type); }
+    } catch (e) { if (revision === state.revision) boiteImagesPeindre(type, e.message || 'Image indisponible.'); }
+    finally { if (revision === state.revision) { state.charge = false; var b = document.getElementById(type + 'Envoi'); if (b) b.disabled = false; var input = document.querySelector('#' + type + 'Images input'); if (input) input.disabled = false; } }
+}
+function boiteEnvoyerAvecImages(record, type) {
+    var state = boiteImagesEtat[type];
+    if (!state || !state.images.length) return boiteEnvoyer(record);
+    if (state.charge) return Promise.reject(new Error('images_en_preparation'));
+    var champ = record.type === 'question' ? '04_question' : '04_feedback';
+    var copie = Object.assign({}, record);
+    copie[champ] = BOITE_IMAGE_MARQUE + JSON.stringify({texte: String(record[champ] || ''), images: state.images.map(function (a) { return a.src; })});
+    /* Ne pas conserver d'image privée dans une file locale partagée par les
+       comptes de cet appareil. Un échec conserve le formulaire pour réessayer. */
+    return boiteEcrireBoite(copie).then(function () {
+        state.images = []; state.revision++; boiteImagesPeindre(type, ''); return true;
+    });
+}
+
+/* Prévenir avant un rechargement : les brouillons privés restent en mémoire
+   uniquement et ne sont jamais écrits dans le stockage du navigateur. */
+if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('beforeunload', function (event) {
+        if (!document.querySelectorAll) return;
+        var brouillon = Array.prototype.some.call(document.querySelectorAll('[data-reponse-texte]'), function (champ) { return !!champ.value.trim(); });
+        if (brouillon) { event.preventDefault(); event.returnValue = ''; }
+    });
+}
+
+function boiteEmploiTitre() {
+    var panneau = document.getElementById('panelEmplois');
+    var titre = panneau && panneau.querySelector('.emploi-atelier-entete h2');
+    if (panneau) panneau.querySelectorAll('.admin-nav-retour, .emploi-atelier-retour-mobile').forEach(function(b) { b.setAttribute('aria-label', boiteAdminTexte('Retour à la page précédente','Return to the previous page')); if (b.hasAttribute('title')) b.title = boiteAdminTexte('Retour à la page précédente','Return to the previous page'); });
+    var rail = panneau && panneau.querySelector('aside.admin-nav'); if (rail) rail.setAttribute('aria-label',boiteAdminTexte('Navigation de l’espace admin','Admin navigation'));
+    if (titre && titre.firstChild && titre.querySelector('em')) { titre.firstChild.nodeValue = boiteAdminTexte('Une semaine, ','One week, '); titre.querySelector('em').textContent = boiteAdminTexte('à la fois.','at a time.'); }
+}
+
+function boiteEmploiActualiserLangue() {
+    var panneau = document.getElementById('panelEmplois');
+    if (!panneau || !panneau.classList.contains('active') || !boiteListesCache) return;
+    var liste = document.getElementById('emploisListe'), detail = document.getElementById('emploisDetail');
+    var actif = document.activeElement, parent = liste && liste.contains(actif) ? liste : (detail && detail.contains(actif) ? detail : null);
+    var chemin = [], courant = actif;
+    while (parent && courant && courant !== parent) { chemin.unshift(Array.prototype.indexOf.call(courant.parentNode.childNodes, courant)); courant = courant.parentNode; }
+    var scrolls = [];
+    [liste, detail].forEach(function (racine) { if (racine) { scrolls.push([racine, racine.scrollTop, racine.scrollLeft]); racine.querySelectorAll('*').forEach(function (el) { if (el.scrollTop || el.scrollLeft) { var path=[], n=el; while(n!==racine){path.unshift(Array.prototype.indexOf.call(n.parentNode.childNodes,n)); n=n.parentNode;} scrolls.push([racine,el.scrollTop,el.scrollLeft,path]); } }); } });
+    boiteRendreEmplois(boiteListesCache);
+    function retrouver(racine,path) { return (path || []).reduce(function(n,i){return n && n.childNodes[i];},racine); }
+    scrolls.forEach(function(item){var node=retrouver(item[0],item[3]);if(node){node.scrollTop=item[1];node.scrollLeft=item[2];}});
+    var cible = parent && retrouver(parent,chemin); if(cible && cible.focus) cible.focus({preventScroll:true});
+}
+
+// Repeindre uniquement le cache déjà autorisé ; ne déclenche aucune lecture.
+document.addEventListener('studyplan:langue', function () {
+    ['aide', 'feedback'].forEach(function (type) {
+        boiteCompteurMots(type);
+        boiteImagesTraduire(type);
+        var statut = document.getElementById(type + 'Statut');
+        if (statut && statut.dataset.boiteMessage !== undefined) statut.textContent = boiteTraduireMessage(statut.dataset.boiteMessage);
+        var nom = document.getElementById(type + 'Nom');
+        if (nom && !boiteNom()) nom.textContent = type === 'aide' ? boiteAdminTexte('Ton prénom', 'Your first name') : boiteAdminTexte('toi', 'you');
+    });
+    if (!boiteEstAdmin()) return;
+    var emplois = document.getElementById('panelEmplois');
+    if (emplois) {
+        boiteEmploiTitre();
+        var statutEmplois = document.getElementById('emploisStatut');
+        if (statutEmplois && (statutEmplois.textContent === 'Chargement…' || statutEmplois.textContent === 'Loading…')) statutEmplois.textContent = boiteAdminTexte('Chargement…','Loading…');
+        boiteEmploiActualiserLangue();
+        emplois.querySelectorAll('[data-emploi-jour]').forEach(function (el) { el.textContent = boiteEmploiJour(el.getAttribute('data-emploi-jour')); });
+        emplois.querySelectorAll('[data-emploi-vide]').forEach(function (el) { el.textContent = el.getAttribute('data-emploi-vide') === 'aucun' ? boiteAdminTexte('Aucun créneau reçu.','No time slots received.') : boiteAdminTexte('Jour non transmis dans cette version.','Day not included in this version.'); });
+        emplois.querySelectorAll('.emploi-atelier-calendrier-scroll').forEach(function (el) { el.setAttribute('aria-label',boiteAdminTexte('Calendrier de la semaine, défilement horizontal possible','Weekly timetable, horizontally scrollable')); });
+    }
+    if (!boiteListesCache) return;
+    var retours = document.getElementById('panelRetours'), questions = document.getElementById('panelQuestions');
+    if (retours && retours.classList.contains('active')) boiteRendreRetours(boiteListesCache);
+    if (questions && questions.classList.contains('active')) boiteRendreQuestions(boiteListesCache);
+});

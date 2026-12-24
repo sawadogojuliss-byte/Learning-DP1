@@ -6,7 +6,6 @@
    ============================================================ */
 
 var COMPTE_SESSION_KEY = 'studyPlanIB_googleSession';
-
 var COMPTE_CLIENT_KEY = 'studyPlanIB_googleClientId';
 var compteGisPret = false;
 
@@ -25,11 +24,28 @@ function compteDecoderJwt(token) {
     return JSON.parse(json);
 }
 
+// Libellés d'interface uniquement : jamais le nom ou la progression de l'élève.
+function compteLangue(fr, anglais) {
+    return window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' ? anglais : fr;
+}
+function compteMessageTraduit(texte) {
+    if (!window.StudyplanI18n || window.StudyplanI18n.langue() !== 'en') return texte || '';
+    var messages = {
+        'Connecté, mais la copie Google n’a pas pu être enregistrée. Réessaie.': 'Signed in, but the Google backup could not be saved. Please try again.',
+        'La connexion Google n’a pas pu s’ouvrir. Réessaie.': 'Google sign-in could not be opened. Please try again.',
+        'Réponse Google illisible.': 'The response from Google could not be read.',
+        'L’ID doit se terminer par .apps.googleusercontent.com.': 'The ID must end in .apps.googleusercontent.com.',
+        'Client ID enregistré. Choisis ton compte Google.': 'Client ID saved. Choose your Google account.',
+        'Ce fichier n’est pas une progression Studyplan.': 'This file is not a Studyplan progress backup.'
+    };
+    return messages[texte] || texte || '';
+}
 function compteMessage(texte) {
     var el = document.getElementById('compteMessage');
     if (!el) return;
     el.hidden = !texte;
-    el.textContent = texte || '';
+    el.dataset.compteMessage = texte || '';
+    el.textContent = compteMessageTraduit(texte);
 }
 
 function compteChargerGIS() {
@@ -165,6 +181,37 @@ function compteFlammeChoisie(copies) {
     return meilleure;
 }
 
+/* Une date modifiée (ou décochée) est prioritaire sur toutes les anciennes
+   copies sans version. Chaque date fusionne indépendamment des autres. */
+function compteFusionnerFeries(copies, base) {
+    var versions = {};
+    copies.forEach(function (src) {
+        var source = src.holidayVersions;
+        if (!source || typeof source !== 'object' || Array.isArray(source)) return;
+        Object.keys(source).forEach(function (cle) {
+            var v = source[cle];
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(cle) || !v || !(Number(v.at) > 0) ||
+                (v.mode !== null && ['keep', 'light', 'free'].indexOf(v.mode) === -1)) return;
+            var candidat = { at: Number(v.at), mode: v.mode, dropped: Array.isArray(v.dropped) ? v.dropped.slice() : [] };
+            var ancien = versions[cle];
+            /* Égalité d'horloge : choix stable quelle que soit l'ordre de fusion. */
+            if (!ancien || candidat.at > ancien.at || (candidat.at === ancien.at && JSON.stringify(candidat) > JSON.stringify(ancien))) versions[cle] = candidat;
+        });
+    });
+    base.holidayDates = compteFusionnerObjets(base.holidayDates, {});
+    base.holidayDroppedDates = compteFusionnerObjets(base.holidayDroppedDates, {});
+    Object.keys(versions).sort().forEach(function (cle) {
+        var v = versions[cle];
+        if (v.mode === null) { delete base.holidayDates[cle]; delete base.holidayDroppedDates[cle]; }
+        else {
+            base.holidayDates[cle] = v.mode;
+            if (v.dropped.length) base.holidayDroppedDates[cle] = v.dropped.slice();
+            else delete base.holidayDroppedDates[cle];
+        }
+    });
+    base.holidayVersions = versions;
+}
+
 function compteFusionnerProfils(copies) {
     var tous = (copies || []).filter(function (c) { return c && typeof c === 'object' && !c.efface; });
     var utiles = tous.filter(function (c) { return compteUtile(c); });
@@ -187,6 +234,7 @@ function compteFusionnerProfils(copies) {
     };
     utiles.slice(1).forEach(function (src) {
         Object.keys(src).forEach(function (k) {
+            if (k === 'statsFocus' || k === 'holidayVersions') return;
             if (k === 'savedAt' || k === 'google' || k === 'utilisateurId' || k === 'joursConnectes' || k === 'dernierJour' || k === 'flammes' || k === 'flammeJour' || k === 'subjects' || k === 'optionalSubjects' || k === 'emploiFige' || k === 'selectedActivities' || k === 'phoneDays') return;
             var b = src[k];
             /* L'emploi du temps se fusionne par cours (ET-16). */
@@ -223,6 +271,7 @@ function compteFusionnerProfils(copies) {
             base[k] = syncFusionnerListes([base[k], src[k]], k, registre, { cle: tableaux[k], dates: k === 'customEvents', etats: k === 'exercices' });
         });
     });
+    compteFusionnerFeries(tous, base);
     var maxJours = 0;
     var dernier = '';
     tous.forEach(function (src) {
@@ -292,6 +341,9 @@ function compteFusionnerProfils(copies) {
         }
     });
     base.phoneDays = copieAvecJours ? copieAvecJours.phoneDays : (Array.isArray(base.phoneDays) ? base.phoneDays : []);
+    if (typeof syncStatsFusionner === 'function' && tous.some(function (c) { return Array.isArray(c.statsFocus); })) {
+        base.statsFocus = syncStatsPourCompte(syncStatsFusionner(tous.map(function (c) { return c.statsFocus; })));
+    }
     base.suppressions = registre;
     /* Les réglages du minuteur : la version datée la plus récente, toutes copies et cet appareil. */
     var focusChoisi = syncLireJson(SYNC_CLE_FOCUS, null);
@@ -500,7 +552,7 @@ function compteClasseAGarder(data) {
    emploi du temps figé, etc.). Une liste vide ou une valeur « non » reste une vraie valeur. */
 var COMPTE_CHAMPS_PROFIL = ['userName', 'targetScore', 'ibYear', 'memoirLevel', 'iaLevel', 'iaLevels', 'memoirPlan', 'iaPlans',
     'eeVus', 'eeDemandes', 'transportMode', 'carDeparture', 'carToSchool', 'carFromSchool', 'motoDeparture', 'motoReturn',
-    'motoToSchool', 'motoFromSchool', 'selectedActivities', 'holidayDates', 'holidayDroppedDates', 'sameFreeTime',
+    'motoToSchool', 'motoFromSchool', 'selectedActivities', 'holidayDates', 'holidayDroppedDates', 'holidayVersions', 'sameFreeTime',
     'freeTimeMinutes', 'freeTimeByDay', 'weekdayWakeup', 'saturdayWakeup', 'sundayWakeup', 'weekdaySleepHours',
     'saturdaySleepHours', 'sundaySleepHours', 'habitudesDefinies', 'prepMatinMinutes', 'prepMatinDebut', 'prepMatinFin',
     'prepSoirMinutes', 'prepSoirDebut', 'prepSoirFin', 'petitDejHeure', 'petitDejMinutes', 'dinerHeure', 'dinerMinutes',
@@ -523,6 +575,17 @@ function compteAfficherProfil(data) {
     if (!data || typeof memoireAppliquer !== 'function') return;
     /* Pendant un changement de compte, la page ouverte appartient à l'autre compte : on ne la garde pas. */
     var ouverte = window.compteChangementDeCompte ? '' : comptePageOuverte();
+    var modeRoutineOuvert = ouverte && typeof memoireModeRoutineAffiche === 'function' ? memoireModeRoutineAffiche(ouverte) : '';
+    /* Une synchronisation ne doit pas effacer un formulaire en cours de saisie. */
+    var brouillonHabitudes = ouverte === 'habitudes' && typeof habitudesBrouillon !== 'undefined' && habitudesBrouillon
+        ? Object.assign({}, habitudesBrouillon) : null;
+    var saisiesHabitudes = {};
+    if (ouverte === 'habitudes') {
+        ['prepMatinDebutInput', 'prepMatinFinInput', 'prepSoirDebutInput', 'prepSoirFinInput', 'petitDejHeureInput', 'dinerHeureInput'].forEach(function (id) {
+            var champ = document.getElementById(id);
+            if (champ) saisiesHabitudes[id] = champ.value;
+        });
+    }
     var locale = typeof memoireJson === 'function' ? memoireJson(MEMOIRE_KEY) : null;
     /* Un profil complet restauré ouvre le planning, même si cet appareil était encore sur l'accueil. */
     var accueilLocal = !ouverte && !data.profilComplet && !!locale && locale.etape === 'accueil';
@@ -538,15 +601,29 @@ function compteAfficherProfil(data) {
     data = compteCompleterReglages(data);
     /* Le réglage de sommeil de l'élève sur cet appareil est gardé à travers la réinitialisation. */
     var sommeilGarde = typeof sommeilCapturer === 'function' ? sommeilCapturer() : null;
+    /* Une réception du même compte ne doit pas changer le jour consulté. */
+    var jourGarde = !window.compteChangementDeCompte && window.__jourCourantPose && typeof selectedDay !== 'undefined' ? selectedDay : null;
+    var cleJourGardee = window.__jourCourantCle;
     if (typeof memoireReinitialiser === 'function') memoireReinitialiser();
+    if (jourGarde !== null) { selectedDay = jourGarde; window.__jourCourantPose = true; window.__jourCourantCle = cleJourGardee; }
     memoireAppliquer(data, { compte: true });
+    /* Si le minuteur est ouvert mais arrêté, une citation reçue ne doit pas
+       attendre un tick ou une réouverture pour être affichée. */
+    if (ouverte === 'pomodoro' && typeof focusPeindre === 'function') {
+        try { focusPeindre(); } catch (e) {}
+    }
     /* Même règle que memoireSommeilPeutAppliquer : le réglage gardé ne revient que s'il est plus récent que celui reçu. */
     var dateRecue = typeof memoireDateSommeil === 'function' ? memoireDateSommeil(data.sommeilChoisiLe, [data.weekdaySleepHours, data.saturdaySleepHours, data.sundaySleepHours], [data.weekdayWakeup, data.saturdayWakeup, data.sundayWakeup]) : (data.sommeilChoisiLe || '');
     if (sommeilGarde && sommeilGarde.le && (!dateRecue || dateRecue < sommeilGarde.le) && typeof sommeilRestaurer === 'function') sommeilRestaurer(sommeilGarde);
     if (data.profilComplet) window.__profilComplet = true;
     var etape = ouverte || (accueilLocal ? 'accueil' : (data.profilComplet ? 'planning' : (data.etape || 'accueil')));
     if (ouverte === 'pomodoro') etape = 'pomodoro';
-    if (typeof memoireAller === 'function' && ouverte !== 'pomodoro') memoireAller(etape);
+    if (brouillonHabitudes && typeof habitudesBrouillon !== 'undefined') habitudesBrouillon = brouillonHabitudes;
+    if (typeof memoireAller === 'function' && ouverte !== 'pomodoro') memoireAller(etape, modeRoutineOuvert);
+    Object.keys(saisiesHabitudes).forEach(function (id) {
+        var champ = document.getElementById(id);
+        if (champ) champ.value = saisiesHabitudes[id];
+    });
     if (data.profilComplet && typeof renderPlanning === 'function') {
         try { renderPlanning(); } catch (e) {}
     }
@@ -757,7 +834,7 @@ function compteNuageFusionner(token) {
     var session = window.compteSession;
     return compteDriveLister(token).then(function (ids) {
         return Promise.all((ids || []).map(function (id) {
-            return compteDriveLire(token, id).catch(function () { return null; });
+            return compteDriveLire(token, id);
         })).then(function (nuages) {
             var copies = compteCopiesLocales(session).concat(nuages || []);
             var choisi = compteFusionnerProfils(copies);
@@ -1162,7 +1239,7 @@ function compteBasculer(data, session) {
 function comptePoserBoutonCopie() {
     if (window.compteSession && window.compteSession.sub) return;
     var texte = document.getElementById('compteInviteTexte');
-    if (texte) texte.textContent = COMPTE_INVITE;
+    if (texte) texte.textContent = compteLangue(COMPTE_INVITE, 'Sign in with Google again to restore your timetable and information.');
     var invite = document.getElementById('compteInvite');
     if (invite) invite.hidden = false;
     var slot = document.getElementById('googleBtnSlot');
@@ -1212,6 +1289,15 @@ function compteRelierNuage() {
 }
 
 function compteMemoriserSession(session) {
+    var precedent = window.compteSession;
+    if (precedent && precedent.sub && session && session.sub && precedent.sub !== session.sub) {
+        if (typeof compteEcouterArreter === 'function') compteEcouterArreter();
+        compteProgressionAnnulerReessai();
+        if (compteProgressionTimer) { clearTimeout(compteProgressionTimer); compteProgressionTimer = null; }
+        window.compteNuageVu = null;
+        compteProgressionDerniere = '';
+        try { localStorage.removeItem('studyPlanIB_progressionVue'); } catch (e) {}
+    }
     localStorage.setItem(COMPTE_SESSION_KEY, JSON.stringify(session));
     window.compteSession = session;
 }
@@ -1230,6 +1316,26 @@ function compteMontrerProgression(data, forcer) {
         fermerCompte();
     }
     return applique || ouvrir;
+}
+
+/* Après archivage d'un ancien compte, sa citation ne doit pas apparaître
+   dans le compte suivant. Les autres paramètres du minuteur restent locaux ;
+   leur version du nouveau compte pourra être reçue normalement. */
+function compteIsolerCitation() {
+    try {
+        var parametres = JSON.parse(localStorage.getItem('studyPlanIB_minuteurParametres') || 'null');
+        if (parametres && typeof parametres === 'object' && !Array.isArray(parametres)) {
+            parametres.citationPersonnelle = '';
+            if (parametres.citationCategorie === 'personnelle') parametres.citationCategorie = 'toutes';
+            localStorage.setItem('studyPlanIB_minuteurParametres', JSON.stringify(parametres));
+        }
+        if (typeof focusReglagesVus !== 'undefined') focusReglagesVus = null;
+        if (typeof syncFocusLire === 'function') {
+            var neutre = syncFocusLire();
+            neutre.modifieAt = 0;
+            localStorage.setItem('studyPlanIB_focusReglages', JSON.stringify(neutre));
+        }
+    } catch (e) {}
 }
 
 function compteRestaurerTout(session, token, distantes, options) {
@@ -1252,6 +1358,13 @@ function compteRestaurerTout(session, token, distantes, options) {
         vivantEtranger = true;
     }
     window.compteChangementDeCompte = vivantEtranger;
+    /* Les statistiques locales de l'ancien compte ont été archivées avec lui. */
+    if (vivantEtranger) {
+        // Ne pas continuer, ni restaurer, le minuteur de l'ancien élève dans ce compte.
+        if (typeof focusIsolerCompte === 'function') focusIsolerCompte();
+        try { localStorage.removeItem('studyPlanIB_statsFocus'); } catch (e) {}
+        compteIsolerCitation();
+    }
     compteLierCompte(session, (vivant && vivant.userName) || '');
     var canon = compteCanonique(session.sub) || session.sub;
     compteMemoriserSession(session);
@@ -1307,17 +1420,17 @@ function compteRestaurerTout(session, token, distantes, options) {
         if (window.__profilComplet) fermerCompte();
         if (options.silencieux) return etat;
         if (etat === 'restored' || etat === 'local') {
-            if (typeof v3Toast === 'function') v3Toast(nom ? ('Emploi du temps de ' + nom + '.') : 'Progression retrouvée.', 'success');
+            if (typeof v3Toast === 'function') v3Toast(nom ? compteLangue('Emploi du temps de ' + nom + '.', nom + '’s timetable.') : compteLangue('Progression retrouvée.', 'Progress restored.'), 'success');
         } else if (etat === 'uploaded' || etat === 'same') {
-            if (typeof v3Toast === 'function') v3Toast(nom ? (nom + ' est lié à ce compte Google.') : 'Sauvegarde liée à ton compte Google.', 'success');
+            if (typeof v3Toast === 'function') v3Toast(nom ? compteLangue(nom + ' est lié à ce compte Google.', nom + ' is linked to this Google account.') : compteLangue('Sauvegarde liée à ton compte Google.', 'Backup linked to your Google account.'), 'success');
         } else if (etat === 'echec') {
             if (choisi && compteUtile(choisi)) {
-                if (typeof v3Toast === 'function') v3Toast(nom ? ('Emploi du temps de ' + nom + '.') : 'Progression retrouvée.', 'success');
+                if (typeof v3Toast === 'function') v3Toast(nom ? compteLangue('Emploi du temps de ' + nom + '.', nom + '’s timetable.') : compteLangue('Progression retrouvée.', 'Progress restored.'), 'success');
             } else {
                 compteMessage('Connecté, mais la copie Google n’a pas pu être enregistrée. Réessaie.');
             }
         } else if (typeof v3Toast === 'function') {
-            v3Toast(nom ? ('Compte de ' + nom + '.') : 'Choisis ton prénom.', 'info');
+            v3Toast(nom ? compteLangue('Compte de ' + nom + '.', nom + '’s account.') : compteLangue('Choisis ton prénom.', 'Choose your first name.'), 'info');
         }
         return etat;
     });
@@ -1505,12 +1618,33 @@ function comptePublierMorceaux(session, data) {
 }
 
 /* Progression dans comptes/{uid} : renvoyée après un changement réel (regroupé sur
-   3 s), pour qu'une connexion sur un autre appareil retrouve le planning et les
+   2,5 s), pour qu'une connexion sur un autre appareil retrouve le planning et les
    réglages. Un appareil sans données n'écrit rien ; un état identique n'est pas
    réécrit (savedAt change à chaque sauvegarde locale, il est ignoré). Effacer
    localement ne touche pas au nuage. */
 var compteProgressionTimer = null;
 var compteProgressionDerniere = '';
+var compteProgressionRetryTimer = null;
+var compteProgressionEchecs = 0;
+function compteProgressionAnnulerReessai() {
+    if (compteProgressionRetryTimer) clearTimeout(compteProgressionRetryTimer);
+    compteProgressionRetryTimer = null;
+    compteProgressionEchecs = 0;
+}
+/* Après un échec, ne pas attendre un nouveau geste pour renvoyer le travail.
+   La temporisation est bornée et liée au compte qui a déclenché l'envoi. */
+function compteProgressionReessayer(sub, uid) {
+    if (compteProgressionRetryTimer) return;
+    var delai = Math.min(300000, 5000 * Math.pow(2, Math.min(compteProgressionEchecs++, 6)));
+    compteProgressionRetryTimer = setTimeout(function () {
+        compteProgressionRetryTimer = null;
+        if (!window.compteSession || window.compteSession.sub !== sub ||
+            typeof firebase === 'undefined' || !firebase.auth().currentUser || firebase.auth().currentUser.uid !== uid) return;
+        if (window.compteRestaurationEnCours) { compteProgressionReessayer(sub, uid); return; }
+        compteEcouterNuage();
+        compteProgressionEnregistrer();
+    }, delai);
+}
 
 /* Repère de synchronisation entre appareils (rechargement). Pour cet appareil, on garde seulement
    des empreintes courtes : la version du nuage vue en dernier (texte reçu ou envoyé), et l'empreinte
@@ -1555,12 +1689,16 @@ function compteEmpreinteAvecHorodatages(data) {
     } catch (e) { return ''; }
 }
 function compteVueLire() {
-    try { return JSON.parse(localStorage.getItem('studyPlanIB_progressionVue') || 'null'); } catch (e) { return null; }
+    try {
+        var vue = JSON.parse(localStorage.getItem('studyPlanIB_progressionVue') || 'null');
+        var sub = window.compteSession && window.compteSession.sub;
+        return vue && vue.sub && vue.sub !== sub ? null : vue;
+    } catch (e) { return null; }
 }
 function compteVueEcrire(texteNuage, empreinteLocale) {
     try {
         localStorage.setItem('studyPlanIB_progressionVue', JSON.stringify({
-            nuage: compteHachage(texteNuage), local: empreinteLocale
+            nuage: compteHachage(texteNuage), local: empreinteLocale, sub: (window.compteSession && window.compteSession.sub) || ''
         }));
     } catch (e) {}
 }
@@ -1568,6 +1706,24 @@ function compteLocalModifie(data) {
     var vue = compteVueLire();
     if (!vue || !vue.local) return true;
     return compteEmpreinteLocale(data) !== vue.local && compteEmpreinteAvecHorodatages(data) !== vue.local;
+}
+// Une flamme synchronisée séparément ne doit pas faire croire que le profil
+// entier a été édité : sinon les changements d'un autre appareil sont ignorés.
+function compteFlammeVueAvant() {
+    try {
+        if (typeof memoireLireEtat !== 'function') return null;
+        var vue = compteVueLire();
+        return vue && !compteLocalModifie(memoireLireEtat()) ? vue : null;
+    } catch (e) { return null; }
+}
+function compteFlammeVueApres(vue) {
+    try {
+        if (!vue || typeof memoireLireEtat !== 'function') return;
+        var actuelle = compteVueLire();
+        if (!actuelle || actuelle.local !== vue.local || actuelle.nuage !== vue.nuage || actuelle.sub !== vue.sub) return;
+        actuelle.local = compteEmpreinteLocale(memoireLireEtat());
+        localStorage.setItem('studyPlanIB_progressionVue', JSON.stringify(actuelle));
+    } catch (e) {}
 }
 function compteTexteProgression(doc) {
     if (!doc || doc.progression === undefined || doc.progression === null) return '';
@@ -1587,8 +1743,179 @@ function compteProgressionPlanifier() {
     compteProgressionTimer = setTimeout(function () {
         compteProgressionTimer = null;
         compteProgressionEnregistrer();
-    }, 3000);
+    }, 2500);
 }
+
+/* TEMPORAIRE — correction unique demandée pour ce compte. À retirer après
+   confirmation sur son appareil. La marque privée et la progression sont
+   écrites dans une même transaction, jamais un simple drapeau local. */
+function compteCorrectionCible(email) {
+    if (typeof crypto === 'undefined' || !crypto.subtle || typeof TextEncoder === 'undefined') return Promise.resolve(false);
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(compteEmailCle(email))).then(function (bits) {
+        var hex = Array.from(new Uint8Array(bits), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+        return hex === 'b88fc72c0540284a4eccc938b84d699c115e8a918222c011801d1b0c6dc5d8cd';
+    }).catch(function () { return false; });
+}
+function compteCorrectionFlammeUnique(session, user) {
+    var adresse = compteEmailCle(session && session.email);
+    if (!session || !session.sub || !adresse ||
+        !user || !user.uid || user.emailVerified !== true || compteEmailCle(user.email) !== adresse ||
+        !firebase.auth().currentUser || firebase.auth().currentUser.uid !== user.uid ||
+        !window.compteSession || window.compteSession.sub !== session.sub) return Promise.resolve(false);
+    var google = (user.providerData || []).filter(function (p) { return p && p.providerId === 'google.com'; })[0];
+    if (!google || google.uid !== session.sub) return Promise.resolve(false);
+    if (typeof boiteJourCle !== 'function') return Promise.resolve(false);
+    var jour = boiteJourCle(new Date());
+    var db = firebase.firestore();
+    var fiche = db.collection('comptes').doc(user.uid);
+    var ref = db.collection('progressions').doc(user.uid);
+    var cle = 'studyPlanIB_correctionFlamme18:' + user.uid;
+    return compteCorrectionCible(adresse).then(function (cible) {
+        if (!cible || !window.compteSession || window.compteSession.sub !== session.sub ||
+            !firebase.auth().currentUser || firebase.auth().currentUser.uid !== user.uid) return null;
+        return db.runTransaction(function (tx) {
+            return Promise.all([tx.get(fiche), tx.get(ref)]).then(function (docs) {
+                var compte = docs[0] && docs[0].exists ? docs[0].data() : {};
+                var doc = docs[1] && docs[1].exists ? docs[1].data() : null;
+                var progression;
+                try { progression = doc && JSON.parse(doc.progression); } catch (e) { return null; }
+                if (!progression || typeof progression !== 'object' || Array.isArray(progression) || !compteUtile(progression)) return null;
+                var marque = compte && compte.correctionFlamme18;
+                if (marque && marque.version === 1) return { progression: progression, appliquee: false };
+                /* Une horloge future doit être corrigée avant de modifier une série. */
+                if (String(progression.flammeJour || '') > jour) return null;
+                progression.flammes = 18;
+                progression.flammeJour = jour;
+                tx.set(ref, { progression: JSON.stringify(progression), progressionLe: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+                tx.set(fiche, { correctionFlamme18: { version: 1, jour: jour } }, { merge: true });
+                return { progression: progression, appliquee: true };
+            });
+        });
+    }).then(function (resultat) {
+        if (!resultat || !window.compteSession || window.compteSession.sub !== session.sub ||
+            !firebase.auth().currentUser || firebase.auth().currentUser.uid !== user.uid) return false;
+        var deja = localStorage.getItem(cle) === '1';
+        if (!resultat.appliquee && deja) return false;
+        var data = resultat.progression;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(data.flammeJour || '')) ||
+            !Number.isInteger(data.flammes) || data.flammes < 0) return false;
+        /* Ne changer que les copies locales identifiées comme appartenant à ce
+           compte ; les autres données des profils restent intactes. */
+        for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (!k || !/^(studyPlanIB_profil|studyPlanIB_sauvegarde|studyPlanIB_archive)(:|$)/.test(k)) continue;
+            var copie;
+            try { copie = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { continue; }
+            if (!copie || typeof copie !== 'object' || Array.isArray(copie)) continue;
+            var id = (copie.google && copie.google.sub) || copie.utilisateurId || '';
+            var mail = compteEmailCle(copie.google && copie.google.email);
+            var propre = id && compteMemeCompte(id, session.sub) && (!mail || mail === adresse) && comptePeutJoindreLocal(copie, session);
+            if (!propre) continue;
+            copie.flammes = data.flammes;
+            copie.flammeJour = data.flammeJour;
+            localStorage.setItem(k, JSON.stringify(copie));
+        }
+        localStorage.setItem('studyPlanIB_flamme', String(data.flammes));
+        localStorage.setItem('studyPlanIB_flammeJour', data.flammeJour);
+        localStorage.setItem(cle, '1');
+        /* Au retour d'un autre appareil, appliquer ensuite le cycle normal. */
+        var n = typeof boiteFlammes === 'function' ? boiteFlammes() : data.flammes;
+        if (typeof memoireSauvegarder === 'function') memoireSauvegarder();
+        var planning = document.getElementById('joursCompte');
+        var soutien = document.getElementById('streakCount');
+        var focus = document.getElementById('focusFlamme');
+        if (planning) planning.textContent = String(n);
+        if (soutien) soutien.textContent = n + ' jour' + (n > 1 ? 's' : '');
+        if (focus) focus.textContent = String(n);
+        return true;
+    }).catch(function (err) {
+        console.warn('Correction ponctuelle de la série non appliquée', err);
+        return false;
+    });
+}
+
+
+/* Correction exceptionnelle, désactivée après son échéance UTC. */
+function compteCorrectionFlamme30(session, user) {
+    if (Date.now() >= Date.parse('2026-12-16T21:35:00Z')) return Promise.resolve(false);
+    var adresse = compteEmailCle(session && session.email);
+    if (!session || !session.sub || !adresse ||
+        !user || !user.uid || user.emailVerified !== true || compteEmailCle(user.email) !== adresse ||
+        !firebase.auth().currentUser || firebase.auth().currentUser.uid !== user.uid ||
+        !window.compteSession || window.compteSession.sub !== session.sub) return Promise.resolve(false);
+    var google = (user.providerData || []).filter(function (p) { return p && p.providerId === 'google.com'; })[0];
+    if (!google || google.uid !== session.sub) return Promise.resolve(false);
+    if (typeof boiteJourCle !== 'function') return Promise.resolve(false);
+    var jour = boiteJourCle(new Date());
+    var db = firebase.firestore();
+    var fiche = db.collection('comptes').doc(user.uid);
+    var ref = db.collection('progressions').doc(user.uid);
+    var cle = 'studyPlanIB_correctionFlamme30:' + user.uid;
+    return compteCorrectionCible(adresse).then(function (cible) {
+        if (!cible || !window.compteSession || window.compteSession.sub !== session.sub ||
+            !firebase.auth().currentUser || firebase.auth().currentUser.uid !== user.uid) return null;
+        return db.runTransaction(function (tx) {
+            return Promise.all([tx.get(fiche), tx.get(ref)]).then(function (docs) {
+                if (Date.now() >= Date.parse('2026-12-16T21:35:00Z')) return null;
+                var compte = docs[0] && docs[0].exists ? docs[0].data() : {};
+                var doc = docs[1] && docs[1].exists ? docs[1].data() : null;
+                var progression;
+                try { progression = doc && JSON.parse(doc.progression); } catch (e) { return null; }
+                if (!progression || typeof progression !== 'object' || Array.isArray(progression) || !compteUtile(progression)) return null;
+                var marque = compte && compte.correctionFlamme30;
+                if (marque && marque.version === 1) return { progression: progression, appliquee: false };
+                /* Une horloge future doit être corrigée avant de modifier une série. */
+                if (String(progression.flammeJour || '') > jour) return null;
+                progression.flammes = 30;
+                progression.flammeJour = jour;
+                tx.set(ref, { progression: JSON.stringify(progression), progressionLe: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+                tx.set(fiche, { correctionFlamme30: { version: 1, jour: jour } }, { merge: true });
+                return { progression: progression, appliquee: true };
+            });
+        });
+    }).then(function (resultat) {
+        if (!resultat || !window.compteSession || window.compteSession.sub !== session.sub ||
+            !firebase.auth().currentUser || firebase.auth().currentUser.uid !== user.uid) return false;
+        var deja = localStorage.getItem(cle) === '1';
+        if (!resultat.appliquee && deja) return false;
+        var data = resultat.progression;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(data.flammeJour || '')) ||
+            !Number.isInteger(data.flammes) || data.flammes < 0) return false;
+        /* Ne changer que les copies locales identifiées comme appartenant à ce
+           compte ; les autres données des profils restent intactes. */
+        for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (!k || !/^(studyPlanIB_profil|studyPlanIB_sauvegarde|studyPlanIB_archive)(:|$)/.test(k)) continue;
+            var copie;
+            try { copie = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { continue; }
+            if (!copie || typeof copie !== 'object' || Array.isArray(copie)) continue;
+            var id = (copie.google && copie.google.sub) || copie.utilisateurId || '';
+            var mail = compteEmailCle(copie.google && copie.google.email);
+            var propre = id && compteMemeCompte(id, session.sub) && (!mail || mail === adresse) && comptePeutJoindreLocal(copie, session);
+            if (!propre) continue;
+            copie.flammes = data.flammes;
+            copie.flammeJour = data.flammeJour;
+            localStorage.setItem(k, JSON.stringify(copie));
+        }
+        localStorage.setItem('studyPlanIB_flamme', String(data.flammes));
+        localStorage.setItem('studyPlanIB_flammeJour', data.flammeJour);
+        localStorage.setItem(cle, '1');
+        /* Au retour d'un autre appareil, appliquer ensuite le cycle normal. */
+        var n = typeof boiteFlammes === 'function' ? boiteFlammes() : data.flammes;
+        if (typeof memoireSauvegarder === 'function') memoireSauvegarder();
+        var planning = document.getElementById('joursCompte');
+        var soutien = document.getElementById('streakCount');
+        var focus = document.getElementById('focusFlamme');
+        if (planning) planning.textContent = String(n);
+        if (soutien) soutien.textContent = n + ' jour' + (n > 1 ? 's' : '');
+        if (focus) focus.textContent = String(n);
+        return true;
+    }).catch(function (err) {
+        console.warn('Correction ponctuelle de la série non appliquée', err);
+        return false;
+    });
+}
+
 
 /* Changement de série de flammes : seule la série part vers le nuage, sur la copie du nuage. Envoyer tout
    le profil ici renverrait une copie peut-être plus ancienne (un autre téléphone a pu retirer une activité)
@@ -1598,48 +1925,67 @@ function compteFlammesPousser() {
     if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length || !firebase.firestore) return;
     var user = firebase.auth().currentUser;
     if (!user || !user.uid || !window.compteSession || !window.compteSession.sub) return;
-    var ref = firebase.firestore().collection('progressions').doc(user.uid);
-    ref.get().then(function (snap) {
-        var distant = snap && snap.exists ? snap.data() : null;
-        if (!distant || !distant.progression) return;
-        var texte = null;
-        try { texte = JSON.parse(distant.progression); } catch (e) { texte = null; }
-        if (!texte || typeof texte !== 'object') return;
-        var locale = { flammeJour: localStorage.getItem('studyPlanIB_flammeJour') || '', flammes: parseInt(localStorage.getItem('studyPlanIB_flamme') || '0', 10) || 0 };
-        var choisie = typeof compteFlammeChoisie === 'function' ? compteFlammeChoisie([{ flammeJour: texte.flammeJour, flammes: texte.flammes }, locale]) : null;
-        if (!choisie) return;
-        /* Une date plus ancienne que celle du nuage ne remplace jamais le nuage (horloge en avance ailleurs). */
-        if (String(choisie.flammeJour) < String(texte.flammeJour || '')) { if (typeof memoireRestaurerFlamme === 'function') memoireRestaurerFlamme(texte); return; }
-        if (choisie.flammeJour === texte.flammeJour && choisie.flammes === texte.flammes) {
+    var db = firebase.firestore();
+    var ref = db.collection('progressions').doc(user.uid);
+    var locale = { flammeJour: localStorage.getItem('studyPlanIB_flammeJour') || '', flammes: parseInt(localStorage.getItem('studyPlanIB_flamme') || '0', 10) || 0 };
+    var jourActif = window.__flammeActiviteJour === locale.flammeJour ? locale.flammeJour : '';
+    return db.runTransaction(function (tx) {
+        return tx.get(ref).then(function (snap) {
+            var distant = snap && snap.exists ? snap.data() : null;
+            if (!distant || !distant.progression) return null;
+            var texte;
+            try { texte = JSON.parse(distant.progression); } catch (e) { return null; }
+            if (!texte || typeof texte !== 'object') return null;
+            var copies = [{ flammeJour: texte.flammeJour, flammes: texte.flammes }, locale];
+            // Si l'appareil avait une copie en retard, appliquer le geste du
+            // jour à la série du nuage avant de départager les deux copies.
+            // Une transaction concurrente déjà datée d'aujourd'hui ne compte pas deux fois.
+            if (jourActif && /^\d{4}-\d{2}-\d{2}$/.test(String(texte.flammeJour || '')) && texte.flammeJour < jourActif) {
+                var ecart = compteEcartJours(texte.flammeJour, jourActif);
+                if (ecart > 0) copies.push({ flammeJour: jourActif, flammes: ecart <= 3 ? Math.max(0, Number(texte.flammes) || 0) + 1 : 0 });
+            }
+            var choisie = compteFlammeChoisie(copies);
+            if (choisie && String(choisie.flammeJour) >= String(texte.flammeJour || '') &&
+                (choisie.flammeJour !== texte.flammeJour || choisie.flammes !== texte.flammes)) {
+                texte.flammeJour = choisie.flammeJour;
+                texte.flammes = choisie.flammes;
+                tx.set(ref, { progression: JSON.stringify(texte), progressionLe: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+            }
+            return texte;
+        });
+    }).then(function (texte) {
+        if (texte && firebase.auth().currentUser && firebase.auth().currentUser.uid === user.uid) {
             if (typeof memoireRestaurerFlamme === 'function') memoireRestaurerFlamme(texte);
-            return;
+            return compteFlammesProjeter(user);
         }
-        texte.flammeJour = choisie.flammeJour;
-        texte.flammes = choisie.flammes;
-        return ref.set({
-            progression: JSON.stringify(texte),
-            progressionLe: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
     }).catch(function (err) { console.warn('Série de flammes non envoyée', err); });
+}
+
+/* La projection est séparée : si l'accès aux fiches admin est refusé, cela ne
+   doit jamais empêcher la sauvegarde privée de la série. Sa transaction relit
+   la progression pour ne pas publier la réponse périmée d'un autre appareil. */
+function compteFlammesProjeter(user) {
+    var db = firebase.firestore();
+    return db.runTransaction(function (tx) {
+        return tx.get(db.collection('progressions').doc(user.uid)).then(function (snap) {
+            var data = null;
+            try {
+                var brut = snap && snap.exists && (snap.data() || {}).progression;
+                data = typeof brut === 'string' ? JSON.parse(brut) : brut;
+            } catch (e) {}
+            if (!data || !/^\d{4}-\d{2}-\d{2}$/.test(String(data.flammeJour || '')) ||
+                !Number.isInteger(data.flammes) || data.flammes < 0 || data.flammes > 100000) return;
+            tx.set(db.collection('documents').doc(user.uid), {
+                uid: user.uid, flammes: data.flammes, flammeJour: data.flammeJour
+            }, { merge: true });
+        });
+    }).catch(function (err) { console.warn('Série indisponible dans la fiche admin', err); });
 }
 
 /* Avant chaque envoi, la série de flammes est comparée à celle du nuage. Sans cela, un téléphone qui
    a recalculé le jour à partir d'une ancienne série écraserait la bonne valeur (ex. 8 au lieu de 11). */
 function compteProgressionEnregistrer() {
-    if (window.compteRestaurationEnCours) return;
-    if (compteApiSeule()) return compteProgressionEnvoyerApi();
-    if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return;
-    var user = firebase.auth().currentUser;
-    if (!user || !user.uid) return compteProgressionEnvoyer();
-    /* Copie du nuage déjà reçue en direct : envoi immédiat, sans attendre une lecture (sinon un envoi
-       plus ancien pourrait arriver après un retrait fait entre-temps). */
-    if (window.compteNuageVu && window.compteNuageVu.progression) {
-        compteFlammesDuNuage(window.compteNuageVu);
-        return compteProgressionEnvoyer();
-    }
-    return firebase.firestore().collection('progressions').doc(user.uid).get().then(function (snap) {
-        if (snap && snap.exists) compteFlammesDuNuage(snap.data());
-    }).catch(function () {}).then(function () { compteProgressionEnvoyer(); });
+    return compteProgressionEnvoyer();
 }
 
 /* Garde la série de flammes la plus juste entre ce téléphone et la copie du nuage (même règle que
@@ -1655,48 +2001,89 @@ function compteFlammesDuNuage(distant) {
     if (apres !== avant && typeof boiteFlammes === 'function') boiteFlammes();
 }
 
+/* Une seule transaction par appareil à la fois. Le serveur compare et réessaie
+   si un autre appareil écrit pendant la lecture : aucun « dernier envoi » ne
+   doit écraser sans fusion une modification déjà arrivée sur le serveur. */
+var compteProgressionEnCours = null;
 function compteProgressionEnvoyer() {
-    if (window.compteRestaurationEnCours) return;
-    if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return;
+    if (window.compteRestaurationEnCours) return Promise.resolve();
+    if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return Promise.resolve();
     var user = firebase.auth().currentUser;
-    if (!user || !user.uid || typeof memoireLireEtat !== 'function') return;
-    var data = null;
-    try { data = memoireLireEtat(); } catch (e) { return; }
-    if (!data || !compteUtile(data)) return;
-    /* Profil « complet » sans classe ni matières : copie cassée, jamais envoyée pour remplacer le nuage. */
-    if (compteProfilIncomplet(data)) return;
-    /* Le stockage local suit ce qui est envoyé : un rechargement repart de l'état envoyé, jamais
-       d'une copie plus ancienne restée sur l'appareil après une restauration. */
+    var session = window.compteSession;
+    if (!user || !user.uid || !session || !session.sub || typeof memoireLireEtat !== 'function') return Promise.resolve();
+    if (compteProgressionEnCours) {
+        return compteProgressionEnCours.then(function () { return compteProgressionEnvoyer(); });
+    }
+    /* Sauver d'abord date les changements et pose les suppressions. */
     if (typeof memoireSauvegarder === 'function') memoireSauvegarder();
+    var data;
+    try { data = memoireLireEtat(); } catch (e) { return Promise.resolve(); }
+    if (!data || !compteUtile(data) || compteProfilIncomplet(data)) return Promise.resolve();
     var empreinteLocale = compteEmpreinteLocale(data);
     var neuve = compteSansDocuments(data);
     delete neuve.savedAt;
     var empreinte = JSON.stringify(neuve);
-    var progressionChangee = empreinte !== compteProgressionDerniere;
-    var subEnvoi = window.compteSession && window.compteSession.sub;
-    var nom = (subEnvoi && compteNomReference(subEnvoi)) || compteNormaliserNom(data.userName) || (subEnvoi ? (compteNomLie(subEnvoi) || '') : '');
+    var nom = compteNomReference(session.sub) || compteNormaliserNom(data.userName) || compteNomLie(session.sub) || '';
     if (nom) neuve.userName = nom;
-    if (nom && !data.userName) data.userName = nom;
-    /* La date de sauvegarde reste dans le texte envoyé : sans elle, la copie du nuage
-       paraît « très ancienne » à la fusion des activités et perd celles qui ont une suppression
-       dans le registre (second téléphone sans activités). */
-    var texte = JSON.stringify(Object.assign({}, neuve, { savedAt: new Date().toISOString() }));
-    var ecritures = [];
-    if (progressionChangee) {
-        ecritures.push(firebase.firestore().collection('progressions').doc(user.uid).set({
-            /* Texte JSON : Firestore refuse les tableaux dans un tableau (planning figé
-               emploiFige.jours). compteProgressionFirebase relit le texte. */
-            progression: texte,
-            progressionLe: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true }).then(function () {
-            compteProgressionDerniere = empreinte;
-            compteVueEcrire(texte, empreinteLocale);
-            if (nom && subEnvoi) compteNomReferenceEcrire(subEnvoi, nom);
-        }));
+    neuve.savedAt = data.savedAt || new Date().toISOString();
+    var db = firebase.firestore();
+    var ref = db.collection('progressions').doc(user.uid);
+    var envoi;
+    if (empreinte === compteProgressionDerniere) {
+        envoi = Promise.resolve(null);
+    } else {
+        envoi = Promise.resolve().then(function () { return db.runTransaction(function (tx) {
+            return tx.get(ref).then(function (snap) {
+                var doc = snap && snap.exists ? snap.data() : null;
+                var distante = doc && doc.progression;
+                if (typeof distante === 'string') {
+                    try { distante = JSON.parse(distante); } catch (e) { throw new Error('Progression distante illisible'); }
+                }
+                if (distante && (typeof distante !== 'object' || !compteUtile(distante))) {
+                    throw new Error('Progression distante invalide');
+                }
+                var fusion = distante ? compteFusionnerProfils([neuve, distante]) : neuve;
+                if (!fusion || compteProfilIncomplet(fusion)) throw new Error('Fusion de progression invalide');
+                var texte = JSON.stringify(fusion);
+                tx.set(ref, { progression: texte, progressionLe: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+                return { texte: texte, fusion: fusion };
+            });
+        }); });
     }
-    /* La fiche documents/{uid} suit chaque changement, indépendamment de la progression. */
-    ecritures.push(compteFicheEnregistrer(user, data));
-    Promise.all(ecritures).catch(function (err) { console.warn('Progression non enregistrée', err); });
+    compteProgressionEnCours = envoi.then(function (resultat) {
+        /* Ne jamais appliquer ni marquer une réponse pour un compte qui a changé. */
+        if (!window.compteSession || window.compteSession.sub !== session.sub ||
+            !firebase.auth().currentUser || firebase.auth().currentUser.uid !== user.uid) return;
+        if (resultat) {
+            var courant = memoireLireEtat();
+            if (compteEmpreinteLocale(courant) === empreinteLocale) {
+                window.compteRestaurationEnCours = true;
+                try {
+                    if (!compteEquivalent(resultat.fusion, compteSansDocuments(courant))) compteBasculer(resultat.fusion, session);
+                    var apres = memoireLireEtat();
+                    compteVueEcrire(resultat.texte, compteEmpreinteLocale(apres));
+                    var nu = compteSansDocuments(apres); delete nu.savedAt;
+                    compteProgressionDerniere = JSON.stringify(nu);
+                } finally { window.compteRestaurationEnCours = false; }
+            } else {
+                /* Un nouveau geste est arrivé pendant le réseau : il reste local
+                   et sera fusionné avec le résultat dans un second envoi. */
+                compteProgressionPlanifier();
+            }
+            if (nom) compteNomReferenceEcrire(session.sub, nom);
+        }
+        compteProgressionAnnulerReessai();
+        return compteFicheEnregistrer(user, memoireLireEtat()).catch(function (err) {
+            // La projection administrative n'invalide pas une progression privée déjà écrite.
+            console.warn('Fiche non enregistrée', err);
+        });
+    }).catch(function (err) {
+        /* Aucun repère de succès en cas d'échec : les données restent locales. */
+        console.warn('Progression non enregistrée', err);
+        if (window.compteSession && window.compteSession.sub === session.sub &&
+            firebase.auth().currentUser && firebase.auth().currentUser.uid === user.uid) compteProgressionReessayer(session.sub, user.uid);
+    }).then(function () { compteProgressionEnCours = null; });
+    return compteProgressionEnCours;
 }
 
 /* Fiche de l'élève, collection documents/{uid} : ce qu'il a modifié, lisible par
@@ -1771,14 +2158,37 @@ function compteFicheEnregistrer(user, data) {
     var fiche = compteFicheDonnees(data, user.uid);
     var empreinte = JSON.stringify(fiche);
     if (empreinte === compteFicheDerniere) return Promise.resolve();
-    fiche.misAJourLe = firebase.firestore.FieldValue.serverTimestamp();
-    return firebase.firestore().collection('documents').doc(user.uid).set(fiche, { merge: true })
-        .then(function () {
-            compteFicheDerniere = empreinte;
-            compteDocumentsDerniers = fiche.iaDocs || compteDocumentsDerniers;
-        }, function (err) {
-            console.warn('Fiche élève non enregistrée', err);
+    var db = firebase.firestore();
+    var progression = db.collection('progressions').doc(user.uid);
+    var documentRef = db.collection('documents').doc(user.uid);
+    /* Lire la progression dans la transaction évite qu'une fiche tardive
+       écrase la série mise à jour par un autre appareil. */
+    return db.runTransaction(function (tx) {
+        return tx.get(progression).then(function (snap) {
+            var source = null;
+            try {
+                var donnees = snap && snap.exists && (snap.data() || {}).progression;
+                source = typeof donnees === 'string' ? JSON.parse(donnees) : donnees;
+            } catch (e) {}
+            var copie = Object.assign({}, fiche);
+            if (source && /^\d{4}-\d{2}-\d{2}$/.test(String(source.flammeJour || '')) &&
+                Number.isInteger(source.flammes) && source.flammes >= 0 && source.flammes <= 100000) {
+                copie.flammes = source.flammes;
+                copie.flammeJour = source.flammeJour;
+            } else {
+                /* Pas de valeur vérifiée : conserver celle déjà présente, sans inventer zéro. */
+                delete copie.flammes; delete copie.flammeJour;
+            }
+            copie.misAJourLe = firebase.firestore.FieldValue.serverTimestamp();
+            tx.set(documentRef, copie, { merge: true });
         });
+    }).then(function () {
+        if (!firebase.auth().currentUser || firebase.auth().currentUser.uid !== user.uid) return;
+        compteFicheDerniere = empreinte;
+        compteDocumentsDerniers = fiche.iaDocs || compteDocumentsDerniers;
+    }, function (err) {
+        console.warn('Fiche élève non enregistrée', err);
+    });
 }
 
 /* Documents IA de l'élève : collection documents/{uid}, texte JSON, même UID. */
@@ -1911,9 +2321,12 @@ function compteRetrouverApresChargement(essai) {
     }).then(function () {
         var courant = typeof memoireLireEtat === 'function' ? memoireLireEtat() : null;
         if (courant) compteFigerNom(session, [courant]);
-        window.compteRestaurationEnCours = false;
-        compteEcouterNuage();
-        return comptePublierProgression(session);
+        var user = window.firebase && firebase.apps && firebase.apps.length ? firebase.auth().currentUser : null;
+        return compteCorrectionFlammeUnique(session, user).then(function () { return compteCorrectionFlamme30(session, user); }).then(function () {
+            window.compteRestaurationEnCours = false;
+            compteEcouterNuage();
+            return comptePublierProgression(session);
+        });
     }).catch(function () {
         window.compteRestaurationEnCours = false;
     });
@@ -2027,184 +2440,6 @@ function compteConnexionGoogle() {
     return compteAfficherBoutonGoogle();
 }
 
-/* ---------- Connexion par email et mot de passe (backend Studyplan seul) ---------- */
-var compteModeEmail = 'connexion';
-
-function compteChoisirMode(mode) {
-    compteModeEmail = mode === 'inscription' ? 'inscription' : 'connexion';
-    var inscription = compteModeEmail === 'inscription';
-    var oc = document.getElementById('compteOngletConnexion');
-    var oi = document.getElementById('compteOngletInscription');
-    if (oc) oc.setAttribute('aria-selected', inscription ? 'false' : 'true');
-    if (oi) oi.setAttribute('aria-selected', inscription ? 'true' : 'false');
-    var nom = document.getElementById('compteEmailNom');
-    if (nom) nom.hidden = !inscription;
-    var mdp = document.getElementById('compteMotDePasse');
-    if (mdp) mdp.setAttribute('autocomplete', inscription ? 'new-password' : 'current-password');
-    var bouton = document.getElementById('compteEmailBouton');
-    if (bouton) bouton.textContent = inscription ? 'Créer mon compte' : 'Se connecter';
-    compteMessageFormulaire('');
-}
-
-/* Le message s'affiche sous le formulaire, là où l'élève regarde (pas en bas de la fenêtre). */
-function compteMessageFormulaire(texte) {
-    var el = document.getElementById('compteEmailMessage');
-    if (!el) { compteMessage(texte); return; }
-    el.hidden = !texte;
-    el.textContent = texte || '';
-}
-
-function compteMessageEmail(err) {
-    var statut = err && err.status;
-    if (statut === 409) return 'Un compte existe déjà avec cette adresse. Connecte-toi.';
-    if (statut === 401) return 'Email ou mot de passe incorrect.';
-    if (statut === 400) return 'Vérifie l’adresse email et choisis un mot de passe d’au moins 8 caractères.';
-    if (statut === 429) return 'Trop d’essais. Réessaie dans quelques minutes.';
-    if (!statut) return 'Le serveur StudyPlanIb est injoignable. Vérifie que le backend est démarré.';
-    return 'La connexion a échoué. Réessaie.';
-}
-
-function compteEnvoyerEmail(ev) {
-    if (ev && ev.preventDefault) ev.preventDefault();
-    if (!window.StudyplanApi || !StudyplanApi.actif()) {
-        compteMessageFormulaire('Le serveur StudyPlanIb n’est pas configuré sur cette adresse.');
-        return false;
-    }
-    var email = ((document.getElementById('compteEmailChamp') || {}).value || '').trim();
-    var mdp = (document.getElementById('compteMotDePasse') || {}).value || '';
-    var nom = ((document.getElementById('compteEmailNom') || {}).value || '').trim();
-    var inscription = compteModeEmail === 'inscription';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { compteMessageFormulaire('Entre une adresse email valide.'); return false; }
-    if (inscription && !nom) { compteMessageFormulaire('Entre ton prénom.'); return false; }
-    if (inscription && mdp.length < 8) { compteMessageFormulaire('Le mot de passe doit faire au moins 8 caractères.'); return false; }
-    if (!mdp) { compteMessageFormulaire('Entre ton mot de passe.'); return false; }
-    var bouton = document.getElementById('compteEmailBouton');
-    if (bouton) { bouton.disabled = true; bouton.textContent = 'Un instant…'; }
-    compteMessageFormulaire('');
-    var appel = inscription ? StudyplanApi.inscription(email, mdp, nom) : StudyplanApi.connexionEmail(email, mdp);
-    appel.then(function (reponse) {
-        return compteOuvrirSessionEmail(reponse.user);
-    }).then(function () {
-        var champ = document.getElementById('compteMotDePasse');
-        if (champ) champ.value = '';
-    }).catch(function (err) {
-        compteMessageFormulaire(compteMessageEmail(err));
-    }).then(function () {
-        if (bouton) {
-            bouton.disabled = false;
-            bouton.textContent = inscription ? 'Créer mon compte' : 'Se connecter';
-        }
-    });
-    return false;
-}
-
-/* Ouvre la session locale d'un compte email : la progression vient du backend
-   (comme la copie du nuage pour un compte Google), puis tout est renvoyé au backend. */
-function compteOuvrirSessionEmail(user) {
-    var session = compteSessionDepuis({ sub: 'api-' + user.id, name: user.name, email: user.email, picture: '', given_name: user.name });
-    session.fournisseur = 'email';
-    if (typeof sauvegardeCapturer === 'function' && typeof sauvegardeEcrireLocal === 'function') {
-        var instant = sauvegardeCapturer();
-        if (instant) sauvegardeEcrireLocal('locale', instant, false);
-    }
-    compteMemoriserSession(session);
-    window.compteRestaurationEnCours = true;
-    return StudyplanApi.etat().catch(function () { return null; }).then(function (etat) {
-        var copie = etat ? compteProgressionFirebase({ progression: JSON.stringify(etat) }) : null;
-        var distantes = [];
-        if (copie) {
-            compteBasculer(copie, session);
-            distantes = [copie];
-        }
-        return compteRestaurerTout(session, null, distantes, copie ? { nuageDeReference: true } : null);
-    }).then(function () {
-        var courant = typeof memoireLireEtat === 'function' ? memoireLireEtat() : null;
-        compteFigerNom(session, courant ? [courant] : []);
-        window.compteRestaurationEnCours = false;
-        if (typeof memoireSauvegarder === 'function') memoireSauvegarder();
-        compteRafraichir();
-        compteProgressionEnvoyerApi();
-        compteApiSynchroDemarrer();
-        compteApresConnexion();
-    }).catch(function (err) {
-        window.compteRestaurationEnCours = false;
-        throw err;
-    });
-}
-
-/* Compte email : pas de Firebase, la progression part directement vers le backend. */
-function compteApiSeule() {
-    return !!(window.StudyplanApi && StudyplanApi.connecte() && window.compteSession && window.compteSession.fournisseur === 'email');
-}
-
-function compteProgressionEnvoyerApi() {
-    if (window.compteRestaurationEnCours || typeof memoireLireEtat !== 'function') return;
-    var data = null;
-    try { data = memoireLireEtat(); } catch (e) { return; }
-    if (!data || !compteUtile(data) || compteProfilIncomplet(data)) return;
-    if (typeof memoireSauvegarder === 'function') memoireSauvegarder();
-    var etat;
-    try { etat = JSON.parse(JSON.stringify(data)); } catch (e) { return; }
-    delete etat.google;
-    delete etat.utilisateurId;
-    if (Array.isArray(etat.iaDocs)) {
-        etat.iaDocs = etat.iaDocs.slice(0, 20).map(function (d) {
-            return { nom: String(d.nom || '').slice(0, 200), texte: String(d.texte || '').slice(0, 6000), quand: String(d.quand || '').slice(0, 100), type: String(d.type || '').slice(0, 100), taille: Number(d.taille) || 0 };
-        });
-    }
-    var sansDate = Object.assign({}, etat);
-    delete sansDate.savedAt;
-    var empreinte = JSON.stringify(sansDate);
-    if (empreinte === compteProgressionDerniere) return;
-    var empreinteLocale = compteEmpreinteLocale(data);
-    StudyplanApi.sauverEtat(etat).then(function (reponse) {
-        compteProgressionDerniere = empreinte;
-        /* Repère de synchronisation : la version du serveur après cet envoi, et le contenu local envoyé. */
-        compteVueEcrire(JSON.stringify(reponse || {}), empreinteLocale);
-    }).catch(function (err) { console.warn('Progression non enregistrée sur le backend', err); });
-}
-
-/* Synchronisation en direct d'un compte email : toutes les 20 s (et au retour sur l'onglet), le site lit
-   l'état du serveur. S'il a changé depuis un autre appareil et que cet appareil n'a rien en attente,
-   la copie du serveur est appliquée. Une modification locale non envoyée l'emporte (elle part dans 3 s). */
-var compteApiMinuteur = null;
-
-function compteApiSynchroTour() {
-    if (!compteApiSeule() || document.hidden || window.compteRestaurationEnCours || compteProgressionTimer) return;
-    if (typeof memoireLireEtat !== 'function') return;
-    StudyplanApi.etat().then(function (etat) {
-        if (!compteApiSeule() || compteProgressionTimer || window.compteRestaurationEnCours) return;
-        var texte = JSON.stringify(etat || {});
-        if (!compteNuageChangeAilleurs(texte)) return;
-        var locale = null;
-        try { locale = memoireLireEtat(); } catch (e) { locale = null; }
-        if (!locale || compteLocalModifie(locale)) return;
-        var data = compteProgressionFirebase({ progression: texte });
-        if (!data) return;
-        window.compteRestaurationEnCours = true;
-        try {
-            compteBasculer(data, window.compteSession);
-            compteVueEcrire(texte, compteEmpreinteLocale(memoireLireEtat()));
-            if (typeof v3Toast === 'function') v3Toast('Mis à jour depuis ton autre appareil.', 'info');
-        } catch (e) {
-            console.warn('Copie du serveur non appliquée', e);
-        } finally {
-            window.compteRestaurationEnCours = false;
-        }
-    }).catch(function () {});
-}
-
-function compteApiSynchroDemarrer() {
-    /* Plus de synchronisation automatique en continu (toutes les 20 s, ni au retour sur l'onglet) :
-       la page ne se met plus à jour toute seule. L'état du serveur n'est lu qu'une fois, à l'ouverture. */
-    compteApiSynchroTour();
-}
-
-function compteApiSynchroArreter() {
-    if (compteApiMinuteur) clearInterval(compteApiMinuteur);
-    compteApiMinuteur = null;
-}
-
 function compteChargerScript(url) {
     return new Promise(function (resolve, reject) {
         var deja = document.querySelector('script[src="' + url + '"]');
@@ -2220,10 +2455,7 @@ function compteChargerScript(url) {
 var compteFirebasePromesse = null;
 
 function compteChargerFirebase() {
-    if (window.firebase && firebase.apps && firebase.apps.length) {
-        if (window.StudyplanApi) StudyplanApi.brancherFirestore(firebase);
-        return Promise.resolve(firebase);
-    }
+    if (window.firebase && firebase.apps && firebase.apps.length) return Promise.resolve(firebase);
     /* Un seul chargement à la fois : deux appels simultanés voyaient le
        script déjà posé, le croyaient chargé, et `firebase` n'existait
        pas encore. */
@@ -2238,7 +2470,6 @@ function compteChargerFirebase() {
         .then(function () {
             if (!window.firebase) throw new Error('firebase');
             if (!firebase.apps.length) firebase.initializeApp(cfg);
-            if (window.StudyplanApi) StudyplanApi.brancherFirestore(firebase);
             return firebase;
         })
         .catch(function (err) {
@@ -2359,10 +2590,6 @@ function compteFirebaseOuvrir(session, idToken) {
         var cred = firebase.auth.GoogleAuthProvider.credential(idToken);
         return firebase.auth().signInWithCredential(cred);
     }).then(function (result) {
-        /* Le backend Studyplan ouvre sa propre session avec le même jeton Google. */
-        if (!window.StudyplanApi || !StudyplanApi.actif()) return result;
-        return StudyplanApi.connexion(idToken).catch(function (e) { console.warn('Backend Studyplan injoignable', e); }).then(function () { return result; });
-    }).then(function (result) {
         var user = result && result.user;
         if (!user) return null;
         /* Une connexion vient d'aboutir : la boîte peut vérifier si ce
@@ -2401,6 +2628,15 @@ function compteOnCredential(resp) {
         return;
     }
     var session = compteSessionDepuis(payload);
+    /* Une empreinte du même compte prouve qu'un état local a déjà été
+       synchronisé ; sans ce repère une copie ancienne ne peut pas être
+       distinguée d'une modification hors ligne. */
+    var vueAvant = null;
+    try { vueAvant = JSON.parse(localStorage.getItem('studyPlanIB_progressionVue') || 'null'); } catch (e) {}
+    var proprietaireAvant = compteProprietairePrecedent();
+    var travailLocalPossible = !!(vueAvant && vueAvant.local && proprietaireAvant &&
+        compteMemeCompte(proprietaireAvant.sub, session.sub) &&
+        (!vueAvant.sub || compteMemeCompte(vueAvant.sub, session.sub)));
     if (typeof sauvegardeCapturer === 'function' && typeof sauvegardeEcrireLocal === 'function') {
         var instant = sauvegardeCapturer();
         if (instant) sauvegardeEcrireLocal('locale', instant, false);
@@ -2412,10 +2648,31 @@ function compteOnCredential(resp) {
             return Promise.all([compteFirebaseLireProgression(ouvert && ouvert.user), compteFirebaseLireDocuments(ouvert && ouvert.user)]).then(function (lus) {
                 var firebaseCopie = compteProgressionFirebase(lus[0]);
                 if (firebaseCopie && lus[1].length) firebaseCopie.iaDocs = lus[1];
-                /* À chaque connexion, la progression de progressions/{uid} est rechargée :
-                   elle remplace la copie locale de ce compte, même si la locale est plus riche. */
+                /* Une reconnexion du même compte ne doit pas écraser un travail
+                   fait hors ligne. Ne jamais mélanger les données d'un autre compte. */
                 if (firebaseCopie) {
-                    compteBasculer(firebaseCopie, session);
+                    var locale = typeof memoireLireEtat === 'function' ? memoireLireEtat() : null;
+                    var idLocal = locale && ((locale.google && locale.google.sub) || locale.utilisateurId);
+                    if (travailLocalPossible && idLocal && compteMemeCompte(idLocal, session.sub) && compteLocalModifie(locale)) {
+                        firebaseCopie = compteFusionnerProfils([locale, firebaseCopie]) || firebaseCopie;
+                    }
+                    /* Un autre compte : archiver l'ancien avant toute application
+                       de la copie reçue, dans compteRestaurerTout. */
+                    var autreCompte = proprietaireAvant && proprietaireAvant.sub && !compteMemeCompte(proprietaireAvant.sub, session.sub);
+                    /* Sur un appareil jamais lié, un simple changement de style
+                       local ne doit pas masquer une citation du compte. Une
+                       citation réellement saisie ici reste prioritaire selon la
+                       règle habituelle des réglages les plus récents. */
+                    var citationDistante = firebaseCopie.focusReglages && firebaseCopie.focusReglages.parametres && firebaseCopie.focusReglages.parametres.citationPersonnelle;
+                    var reglageLocal = typeof focusLireReglages === 'function' ? focusLireReglages() : null;
+                    if (!proprietaireAvant && !travailLocalPossible && citationDistante &&
+                        (!reglageLocal || !reglageLocal.citationPersonnelle) && typeof syncFocusLire === 'function') {
+                        try {
+                            var baseFocus = syncFocusLire(); baseFocus.modifieAt = 0;
+                            localStorage.setItem('studyPlanIB_focusReglages', JSON.stringify(baseFocus));
+                        } catch (e) {}
+                    }
+                    if (!autreCompte) compteBasculer(firebaseCopie, session);
                     distantes = [firebaseCopie];
                 }
                 return compteRestaurerTout(session, null, distantes, firebaseCopie ? { nuageDeReference: true } : null).then(function () {
@@ -2427,15 +2684,16 @@ function compteOnCredential(resp) {
         var courant = typeof memoireLireEtat === 'function' ? memoireLireEtat() : null;
         var nomLie = compteFigerNom(session, courant ? [courant] : []);
         var user = (ouvert && ouvert.user) || (window.firebase && firebase.apps && firebase.apps.length && firebase.auth().currentUser);
-        var suite = user ? compteFirebaseEcrire(user, nomLie, courant) : Promise.resolve();
+        var suite = user ? compteFirebaseEcrire(user, nomLie) : Promise.resolve();
         return suite.then(function () {
+            return compteCorrectionFlammeUnique(session, user).then(function () { return compteCorrectionFlamme30(session, user); });
+        }).then(function () {
             window.compteRestaurationEnCours = false;
             /* Le stockage local doit refléter ce qui vient d'être restauré : sinon un rechargement
                relit l'ancienne copie et la renvoie au nuage. */
             if (typeof memoireSauvegarder === 'function') memoireSauvegarder();
             compteRafraichir();
             compteEcouterNuage();
-            compteApresConnexion();
             /* À chaque connexion : vérifier la fiche de la semaine dans Firebase. */
             if (user && typeof boiteVerifierSemaine === 'function') {
                 setTimeout(function () { try { boiteVerifierSemaine(true); } catch (e) {} }, 2000);
@@ -2467,7 +2725,7 @@ function comptePreparerGoogle() {
             compteGisPret = true;
         }
         var texteInvite = document.getElementById('compteInviteTexte');
-        if (texteInvite && !compteCopieEnAttente) texteInvite.textContent = COMPTE_INVITE;
+        if (texteInvite && !compteCopieEnAttente) texteInvite.textContent = compteLangue(COMPTE_INVITE, 'Sign in with Google again to restore your timetable and information.');
         if (window.compteSession && window.compteSession.sub) {
             var deja = document.getElementById('googleBtnSlot');
             if (deja) deja.innerHTML = '';
@@ -2490,7 +2748,7 @@ function compteRafraichir() {
             btn.appendChild(img);
         }
         var nomUtilisateur = (typeof userName !== 'undefined' && userName) || (session && compteNomLie(session.sub)) || '';
-        btn.appendChild(document.createTextNode(session ? (nomUtilisateur || session.given_name || 'Compte') : 'Se connecter'));
+        btn.appendChild(document.createTextNode(session ? (nomUtilisateur || session.given_name || compteLangue('Compte', 'Account')) : compteLangue('Se connecter', 'Sign in')));
     }
     var profil = document.getElementById('compteProfil');
     var invite = document.getElementById('compteInvite');
@@ -2512,7 +2770,7 @@ function compteRafraichir() {
         var email = document.getElementById('compteEmail');
         var avatar = document.getElementById('compteAvatar');
 var nomLie = compteNomLie(session.sub) || (typeof userName !== 'undefined' ? userName : '');
-        if (nom) nom.textContent = nomLie || session.name || session.given_name || 'Compte Google';
+        if (nom) nom.textContent = nomLie || session.name || session.given_name || compteLangue('Compte Google', 'Google account');
         if (email) email.textContent = session.email || '';
         if (avatar) {
             avatar.hidden = !session.picture;
@@ -2528,9 +2786,9 @@ var nomLie = compteNomLie(session.sub) || (typeof userName !== 'undefined' ? use
     if (input && !input.value) input.value = compteClientId();
     var menuNom = document.getElementById('menuCompteNom');
     var menuDetail = document.getElementById('menuCompteDetail');
-    var nomMenu = session ? ((typeof userName !== 'undefined' && userName) || compteNomLie(session.sub) || session.given_name || 'Mon compte') : 'Mon compte';
+    var nomMenu = session ? ((typeof userName !== 'undefined' && userName) || compteNomLie(session.sub) || session.given_name || compteLangue('Mon compte', 'My account')) : compteLangue('Mon compte', 'My account');
     if (menuNom) menuNom.textContent = nomMenu;
-    if (menuDetail) menuDetail.textContent = session ? (session.email || 'Connecté avec Google') : 'Connexion Google';
+    if (menuDetail) menuDetail.textContent = session ? (session.email || compteLangue('Connecté avec Google', 'Signed in with Google')) : compteLangue('Connexion Google', 'Google sign-in');
     var setup = document.getElementById('compteSetup');
     if (setup && !compteClientId()) setup.open = true;
 }
@@ -2561,33 +2819,6 @@ function ouvrirCompte(depuisSection) {
 function fermerCompte() {
     var modal = document.getElementById('compteModal');
     if (modal) modal.classList.remove('active');
-    var accroche = document.getElementById('compteAccroche');
-    if (accroche) accroche.hidden = true;
-}
-
-/* « Commencer » sans compte : on ouvre l'inscription d'abord. */
-function compteOuvrirPourCommencer() {
-    ouvrirCompte();
-    compteChoisirMode('inscription');
-    var accroche = document.getElementById('compteAccroche');
-    if (accroche) accroche.hidden = false;
-    var nom = document.getElementById('compteEmailNom');
-    if (nom) setTimeout(function () { nom.focus(); }, 250);
-}
-
-/* Après une connexion ou une inscription réussie : profil terminé -> planning ;
-   sinon le parcours « Commencer » démarre, sans redemander le prénom. */
-function compteApresConnexion() {
-    var page = comptePageOuverte();
-    fermerCompte();
-    if (page === 'pomodoro' || page === 'seances') return;
-    var etat = typeof memoireLireEtat === 'function' ? memoireLireEtat() : null;
-    if (window.__profilComplet || (etat && etat.profilComplet)) {
-        compteOuvrirPlanning();
-        return;
-    }
-    if (page && page !== 'prenom') return;   /* déjà au milieu du parcours */
-    if (typeof demarrerOnboarding === 'function') demarrerOnboarding();
 }
 
 function compteEnregistrerClientId() {
@@ -2610,8 +2841,10 @@ function compteDeconnecter() {
         if (typeof memoireSauvegarder === 'function') memoireSauvegarder();
     }
     compteEcouterArreter();
-    compteApiSynchroArreter();
-    if (window.StudyplanApi) StudyplanApi.deconnexion();
+    compteProgressionAnnulerReessai();
+    if (compteProgressionTimer) { clearTimeout(compteProgressionTimer); compteProgressionTimer = null; }
+    window.compteNuageVu = null;
+    compteProgressionDerniere = '';
     window.compteSession = null;
     compteCopieEnAttente = false;
     compteJeton = '';
@@ -2634,16 +2867,16 @@ function compteDeconnecter() {
         if (typeof boiteMajMenu === 'function') boiteMajMenu();
     }
     compteRafraichir();
-    if (typeof v3Toast === 'function') v3Toast('Compte Google déconnecté. Le nom et l’emploi du temps restent liés à ce compte.', 'info');
+    if (typeof v3Toast === 'function') v3Toast(compteLangue('Compte Google déconnecté. Le nom et l’emploi du temps restent liés à ce compte.', 'Signed out of Google. The name and timetable remain linked to this account.'), 'info');
 }
 
 function compteImprimerSemaine() {
     var bouton = document.querySelector('#compteOutils button[onclick="compteImprimerSemaine()"]');
     if (bouton && bouton.disabled) return;
-    var libelle = 'Imprimer mon emploi du temps de la semaine';
+    var libelle = function () { return compteLangue('Imprimer mon emploi du temps de la semaine', 'Print my weekly timetable'); };
     if (bouton) {
         bouton.disabled = true;
-        bouton.textContent = 'Préparation…';
+        bouton.textContent = compteLangue('Préparation…', 'Preparing…');
     }
     var polices = Promise.resolve();
     if (document.fonts && document.fonts.load) {
@@ -2661,7 +2894,7 @@ function compteImprimerSemaine() {
         var zone = document.createElement('div');
         zone.id = 'impressionSemaine';
         var image = new Image();
-        image.alt = 'Emploi du temps de la semaine';
+        image.alt = compteLangue('Emploi du temps de la semaine', 'Weekly timetable');
         image.src = url;
         zone.appendChild(image);
         document.body.appendChild(zone);
@@ -2676,11 +2909,11 @@ function compteImprimerSemaine() {
         else lancer();
     }).catch(function (e) {
         console.error(e);
-        if (typeof v3Toast === 'function') v3Toast('L’impression n’a pas pu être préparée.', 'info');
+        if (typeof v3Toast === 'function') v3Toast(compteLangue('L’impression n’a pas pu être préparée.', 'Could not prepare the printout.'), 'info');
     }).then(function () {
         if (bouton) {
             bouton.disabled = false;
-            bouton.textContent = libelle;
+            bouton.textContent = libelle();
         }
     });
 }
@@ -2742,7 +2975,7 @@ if (sauve && sauve.sub) {
                 var plus = compteRichesse(fusion) > compteRichesse(courant);
                 compteBasculer(fusion, window.compteSession);
                 compteArchiverProgression(fusion);
-                if (plus && typeof v3Toast === 'function') v3Toast('Progression retrouvée.', 'success');
+                if (plus && typeof v3Toast === 'function') v3Toast(compteLangue('Progression retrouvée.', 'Progress restored.'), 'success');
             }
         };
         try {
@@ -2753,12 +2986,34 @@ if (sauve && sauve.sub) {
             sauvegardeMeilleure(sub).then(appliquer).catch(function () {});
         }
         setTimeout(function () { compteRetrouverApresChargement(0); }, 400);
-        if (window.compteSession.fournisseur === 'email') setTimeout(compteApiSynchroDemarrer, 1500);
         setTimeout(function () {
             compteChargerFirebase().then(function () {
                 firebase.auth().onAuthStateChanged(function (user) {
                     if (!user || !window.compteSession) return;
                     compteFirebaseEcrire(user, compteNomLie(window.compteSession.sub) || user.displayName || '');
+                    if (!window.compteRestaurationEnCours && Date.now() < Date.parse('2026-12-16T21:35:00Z') &&
+                        user.emailVerified === true && compteEmailCle(user.email) === compteEmailCle(window.compteSession.email) &&
+                        localStorage.getItem('studyPlanIB_correctionFlamme18:' + user.uid) === '1' &&
+                        localStorage.getItem('studyPlanIB_correctionFlamme30:' + user.uid) !== '1') {
+                        var sub30 = window.compteSession.sub;
+                        compteCorrectionCible(user.email).then(function (cible) {
+                            if (cible && !window.compteRestaurationEnCours && window.compteSession &&
+                                window.compteSession.sub === sub30 && firebase.auth().currentUser &&
+                                firebase.auth().currentUser.uid === user.uid) compteRetrouverApresChargement(0);
+                        });
+                    }
+                    /* Si Firebase s'est authentifié après le délai initial de lecture,
+                       reprendre la restauration pour ne pas manquer la correction. */
+                    if (!window.compteRestaurationEnCours && user.emailVerified === true &&
+                        compteEmailCle(user.email) === compteEmailCle(window.compteSession.email) &&
+                        localStorage.getItem('studyPlanIB_correctionFlamme18:' + user.uid) !== '1') {
+                        var sub = window.compteSession.sub;
+                        compteCorrectionCible(user.email).then(function (cible) {
+                            if (cible && !window.compteRestaurationEnCours && window.compteSession &&
+                                window.compteSession.sub === sub && firebase.auth().currentUser &&
+                                firebase.auth().currentUser.uid === user.uid) compteRetrouverApresChargement(0);
+                        });
+                    }
                 });
             }).catch(function () {});
         }, 1200);
@@ -2773,3 +3028,24 @@ if (sauve && sauve.sub) {
         window.openSideMenu = wrapped;
     }
 })();
+
+/* Une transaction échoue hors ligne : au retour du réseau, fusionner la
+   sauvegarde locale avec la version courante du serveur avant de l'envoyer. */
+if (typeof window.addEventListener === 'function') window.addEventListener('online', function () {
+    if (window.compteSession && window.compteSession.sub) { compteEcouterNuage(); compteProgressionPlanifier(); }
+});
+
+// Mise à jour ciblée : aucun remplacement des noms, champs ou données de compte.
+document.addEventListener('studyplan:langue', function () {
+    var statut = document.getElementById('compteMessage');
+    if (statut && statut.dataset.compteMessage !== undefined) statut.textContent = compteMessageTraduit(statut.dataset.compteMessage);
+    var invite = document.getElementById('compteInviteTexte');
+    if (invite) invite.textContent = compteLangue(COMPTE_INVITE, 'Sign in with Google again to restore your timetable and information.');
+    var session = window.compteSession || null;
+    var btn = document.getElementById('navCompteBtn');
+    if (btn && !session) btn.textContent = compteLangue('Se connecter', 'Sign in');
+    var menuNom = document.getElementById('menuCompteNom');
+    if (menuNom && !session) menuNom.textContent = compteLangue('Mon compte', 'My account');
+    var detail = document.getElementById('menuCompteDetail');
+    if (detail) detail.textContent = session ? (session.email || compteLangue('Connecté avec Google', 'Signed in with Google')) : compteLangue('Connexion Google', 'Google sign-in');
+});

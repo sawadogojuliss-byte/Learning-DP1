@@ -37,8 +37,9 @@ window.STUDYPLAN_HTML = [
 ];
 
 window.STUDYPLAN_SCRIPTS = [
+    'js/pages/i18n.js',
+    'js/pages/langue-entete.js',
     'js/config.js',
-    'js/api.js',
     'js/pages/accueil.js',
     'js/pages/onboarding-prenom.js',
     'js/pages/onboarding-objectif.js',
@@ -56,6 +57,7 @@ window.STUDYPLAN_SCRIPTS = [
     'js/pages/navigation.js',
     'js/pages/planning-edition.js',
     'js/pages/suppressions.js',
+    'js/pages/soutien-en.js',
     'js/pages/soutien.js',
     'js/pages/exercices.js',
     'js/pages/devoirs.js',
@@ -78,5 +80,12 @@ window.STUDYPLAN_SCRIPTS = [
     'js/pages/statistiques.js',
     'js/pages/minuteur-compteurs.js',
     'js/pages/pomodoro-page.js',
-    'js/pages/pomodoro-parametres.js'
+    'js/pages/pomodoro-parametres.js',
+    'js/pages/salon-focus-coeur.js',
+    'js/pages/salon-focus-firebase.js',
+    'js/pages/salon-voix.js',
+    'js/pages/salon-focus.js',
+    'js/pages/salons-planifies.js',
+    'livrables/publication-rappels/rappels.js',
+    'js/pages/parametres.js'
 ];

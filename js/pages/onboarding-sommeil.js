@@ -104,12 +104,24 @@ function formatSleepHours(hours) {
     return m ? h + ' h ' + String(m).padStart(2, '0') : h + ' h';
 }
 
-function showSleepError(which, message) {
+function showSleepError(which, message, cle) {
     const el = document.getElementById(which + 'SleepError');
     if (!el) return;
     el.style.display = message ? 'block' : 'none';
     el.textContent = message || '';
+    if (message && ['sleep.minimum', 'sleep.minimumAdjusted', 'sleep.maximumAdjusted'].indexOf(cle) !== -1) el.dataset.i18nErreur = cle;
+    else delete el.dataset.i18nErreur;
 }
+
+document.addEventListener('studyplan:langue', function () {
+    if (!window.StudyplanI18n) return;
+    ['weekday', 'saturday', 'sunday'].forEach(function (jour) {
+        var el = document.getElementById(jour + 'SleepError');
+        if (el && ['sleep.minimum', 'sleep.minimumAdjusted', 'sleep.maximumAdjusted'].indexOf(el.dataset.i18nErreur) !== -1) {
+            el.textContent = window.StudyplanI18n.t(el.dataset.i18nErreur);
+        }
+    });
+});
 
 function adjustSleepHours(which, delta) {
     sommeilMarquerChoix();
@@ -117,7 +129,7 @@ function adjustSleepHours(which, delta) {
     const next = current + delta;
     if (next < SLEEP_MIN_HOURS) {
         setSleepHours(which, SLEEP_MIN_HOURS);
-        showSleepError(which, current <= SLEEP_MIN_HOURS ? 'Le sommeil ne peut pas être inférieur à 5 h.' : '');
+        showSleepError(which, current <= SLEEP_MIN_HOURS ? (window.StudyplanI18n ? window.StudyplanI18n.t('sleep.minimum') : 'Le sommeil ne peut pas être inférieur à 5 h.') : '', 'sleep.minimum');
     } else {
         setSleepHours(which, next);
         showSleepError(which, '');
@@ -132,10 +144,10 @@ function setBedtimeFromInput(which, value) {
     const hours = diff / 60;
     if (hours + 0.01 < SLEEP_MIN_HOURS) {
         setSleepHours(which, SLEEP_MIN_HOURS);
-        showSleepError(which, 'Le sommeil ne peut pas être inférieur à 5 h. Le coucher a été ajusté.');
+        showSleepError(which, window.StudyplanI18n ? window.StudyplanI18n.t('sleep.minimumAdjusted') : 'Le sommeil ne peut pas être inférieur à 5 h. Le coucher a été ajusté.', 'sleep.minimumAdjusted');
     } else if (hours > SLEEP_MAX_HOURS) {
         setSleepHours(which, SLEEP_MAX_HOURS);
-        showSleepError(which, '16 h maximum. Le coucher a été ajusté.');
+        showSleepError(which, window.StudyplanI18n ? window.StudyplanI18n.t('sleep.maximumAdjusted') : '16 h maximum. Le coucher a été ajusté.', 'sleep.maximumAdjusted');
     } else {
         setSleepHours(which, hours);
         showSleepError(which, '');

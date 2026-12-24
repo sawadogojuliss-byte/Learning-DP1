@@ -1,30 +1,48 @@
 /* Coquille hors-ligne : uniquement fichiers publics, jamais les comptes,
    les messages, les documents importés ni les bibliothèques audio/OCR. */
-const VERSION = '20261224a';
+const VERSION = 'p-03462ed6d403';
 const CACHE = 'study-plan-coquille-' + VERSION;
 const FICHIERS = [
     "index.html",
     "",
     "js/registre.js",
-    "js/icones.js",
-    "js/ecran.js",
     "js/boot.js",
     "style_v1.css",
     "style_v2.css",
     "style_v3.css",
     "css/pages/planning-panels.css",
+    "livrables/publication-pomodoro/videos.css",
+    "livrables/publication-pomodoro/mobile.css",
+    "livrables/publication-pomodoro/reprise.css",
+    "livrables/publication-rappels/rappels.js",
+    "livrables/publication-rappels/rappels.css",
+    "livrables/publication-retours/images.css",
+    "livrables/publication-planning/planning-design.css",
+    "livrables/publication-devoirs/devoirs-design.css",
+    "livrables/publication-eeia/design.css",
+    "livrables/publication-entetes/entetes.css",
+    "css/pages/soutien-aide-feedback.css",
+    "css/pages/legende-design.css",
+    "css/pages/feries-design.css",
+    "css/pages/organisation-personnelle.css",
+    "css/pages/exercices-design.css",
+    "css/pages/defilement.css",
+    "css/pages/salon-focus.css",
+    "css/pages/salons-planifies.css",
+    "css/curseur-stable.css",
+    "js/pages/salon-focus-coeur.js",
+    "js/pages/salon-focus-firebase.js",
+    "js/pages/salon-voix.js",
+    "js/pages/salon-focus.js",
+    "js/pages/salons-planifies.js",
     "css/pages/planning-semaines.css",
     "css/pages/retours.css",
     "css/pages/emplois-atelier.css",
     "css/pages/admin-atelier.css",
     "css/pages/focus-parametres.css",
+    "css/pages/parametres.css",
     "css/compte.css",
     "css/accessibilite.css",
-    "css/design.css",
-    "css/ecran.css",
-    "css/accueil.css",
-    "css/panneaux.css",
-    "css/menu.css",
     "js/accessibilite.js",
     "images/logo.png",
     "app.webmanifest",
@@ -58,7 +76,6 @@ const FICHIERS = [
     "pages/boite.html",
     "pages/compte.html",
     "js/config.js",
-    "js/api.js",
     "js/pages/accueil.js",
     "js/pages/onboarding-prenom.js",
     "js/pages/onboarding-objectif.js",
@@ -76,6 +93,7 @@ const FICHIERS = [
     "js/pages/navigation.js",
     "js/pages/planning-edition.js",
     "js/pages/suppressions.js",
+    "js/pages/soutien-en.js",
     "js/pages/soutien.js",
     "js/pages/exercices.js",
     "js/pages/devoirs.js",
@@ -84,6 +102,70 @@ const FICHIERS = [
     "js/pages/emploi-temps-moteur.js",
     "js/pages/planning-moteur.js",
     "js/pages/chrono-voix.js",
+    "livrables/publication-voix/essai-feminine/harmonise/01.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/02.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/03.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/04.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/05.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/06.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/07.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/08.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/09.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/10.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/11.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/12.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/13.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/14.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/15.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/17.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/18.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/19.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/20.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/21.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/22.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/23.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/24.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/25.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/26.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/27.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/28.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/29.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/30.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/31.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/32.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/33.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/34.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/35.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/36.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/37.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/38.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/39.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/40.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/41.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/44.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/45.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/46.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/47.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/48.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/49.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/50.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/52.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/53.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/54.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/55.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/58.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/59.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/60.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/16-sese.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/42-nouvelle.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/43-nouvelle.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/51-cinquante-tiret-une.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/56-nouvelle.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/57-nouvelle.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/fin-une.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/fin-plusieurs.mp3",
+    "livrables/publication-voix/essai-feminine/harmonise/reprise.mp3",
+    "livrables/stock-voix/messages/fin-une-seance.wav",
     "js/pages/planning-interface.js",
     "js/pages/planning-export.js",
     "js/pages/musique.js",
@@ -95,7 +177,9 @@ const FICHIERS = [
     "js/pages/boite.js",
     "js/pages/annonce.js",
     "js/pages/tutoriel.js",
+    "js/pages/i18n.js",
     "js/pages/statistiques.js",
+    "js/pages/parametres.js",
     "js/pages/minuteur-compteurs.js",
     "js/pages/pomodoro-page.js",
     "js/pages/pomodoro-parametres.js"
@@ -129,17 +213,17 @@ self.addEventListener('activate', function (event) {
 });
 self.addEventListener('fetch', function (event) {
     var req = event.request, url = new URL(req.url);
-    /* En développement (localhost), rien n'est mis en cache : le navigateur voit toujours les fichiers à jour. */
-    if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') return;
     if (req.method !== 'GET' || url.origin !== self.location.origin ||
         !url.pathname.startsWith(new URL('./', self.registration.scope).pathname)) return;
     if (url.pathname.includes('/data/') || url.pathname.includes('/api/') ||
         url.pathname.endsWith('.json') || url.pathname.includes('/lib/') ||
-        url.pathname.includes('/audio/')) return;
+        url.pathname.includes('/audio/') ||
+        req.destination === 'video' || req.headers.has('range') ||
+        /\.(mp4|webm|ogv)$/i.test(url.pathname)) return;
     var navigation = req.mode === 'navigate';
     var versionCheck = url.pathname.endsWith('/js/boot.js') && !url.search;
     if (navigation || versionCheck) {
-        event.respondWith(fetch(req).catch(function () {
+        event.respondWith(fetch(req, { cache: 'no-store' }).catch(function () {
             return caches.match(navigation ? urlDuSite('index.html') : urlDuSite('js/boot.js'));
         }));
         return;
@@ -160,5 +244,16 @@ self.addEventListener('fetch', function (event) {
                reste lisible hors connexion, mais jamais une API privée. */
             return caches.match(urlDuSite(url.pathname.slice(new URL('./', self.registration.scope).pathname.length)));
         });
+    }));
+});
+
+self.addEventListener('notificationclick', function (event) {
+    if (!event.notification.tag || !event.notification.tag.startsWith('studyplan-rappel-')) return;
+    event.notification.close();
+    event.waitUntil(clients.matchAll({type: 'window', includeUncontrolled: true}).then(function (fenetres) {
+        for (var i = 0; i < fenetres.length; i++) {
+            if (fenetres[i].url.startsWith(self.registration.scope)) return fenetres[i].focus();
+        }
+        return clients.openWindow(self.registration.scope);
     }));
 });

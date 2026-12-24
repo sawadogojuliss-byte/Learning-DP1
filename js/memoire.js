@@ -30,6 +30,7 @@ var MEMOIRE_PAGES = {
     panelAide: 'aide',
     panelFeedback: 'feedback',
     panelAnnonce: 'annonce',
+    salonsPlanifiesBandeau: 'invitations',
     panelRetours: 'retours',
     panelQuestions: 'questions',
     panelEmplois: 'emplois',
@@ -113,6 +114,7 @@ function memoireLireEtat() {
         modifsSemaine: memoireArchiveSemaine(),
         holidayDates: typeof holidayDates !== 'undefined' ? holidayDates : {},
         holidayDroppedDates: typeof holidayDroppedDates !== 'undefined' ? holidayDroppedDates : {},
+        holidayVersions: typeof holidayVersions !== 'undefined' ? holidayVersions : {},
         sameFreeTime: sameFreeTime,
         freeTimeMinutes: freeTimeMinutes,
         freeTimeByDay: freeTimeByDay,
@@ -140,6 +142,7 @@ function memoireLireEtat() {
         suppressions: typeof syncLireRegistre === 'function' ? syncLireRegistre() : {},
         /* Réglages du minuteur, datés (lot 9, point 5). */
         focusReglages: typeof syncFocusCourant === 'function' ? syncFocusCourant() : null,
+        statsFocus: typeof syncStatsPourCompte === 'function' ? syncStatsPourCompte(syncStatsLire()) : [],
         modifsSemaine: (function () {
             try { return JSON.parse(localStorage.getItem('studyPlanIB_modifsSemaine') || 'null'); } catch (e) { return null; }
         })(),
@@ -346,8 +349,17 @@ function memoireRestaurerFlamme(data) {
         var choisie = typeof compteFlammeChoisie === 'function' ? compteFlammeChoisie([local, donnee]) : donnee;
         if (!choisie) return;
         if (choisie.flammeJour === local.flammeJour && choisie.flammes === local.flammes) return;
+        var vueAvant = typeof compteFlammeVueAvant === 'function' ? compteFlammeVueAvant() : null;
         localStorage.setItem('studyPlanIB_flammeJour', choisie.flammeJour);
         localStorage.setItem('studyPlanIB_flamme', String(choisie.flammes));
+        if (typeof compteFlammeVueApres === 'function') compteFlammeVueApres(vueAvant);
+        // Après une interaction réelle, une copie du nuage plus récente peut
+        // arriver tard ; la journée déjà validée doit partir de cette copie.
+        if (typeof boiteJourCle === 'function' && typeof boiteFlammes === 'function' &&
+            window.__flammeActiviteJour === boiteJourCle(new Date())) {
+            boiteFlammes(true);
+        }
+        if (typeof compterJourConnecte === 'function') compterJourConnecte();
     } catch (e) {}
 }
 
@@ -389,6 +401,7 @@ function memoireAppliquerCorps(data, opts) {
        ils ne sont plus repris — la page Jours fériés repart à vide. */
     if (data.holidayDates && typeof data.holidayDates === 'object') holidayDates = data.holidayDates;
     if (data.holidayDroppedDates && typeof data.holidayDroppedDates === 'object') holidayDroppedDates = data.holidayDroppedDates;
+    if (typeof holidayVersions !== 'undefined') holidayVersions = data.holidayVersions && typeof data.holidayVersions === 'object' ? data.holidayVersions : {};
     if (typeof data.sameFreeTime === 'boolean') sameFreeTime = data.sameFreeTime;
     if (data.freeTimeMinutes != null) freeTimeMinutes = Math.min(180, Math.max(0, Number(data.freeTimeMinutes) || 0));
     if (data.freeTimeByDay && typeof data.freeTimeByDay === 'object') {
@@ -464,13 +477,15 @@ function memoireAppliquerCorps(data, opts) {
            avec le compte, fusionnés par identifiant (DE-25). */
         var recu = data.devoirsStore;
         if (recu && typeof recu === 'object') {
-            var actuel = devoirsLireStore();
+            // Ne jamais fusionner la réponse ou les devoirs d'un autre compte.
+            var actuel = window.compteChangementDeCompte ? {bac:null,bacDemande:0,bacModifieAt:0,devoirs:[],examens:[]} : devoirsLireStore();
             var fusion = typeof syncFusionnerStore === 'function'
                 ? syncFusionnerStore(actuel, recu, registre)
                 : null;
             devoirsEcrireStore({
-                bac: (recu.bac === true || recu.bac === false) ? recu.bac : actuel.bac,
-                bacDemande: recu.bacDemande === 2 ? 2 : actuel.bacDemande,
+                bac: fusion ? fusion.bac : ((actuel.bac === true || actuel.bac === false) ? actuel.bac : recu.bac),
+                bacDemande: fusion ? fusion.bacDemande : actuel.bacDemande,
+                bacModifieAt: fusion ? fusion.bacModifieAt : actuel.bacModifieAt,
                 devoirs: fusion ? fusion.devoirs : (Array.isArray(recu.devoirs) ? recu.devoirs : actuel.devoirs),
                 examens: fusion ? fusion.examens : (Array.isArray(recu.examens) ? recu.examens : actuel.examens)
             }, { brut: true });
@@ -480,7 +495,10 @@ function memoireAppliquerCorps(data, opts) {
             }
         }
     }
+    if (depuisCompte && window.compteChangementDeCompte && !data.devoirsStore && typeof devoirsEcrireStore === 'function')
+        devoirsEcrireStore({bac:null,bacDemande:0,bacModifieAt:0,devoirs:[],examens:[]}, {brut:true});
     if (typeof syncFocusAppliquer === 'function' && depuisCompte && data.focusReglages) syncFocusAppliquer(data.focusReglages);
+    if (typeof syncStatsAppliquer === 'function' && Array.isArray(data.statsFocus)) syncStatsAppliquer(data.statsFocus);
     if (depuisCompte && Array.isArray(data.exercices) && typeof exercices !== 'undefined') exercices = filtrer(data.exercices, 'exercices');
     else if (!depuisCompte) {
         var exos = memoireJson('studyPlanIB_exercices');
@@ -567,6 +585,7 @@ function memoireReinitialiser() {
     selectedActivities = [];
     holidayDates = {};
     holidayDroppedDates = {};
+    if (typeof holidayVersions !== 'undefined') holidayVersions = {};
     sameFreeTime = true;
     freeTimeMinutes = 60;
     freeTimeByDay = { 0: 60, 1: 60, 2: 60, 3: 60, 4: 60, 5: 60, 6: 60 };
@@ -610,22 +629,46 @@ function memoireFermerCouches() {
     }
 }
 
-function memoireAller(etape) {
-    /* Compte connecté dont le prénom est connu : l'écran « Comment t'appelles-tu ? » est sauté, d'où qu'on vienne
-       (rechargement, connexion, nuage, bouton Retour). */
-    if (etape === 'prenom' && window.compteSession && window.compteSession.sub && typeof prenomConnu === 'function') {
-        var nomConnu = prenomConnu();
-        if (nomConnu) {
-            userName = nomConnu;
-            etape = 'classe';
-        }
+/* L'origine du formulaire est propre à la navigation, pas au statut du profil. */
+function memoireModeRoutineAffiche(etape) {
+    var id = etape === 'habitudes' ? 'habitsModal' : etape === 'emploi' ? 'emploiModal' : '';
+    var el = id && document.getElementById(id);
+    var mode = el && el.classList.contains('active') && el.dataset && el.dataset.routineMode;
+    return mode === 'profil' || mode === 'section' ? mode : '';
+}
+
+function memoireModeRoutineHistorique(etape) {
+    var state = history.state;
+    var mode = state && state.app === 'studyplan' && state.etape === etape && state.routineMode;
+    return mode === 'profil' || mode === 'section' ? mode : '';
+}
+
+/* Reprendre aussi la bonne présentation dans un nouvel onglet : cette indication
+   reste locale, elle ne fait pas partie du profil synchronisé entre appareils. */
+function memoireModeRoutineLocal(etape) {
+    try {
+        var garde = JSON.parse(localStorage.getItem('studyPlanIB_routineNavigation') || 'null');
+        var sub = window.compteSession && window.compteSession.sub || '';
+        if (garde && garde.etape === etape && garde.sub === sub && (garde.mode === 'profil' || garde.mode === 'section')) return garde.mode;
+    } catch (e) {}
+    return '';
+}
+
+function memoireAller(etape, modeRoutine) {
+    if (etape === 'habitudes' || etape === 'emploi') {
+        modeRoutine = modeRoutine || memoireModeRoutineAffiche(etape) || (window.__profilComplet ? 'section' : 'profil');
     }
     if (!etape || etape === 'accueil') {
         memoireFermerVues();
         return;
     }
     if (etape === 'travaux') etape = 'transport';
-    if (etape === 'planning' || etape === 'seances' || etape === 'pomodoro' || etape === 'devoirs' || etape === 'emploi' || etape === 'soutien' || etape === 'exercices' || etape === 'legende' || etape === 'eeia' || etape === 'feries' || etape === 'tutoriel' || etape === 'aide' || etape === 'feedback' || etape === 'annonce' || etape === 'retours' || etape === 'questions' || etape === 'emplois' || etape === 'admin') {
+    /* La page du parcours profil reste blanche, même après restauration d'un compte complet. */
+    if (etape === 'emploi' && modeRoutine === 'profil' && typeof showEmploiPage === 'function') {
+        showEmploiPage('profil');
+        return;
+    }
+    if ((etape !== 'feries' || window.__profilComplet) && (etape === 'planning' || etape === 'seances' || etape === 'pomodoro' || etape === 'devoirs' || etape === 'emploi' || etape === 'soutien' || etape === 'exercices' || etape === 'legende' || etape === 'eeia' || etape === 'feries' || etape === 'tutoriel' || etape === 'aide' || etape === 'feedback' || etape === 'annonce' || etape === 'invitations' || etape === 'retours' || etape === 'questions' || etape === 'emplois' || etape === 'admin')) {
         /* Le minuteur Pomodoro et la page des séances sont ouverts à tous :
            l'écran de classe ne doit jamais barrer leur route. */
         if (etape !== 'seances' && etape !== 'pomodoro' &&
@@ -636,9 +679,8 @@ function memoireAller(etape) {
         var planning = document.getElementById('planningModal');
         if (planning && !planning.classList.contains('active') && typeof generatePlanning === 'function') generatePlanning();
         else if (planning) planning.classList.add('active');
-        if (etape === 'planning') {
-            document.querySelectorAll('.app-panel').forEach(function (el) { el.classList.remove('active'); });
-        } else if (typeof navigateTo === 'function') navigateTo(etape);
+        if (typeof navigateTo === 'function') navigateTo(etape);
+        else if (etape === 'planning') document.querySelectorAll('.app-panel').forEach(function (el) { el.classList.remove('active'); });
         return;
     }
     memoireFermerVues();
@@ -668,7 +710,13 @@ function memoireAller(etape) {
     try {
         if (etape === 'objectif') updateScoreUI();
         if (etape === 'sommeil') updateBedtimes();
-        if (etape === 'habitudes' && typeof renderHabitudes === 'function') renderHabitudes();
+        if (etape === 'habitudes' && typeof renderHabitudes === 'function') {
+            habitudesSuite = modeRoutine === 'section' ? 'planning' : 'transport';
+            if (typeof routineChangerVue === 'function') routineChangerVue('habits', habitudesSuite !== 'planning');
+            var progressionHabitudes = document.getElementById('habitsProgress');
+            if (progressionHabitudes) progressionHabitudes.style.display = habitudesSuite === 'planning' ? 'none' : '';
+            renderHabitudes();
+        }
         if (etape === 'classe' && typeof renderClasse === 'function') renderClasse();
         if (etape === 'matieres') updateSubjectsUI();
         if (etape === 'travaux' && typeof renderTravaux === 'function') renderTravaux();
@@ -690,29 +738,32 @@ function memoireEtapeConnue(etape) {
     var connues = {
         accueil: 1, prenom: 1, objectif: 1, sommeil: 1, habitudes: 1, classe: 1, matieres: 1,
         travaux: 1, transport: 1, voiture: 1, moto: 1, activites: 1, feries: 1,
-        libre: 1, ecran: 1, planning: 1, soutien: 1, exercices: 1, legende: 1,
-        eeia: 1, tutoriel: 1, aide: 1, feedback: 1, annonce: 1, retours: 1, questions: 1, emplois: 1,
+        libre: 1, ecran: 1, planning: 1, soutien: 1, exercices: 1, devoirs: 1, emploi: 1, legende: 1,
+        eeia: 1, tutoriel: 1, aide: 1, feedback: 1, annonce: 1, invitations: 1, retours: 1, questions: 1, emplois: 1, admin: 1,
         seances: 1, pomodoro: 1
     };
     return !!connues[etape];
 }
 
-/* Adresses : /planning, /prenom… (jamais de « # »). STUDYPLAN_BASE est posé dans index.html. */
-function memoireBase() {
-    return window.STUDYPLAN_BASE || '/';
-}
-
-function memoireUrlPour(id) {
-    return memoireBase() + id;
-}
-
 function memoirePoserHash(etape) {
     var id = memoireEtapeConnue(etape) ? etape : 'accueil';
-    var state = { app: 'studyplan', etape: id };
-    var url = memoireUrlPour(id) + location.search;
+    var next = '#' + id;
+    var ancien = history.state && history.state.app === 'studyplan' ? history.state : null;
+    var state = { app: 'studyplan', etape: id, precedent: ancien ? ancien.etape : '' };
+    var mode = memoireModeRoutineAffiche(id);
+    if (mode) state.routineMode = mode;
+    try {
+        if (mode) localStorage.setItem('studyPlanIB_routineNavigation', JSON.stringify({ etape: id, mode: mode, sub: window.compteSession && window.compteSession.sub || '' }));
+        else localStorage.removeItem('studyPlanIB_routineNavigation');
+    } catch (e) {}
+    if (ancien && ancien.etape === id) state.precedent = ancien.precedent || '';
+    var url = location.pathname + location.search + next;
     var courant = history.state && history.state.app === 'studyplan' ? history.state.etape : '';
     try {
-        if (courant === id && memoireEtapeHash() === id && !location.hash) return;
+        if (courant === id && (location.hash === next || location.hash === '#' + id)) {
+            if ((ancien.routineMode || '') !== (state.routineMode || '')) history.replaceState(state, '', url);
+            return;
+        }
         if (!memoireNavPret || memoireNavSilence) {
             history.replaceState(state, '', url);
             return;
@@ -727,8 +778,9 @@ function memoireDepuisHistorique(etape) {
     memoireNavSilence = true;
     try {
         memoireFermerCouches();
-        memoireAller(etape);
-        if (memoireEtapeActive() !== etape && etape !== 'accueil') memoireAller(etape);
+        var mode = memoireModeRoutineHistorique(etape) || (window.__profilComplet ? 'section' : 'profil');
+        memoireAller(etape, mode);
+        if (memoireEtapeActive() !== etape && etape !== 'accueil') memoireAller(etape, mode);
     } catch (e) {
         console.error(e);
     }
@@ -736,15 +788,20 @@ function memoireDepuisHistorique(etape) {
     memoireNavSilence = false;
 }
 
-/* L'écran demandé par l'adresse : le chemin (/planning). Un ancien lien « #planning » reste compris. */
+/* Ne pas quitter le site si cette page n'a pas de précédent interne. */
+function memoireRetour() {
+    var state = history.state;
+    if (state && state.app === 'studyplan' && memoireEtapeConnue(state.precedent) && state.precedent !== state.etape) {
+        history.back();
+    } else {
+        memoireAller(window.__profilComplet ? 'planning' : (memoirePagePrecedente(memoireEtapeActive()) || 'accueil'));
+        memoirePoserHash(memoireEtapeActive());
+        memoireNoterEtape(memoireEtapeActive());
+    }
+}
+
 function memoireEtapeHash() {
-    var chemin = location.pathname;
-    var base = memoireBase();
-    if (chemin.indexOf(base) === 0) chemin = chemin.slice(base.length);
-    var route = '';
-    try { route = decodeURIComponent(chemin.replace(/index\.html$/, '').split('/')[0] || ''); } catch (e) { route = ''; }
-    if (route) return route;
-    try { return decodeURIComponent((location.hash || '').replace(/^#/, '').split('?')[0] || ''); } catch (e) { return ''; }
+    return decodeURIComponent((location.hash || '').replace(/^#/, '').split('?')[0] || '');
 }
 
 function memoirePagePrecedente(etape) {
@@ -777,6 +834,7 @@ function memoirePagePrecedente(etape) {
         aide: 'planning',
         feedback: 'planning',
         annonce: 'planning',
+        invitations: 'planning',
         admin: 'planning',
         retours: 'planning',
         questions: 'planning',
@@ -798,7 +856,7 @@ function memoireHistoriqueSemer(etape) {
     var i;
     for (i = 0; i < chaine.length; i++) {
         var id = chaine[i];
-        var url = memoireUrlPour(id) + location.search;
+        var url = location.pathname + location.search + '#' + id;
         var state = { app: 'studyplan', etape: id };
         if (i === 0) history.replaceState(state, '', url);
         else history.pushState(state, '', url);
@@ -826,13 +884,19 @@ function memoireNoterEtape(etape) {
 
 function memoireHistoriqueActiver() {
     memoireNavSilence = true;
-    try { memoireHistoriqueSemer(memoireEtapeActive()); } catch (e) { memoirePoserHash(memoireEtapeActive()); }
+    try { memoirePoserHash(memoireEtapeActive()); } catch (e) {}
     memoireNavPret = true;
     memoireNavSilence = false;
     if (window.__memoireHistorique) return;
     window.__memoireHistorique = true;
     window.addEventListener('popstate', function () {
         var etape = (history.state && history.state.etape) || memoireEtapeHash() || 'accueil';
+        memoireDepuisHistorique(etape);
+    });
+    window.addEventListener('hashchange', function () {
+        var etape = memoireEtapeHash();
+        if (!etape || etape === memoireEtapeActive()) return;
+        if (history.state && history.state.etape === etape) return;
         memoireDepuisHistorique(etape);
     });
     window.addEventListener('pageshow', function (ev) {
@@ -907,7 +971,7 @@ function memoireSauvegarder() {
 
 function memoireCleDuCompte(cle, sub) {
     if (!cle) return false;
-    return cle === MEMOIRE_KEY || cle === 'studyPlanIB_customEvents_juliss' || cle === 'studyPlanIB_exercices' || cle === 'studyPlanIB_exoBrouillon' || cle === 'studyPlanIB_sauvegarde:locale' || cle === 'studyPlanIB_proprietaire' || cle === 'studyPlanIB_googleSession' || cle === 'studyPlanIB_suppressions' || cle === 'studyPlanIB_focusReglages' || cle.indexOf(sub) !== -1;
+    return cle === MEMOIRE_KEY || cle === 'studyPlanIB_customEvents_juliss' || cle === 'studyPlanIB_exercices' || cle === 'studyPlanIB_exoBrouillon' || cle === 'studyPlanIB_sauvegarde:locale' || cle === 'studyPlanIB_proprietaire' || cle === 'studyPlanIB_googleSession' || cle === 'studyPlanIB_suppressions' || cle === 'studyPlanIB_focusReglages' || cle === 'studyPlanIB_statsFocus' || cle.indexOf(sub) !== -1;
 }
 
 function memoireEffacerSuite() {
@@ -941,17 +1005,38 @@ function memoireEffacerSuite() {
         if (sub && typeof compteOublierNom === 'function') compteOublierNom(sub);
     } catch (e) {}
     try { sessionStorage.clear(); } catch (e) {}
-    location.replace(memoireUrlPour('accueil') + location.search);
+    var propre = location.pathname.replace(/index\.html$/, '');
+    location.replace(propre + location.search);
 }
 
-function memoireEffacer() {
-    confirmerAction({
+function memoireEffacerTextes() {
+    var en = !!(window.StudyplanI18n && window.StudyplanI18n.langue() === 'en');
+    return en ? {
+        titre: 'Delete progress from this device?',
+        detail: 'Your profile and data saved on this device will be deleted. This action cannot be undone.',
+        action: 'Delete my progress'
+    } : {
         titre: 'Effacer la progression de cet appareil ?',
         detail: 'Ton profil et les données enregistrées sur cet appareil seront supprimés. Cette action est irréversible.',
-        action: 'Effacer ma progression',
-        confirmer: memoireEffacerConfirme
-    });
+        action: 'Effacer ma progression'
+    };
 }
+function memoireEffacer() {
+    var textes = memoireEffacerTextes();
+    confirmerAction({ titre: textes.titre, detail: textes.detail, action: textes.action, confirmer: memoireEffacerConfirme });
+    var dialogue = document.getElementById('confirmationAction');
+    if (dialogue) dialogue.dataset.memoireEffacer = 'oui';
+}
+document.addEventListener('studyplan:langue', function () {
+    var dialogue = document.querySelector('#confirmationAction[data-memoire-effacer="oui"]');
+    if (!dialogue) return;
+    var textes = memoireEffacerTextes(), titre = dialogue.querySelector('h3'), detail = dialogue.querySelector('p');
+    var boutons = dialogue.querySelectorAll('button');
+    if (titre) titre.textContent = textes.titre;
+    if (detail) detail.textContent = textes.detail;
+    if (boutons.length) boutons[boutons.length - 1].textContent = textes.action;
+    if (boutons.length > 1) boutons[0].textContent = window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' ? 'Cancel' : 'Annuler';
+});
 
 function memoireEffacerConfirme() {
     /* Pendant l'effacement, plus rien n'écrit les données : sinon la sauvegarde
@@ -992,9 +1077,7 @@ function memoireDemarrer() {
     var aRestaurer = !!(data && (data.userName || data.profilComplet || (data.etape && data.etape !== 'accueil')));
     if (aRestaurer) {
         memoireAppliquer(data);
-        /* La session n'est jamais reconstruite depuis le profil sauvegardé : ce profil garde la trace du compte
-           (data.google) même après une déconnexion, ce qui remettait l'élève « connecté » au rechargement.
-           La seule source de la session est la clé de connexion de compte.js, effacée à la déconnexion. */
+        if (data.google && data.google.sub && !window.compteSession) window.compteSession = data.google;
     }
     memoirePret = true;
     /* Point de départ de la synchronisation : ce qui est chargé maintenant n'est pas une modification (lot 9). */
@@ -1002,14 +1085,16 @@ function memoireDemarrer() {
     if (aRestaurer) {
         var etape = data.etape || 'accueil';
         try {
-            var route = memoireEtapeHash();
-            if (route === 'pomodoro') etape = 'pomodoro';
-            else if (route === 'seances') etape = 'seances';
+            var hash = decodeURIComponent((location.hash || '').replace(/^#/, '').split('?')[0] || '');
+            if (memoireEtapeConnue(hash)) etape = hash;
         } catch (e) {}
         if (etape === 'pomodoro') {
             window.__memoirePomodoroEnAttente = true;
+        } else if (etape === 'invitations') {
+            // Le module des salons est chargé plus tard dans le registre.
+            window.__memoireInvitationsEnAttente = true;
         } else {
-            try { memoireAller(etape); } catch (e) { console.error(e); }
+            try { memoireAller(etape, memoireModeRoutineHistorique(etape) || memoireModeRoutineLocal(etape)); } catch (e) { console.error(e); }
         }
     }
     [

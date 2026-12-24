@@ -1,0 +1,192 @@
+/* Une carte compacte, fixe au-dessus des outils, sans déplacer le minuteur. */
+.focus-reprise[hidden], .focus-reprise-rappel[hidden] { display: none !important; }
+.focus-reprise, .focus-reprise-rappel { position: fixed; z-index: 100000; right: max(.75rem, env(safe-area-inset-right)); bottom: var(--focus-reprise-bas, max(.75rem, env(safe-area-inset-bottom))); font-family: var(--focus-degular, system-ui, sans-serif); }
+.focus-reprise { width: min(18rem, calc(100vw - 1.5rem)); max-height: max(0px, calc(100dvh - var(--focus-reprise-bas, .75rem) - 1rem)); overflow-y: auto; padding: .7rem .8rem; border: 1px solid rgba(172,237,196,.3); border-radius: 12px; background: rgba(9,31,23,.97); box-shadow: 0 14px 40px rgba(0,0,0,.34); color: #f2fbf5; backdrop-filter: blur(15px); }
+.focus-reprise-entete { display: flex; align-items: center; gap: .5rem; }
+.focus-reprise-icone { display: grid; place-items: center; flex: 0 0 1.75rem; width: 1.75rem; height: 1.75rem; border-radius: .55rem; background: #204b37; color: #a1e9bd; }
+.focus-reprise-label, .focus-reprise #focusRepriseDetail { display: none; }
+.focus-reprise h2 { margin: 0; color: #f2fbf5; font-size: .98rem; line-height: 1.15; letter-spacing: -.025em; }
+.focus-reprise-progression { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; margin: .45rem 0 0; color: #b6cfc0; font-size: .7rem; }
+.focus-reprise-barres { display: flex; gap: .22rem; }
+.focus-reprise-barres i { display: block; width: clamp(.5rem, 3vw, 1.2rem); height: .24rem; border-radius: 1rem; background: rgba(212,232,219,.25); }
+.focus-reprise-barres i.is-on { background: #65d79a; }
+.focus-reprise-actions { display: flex; gap: .4rem; margin-top: .55rem; }
+.focus-reprise-actions button, .focus-reprise-rappel { min-height: 42px; border-radius: 8px; padding: 0 .65rem; font: 700 .76rem var(--focus-degular, system-ui, sans-serif); cursor: pointer; }
+.focus-reprise-oui { flex: 1; border: 0; background: #a6ecc7; color: #103826; }
+.focus-reprise-attendre { border: 1px solid rgba(255,255,255,.18); background: transparent; color: #d1e6d8; }
+.focus-reprise-rappel { border: 1px solid #70c393; background: #173d2b; color: #e5f8eb; box-shadow: 0 8px 25px #0005; }
+.focus-reprise button:focus-visible, .focus-reprise-rappel:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+@media (min-width: 760px) and (max-width: 1000px) { .focus-reprise { width: 15rem; } .focus-reprise-icone { display: none; } .focus-reprise h2 { font-size: .9rem; } .focus-reprise-actions button { font-size: .7rem; padding: 0 .45rem; } }
+@media (max-width: 600px) { .focus-reprise { width: min(18rem, calc(100vw - 1.5rem)); } #focusPage .focus-top .focus-quote { max-height: 4.5em; overflow-y: auto; scrollbar-width: thin; } }
+
+/* Sur les petits écrans courts, cet agencement est permanent : la place pour
+   la carte existe aussi avant son apparition, donc rien ne saute. */
+@media (max-width: 600px) and (max-height: 650px) {
+    #focusPage .focus-center {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-template-areas: 'question question' 'modes modes' 'temps commandes';
+        gap: .35rem;
+        align-content: center;
+        justify-items: center;
+        padding: .4rem .5rem 7.5rem;
+        min-height: 0;
+        overflow-y: auto;
+    }
+    #focusPage .focus-question { grid-area: question; font-size: 1rem; }
+    #focusPage .focus-modes-zone { grid-area: modes; }
+    #focusPage .focus-time { grid-area: temps; font-size: min(3rem, 12vw); }
+    #focusPage .focus-controls { grid-area: commandes; gap: .35rem; }
+    #focusPage .focus-glass { width: 2.4rem; height: 2.4rem; }
+    #focusPage .focus-tip { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) and (max-height: 500px) {
+    #focusPage .focus-top { padding: .5rem .75rem 0; }
+    #focusPage .focus-top .focus-logo { font-size: 1.2rem; }
+    #focusPage .focus-top .focus-quote { margin: 0; font-size: .67rem; line-height: 1.1; }
+    #focusPage .focus-center { gap: .15rem; padding-top: .2rem; }
+    #focusPage .focus-modes { margin-top: 0; }
+}
+/* Garder la réserve même avec une citation personnelle plus longue. */
+@media (max-width: 600px) and (min-height: 651px) {
+    #focusPage .focus-center { padding-bottom: 6.5rem; }
+}
+@media (max-width: 600px) and (max-height: 500px) {
+    #focusPage .focus-top .focus-quote { max-height: 3em; overflow-y: auto; scrollbar-width: thin; }
+}
+
+/* Scène personnelle : ces règles ne touchent pas au salon ni au bureau. */
+@media (max-width: 600px) and (min-height: 501px) {
+    #focusPage > .focus-top {
+        flex-direction: column;
+        align-items: stretch;
+        gap: .45rem;
+        padding: max(.8rem, env(safe-area-inset-top)) 1rem 0;
+    }
+    #focusPage > .focus-top .focus-logo { font-size: 1.25rem; }
+    #focusPage > .focus-top .focus-quote {
+        box-sizing: border-box;
+        max-width: 100%;
+        max-height: 3.9em;
+        margin: 0;
+        color: rgba(238, 255, 244, .88);
+        text-align: left;
+        font-size: .78rem;
+        font-weight: 500;
+        line-height: 1.3;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    #focusPage > .focus-center {
+        gap: .7rem;
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+    #focusPage > .focus-center .focus-question {
+        box-sizing: border-box;
+        min-height: 44px;
+        padding: .6rem .8rem;
+        border: 1px solid rgba(219, 255, 231, .2);
+        border-radius: 1rem;
+        background: rgba(4, 30, 22, .42);
+        font-size: 16px;
+        box-shadow: 0 8px 25px rgba(0, 16, 10, .12);
+    }
+    #focusPage > .focus-center .focus-question::placeholder { font-size: clamp(13px, 4vw, 16px); }
+    #focusPage > .focus-center .focus-question:focus-visible {
+        outline: 2px solid #a7f3d0;
+        outline-offset: 3px;
+    }
+    #focusPage > .focus-center .focus-modes-zone { width: 100%; }
+    #focusPage > .focus-center .focus-modes {
+        box-sizing: border-box;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: .15rem;
+        width: 100%;
+        margin: 0;
+        padding: .2rem;
+        border: 1px solid rgba(223, 255, 234, .18);
+        border-radius: 1rem;
+        background: rgba(4, 30, 22, .55);
+    }
+    #focusPage > .focus-center .focus-modes button {
+        min-width: 0;
+        min-height: 44px;
+        padding: .35rem .2rem;
+        border-radius: .8rem;
+        font-size: clamp(.58rem, 2.7vw, .68rem);
+        letter-spacing: .035em;
+        line-height: 1.15;
+    }
+    #focusPage > .focus-center .focus-modes button.is-on {
+        background: rgba(164, 240, 194, .2);
+        box-shadow: inset 0 0 0 1px rgba(205, 255, 222, .2);
+    }
+    #focusPage > .focus-center .focus-controls { gap: .65rem; }
+    #focusPage > .focus-center .focus-glass {
+        width: 3.2rem;
+        height: 3.2rem;
+        border-radius: 1rem;
+        background: rgba(4, 37, 26, .56);
+    }
+    #focusPage > .focus-center #focusPlay {
+        border-color: rgba(204, 255, 221, .7);
+        background: rgba(17, 112, 73, .76);
+    }
+    #focusPage > .focus-bottom {
+        gap: .35rem .5rem;
+        padding: .55rem .5rem max(.65rem, env(safe-area-inset-bottom));
+        background: linear-gradient(0deg, rgba(2, 23, 16, .78), rgba(2, 23, 16, .20) 75%, transparent);
+    }
+    #focusPage > .focus-bottom .focus-outils { gap: .25rem; }
+    #focusPage > .focus-bottom .focus-rond,
+    #focusPage > .focus-bottom .focus-flamme {
+        box-sizing: border-box;
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        border-radius: .85rem;
+        background: rgba(6, 48, 32, .65);
+    }
+    #focusPage > .focus-bottom .focus-flamme { width: auto; padding: 0 .35rem; }
+    #focusPage > .focus-bottom .focus-ampoule.is-on,
+    #focusPage > .focus-bottom .focus-rond.is-on { background: #047857; }
+    #focusPage > .focus-bottom button:focus-visible,
+    #focusPage > .focus-center button:focus-visible { outline: 2px solid #b6fbd0; outline-offset: 2px; }
+}
+@media (max-width: 600px) and (min-height: 501px) and (max-height: 650px) {
+    #focusPage > .focus-center { gap: .35rem; padding-left: .6rem; padding-right: .6rem; }
+    #focusPage > .focus-center .focus-time:not(.is-dessous) { font-size: min(3.4rem, 15vw); }
+    #focusPage > .focus-center .focus-controls { gap: .25rem; }
+    #focusPage > .focus-center .focus-glass { width: 44px; height: 44px; border-radius: .8rem; }
+}
+/* Sur écran court, le graphique et les commandes partagent la même ligne :
+   la durée reste sous le graphique et la réserve de reprise reste disponible. */
+@media (max-width: 600px) and (min-height: 501px) and (max-height: 650px) {
+    #focusPage > .focus-center:has(#focusVisuel:not([hidden])) {
+        display: grid;
+        grid-template-areas: 'question question' 'modes modes' 'visuel commandes' 'temps commandes';
+        align-content: safe center;
+    }
+    #focusPage > .focus-center #focusVisuel { grid-area: visuel; }
+    #focusPage > .focus-center .focus-jauge,
+    #focusPage > .focus-center .focus-camembert {
+        width: min(3.75rem, calc(8rem * var(--fv)));
+        height: min(3.75rem, calc(8rem * var(--fv)));
+    }
+    #focusPage > .focus-center .focus-matrice { gap: min(.35rem, calc(.35rem * var(--fv))); }
+    #focusPage > .focus-center .focus-point { width: min(.65rem, calc(.65rem * var(--fv))); height: min(.65rem, calc(.65rem * var(--fv))); }
+    #focusPage > .focus-center .focus-time.is-dessous {
+        font-size: calc(clamp(1.1rem, 3.2vh, 1.5rem) * var(--fv));
+    }
+}
+/* Sur les téléphones très étroits, les outils occupent deux rangées. Les
+   panneaux flottants doivent rester au-dessus des deux rangées cliquables. */
+@media (max-width: 350px) and (min-height: 501px) {
+    #focusPage #focusSons,
+    #focusPage #focusTaches.focus-panneau {
+        bottom: calc(7rem + env(safe-area-inset-bottom));
+        max-height: calc(100dvh - 8rem - env(safe-area-inset-bottom));
+    }
+}

@@ -5,6 +5,9 @@
    Vue : pages/tutoriel.html
    ============================================================ */
 
+var tutorielMessages = {"Pour publier, écris d'abord un titre (entre 2 et 80 lettres).": "To publish, first enter a title (between 2 and 80 letters).", "Pour publier, il manque la vidéo : choisis un fichier ou colle un lien valide (YouTube, Vimeo, Drive ou fichier mp4).": "To publish, add a video: choose a file or paste a valid link (YouTube, Vimeo, Drive or an MP4 file).", "Choisis un fichier vidéo.": "Choose a video file.", "Cette vidéo est trop lourde. Colle un lien YouTube, Drive ou mp4.": "This video is too large. Paste a YouTube, Drive or MP4 link.", "Vidéo choisie": "Video selected", "Colle un lien YouTube, Drive, Vimeo ou un fichier mp4.": "Paste a YouTube, Drive, Vimeo or MP4 file link.", "Aucune vidéo publiée.": "No videos published.", "Écris le titre, puis insère la vidéo.": "Enter the title, then add the video.", "Publication…": "Publishing…", "Vidéo publiée.": "Video published.", "La vidéo n'a pas pu être publiée. Réessaie, ou colle un lien YouTube, Drive ou mp4.": "The video could not be published. Try again, or paste a YouTube, Drive or MP4 link.", "Vidéo retirée.": "Video removed.", "Le retrait n'a pas abouti. Réessaie.": "The removal did not complete. Try again."};
+function tutorielTexte(fr) { return typeof window !== 'undefined' && window.StudyplanI18n && window.StudyplanI18n.langue()==='en' && tutorielMessages[fr] ? tutorielMessages[fr] : fr; }
+function tutorielBilingue(fr, anglais) { return typeof window !== 'undefined' && window.StudyplanI18n && window.StudyplanI18n.langue()==='en' ? anglais : fr; }
 var TUTORIEL_CLE = 'studyPlanIB_tutoriels';
 var tutorielListe = [];
 var tutorielFichier = null;
@@ -126,9 +129,9 @@ function tutorielActiverInsertion() {
         var texteManque = '';
         if (!peut) {
             if (!tutorielTitreValide(titre ? titre.value : '')) {
-                texteManque = 'Pour publier, écris d\'abord un titre (entre 2 et 80 lettres).';
+                texteManque = tutorielTexte("Pour publier, écris d'abord un titre (entre 2 et 80 lettres).");
             } else {
-                texteManque = 'Pour publier, il manque la vidéo : choisis un fichier ou colle un lien valide (YouTube, Vimeo, Drive ou fichier mp4).';
+                texteManque = tutorielTexte("Pour publier, il manque la vidéo : choisis un fichier ou colle un lien valide (YouTube, Vimeo, Drive ou fichier mp4).");
             }
         }
         manque.textContent = texteManque;
@@ -143,9 +146,9 @@ function tutorielMontrerApercu(url, embed) {
         return;
     }
     var cadre = embed
-        ? '<iframe src="' + tutorielEchap(embed) + '" title="Aperçu" style="width:100%;aspect-ratio:16/9;border:0;border-radius:0.85rem;" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'
+        ? '<iframe src="' + tutorielEchap(embed) + '" title="' + tutorielBilingue('Aperçu','Preview') + '" style="width:100%;aspect-ratio:16/9;border:0;border-radius:0.85rem;" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'
         : '<video controls playsinline preload="metadata" src="' + tutorielEchap(url) + '" style="width:100%;border-radius:0.85rem;background:#111827;"></video>';
-    zone.innerHTML = '<p style="font-size:0.75rem;color:#6b7280;margin-bottom:0.4rem;">Aperçu, pas encore publié.</p>' + cadre;
+    zone.innerHTML = '<p style="font-size:0.75rem;color:#6b7280;margin-bottom:0.4rem;">' + tutorielBilingue('Aperçu, pas encore publié.','Preview, not yet published.') + '</p>' + cadre;
 }
 
 function tutorielEchap(s) {
@@ -175,18 +178,18 @@ function tutorielPoserFichier(fichier) {
         return;
     }
     if (fichier.type && fichier.type.indexOf('video/') !== 0) {
-        tutorielDire('Choisis un fichier vidéo.', true);
+        tutorielDire(tutorielTexte("Choisis un fichier vidéo."), true);
         tutorielActiverInsertion();
         return;
     }
     if (fichier.size > 12 * 1024 * 1024) {
-        tutorielDire('Cette vidéo est trop lourde. Colle un lien YouTube, Drive ou mp4.', true);
+        tutorielDire(tutorielTexte("Cette vidéo est trop lourde. Colle un lien YouTube, Drive ou mp4."), true);
         tutorielActiverInsertion();
         return;
     }
     tutorielFichier = fichier;
     tutorielApercuUrl = URL.createObjectURL(fichier);
-    if (nom) nom.textContent = fichier.name || 'Vidéo choisie';
+    if (nom) nom.textContent = fichier.name || tutorielTexte("Vidéo choisie");
     var lien = document.getElementById('tutorielLien');
     if (lien) lien.value = '';
     tutorielMontrerApercu(tutorielApercuUrl, '');
@@ -203,7 +206,7 @@ function tutorielPoserLien() {
         return;
     }
     if (!tutorielLienValide(valeur)) {
-        tutorielDire('Colle un lien YouTube, Drive, Vimeo ou un fichier mp4.', true);
+        tutorielDire(tutorielTexte("Colle un lien YouTube, Drive, Vimeo ou un fichier mp4."), true);
         tutorielMontrerApercu('');
         tutorielActiverInsertion();
         return;
@@ -240,13 +243,13 @@ function tutorielRendre() {
     var publies = tutorielPublies(tutorielListe);
     if (!publies.length) {
         liste.innerHTML = '';
-        if (vide) vide.textContent = admin ? 'Aucune vidéo publiée.' : '';
+        if (vide) vide.textContent = admin ? tutorielTexte("Aucune vidéo publiée.") : '';
         return;
     }
     if (vide) vide.textContent = '';
     liste.innerHTML = publies.map(function (item) {
         var retirer = admin
-            ? '<button type="button" data-tutoriel-retirer="' + tutorielEchap(item.id) + '" style="margin-top:0.7rem;background:none;border:none;color:#56665e;font-size:0.75rem;cursor:pointer;text-decoration:underline;">Retirer</button>'
+            ? '<button type="button" data-tutoriel-retirer="' + tutorielEchap(item.id) + '" style="margin-top:0.7rem;background:none;border:none;color:#56665e;font-size:0.75rem;cursor:pointer;text-decoration:underline;">' + tutorielBilingue('Retirer','Remove') + '</button>'
             : '';
         return '<article style="background:white;border:1.5px solid #e5e7eb;border-radius:1.05rem;padding:0.85rem;margin-bottom:0.85rem;">'
             + '<h3 style="font-size:1rem;font-weight:800;color:#111827;margin-bottom:0.65rem;">' + tutorielEchap(item.titre) + '</h3>'
@@ -337,12 +340,12 @@ function tutorielPublier() {
     var titre = tutorielTitrePropre(titreEl ? titreEl.value : '');
     var lien = lienEl ? lienEl.value.trim() : '';
     if (!tutorielPeutPublier(titre, lien, tutorielFichier)) {
-        tutorielDire('Écris le titre, puis insère la vidéo.', true);
+        tutorielDire(tutorielTexte("Écris le titre, puis insère la vidéo."), true);
         tutorielActiverInsertion();
         return;
     }
     if (bouton) bouton.disabled = true;
-    tutorielDire('Publication…', false);
+    tutorielDire(tutorielTexte("Publication…"), false);
     var pret = tutorielFichier ? tutorielDeposerFichier(tutorielFichier) : Promise.resolve(lien);
     pret.then(function (url) {
         if (!tutorielLienValide(url)) throw new Error('lien');
@@ -361,11 +364,11 @@ function tutorielPublier() {
         if (titreEl) titreEl.value = '';
         if (lienEl) lienEl.value = '';
         tutorielActiverInsertion();
-        tutorielDire('Vidéo publiée.', false);
+        tutorielDire(tutorielTexte("Vidéo publiée."), false);
         tutorielMajMenu();
     }).catch(function () {
         tutorielActiverInsertion();
-        tutorielDire('La vidéo n\'a pas pu être publiée. Réessaie, ou colle un lien YouTube, Drive ou mp4.', true);
+        tutorielDire(tutorielTexte("La vidéo n'a pas pu être publiée. Réessaie, ou colle un lien YouTube, Drive ou mp4."), true);
     });
 }
 
@@ -381,10 +384,10 @@ function tutorielRetirer(id) {
         url: ''
     };
     tutorielEnvoyer(record).then(function () {
-        tutorielDire('Vidéo retirée.', false);
+        tutorielDire(tutorielTexte("Vidéo retirée."), false);
         tutorielMajMenu();
     }).catch(function () {
-        tutorielDire('Le retrait n\'a pas abouti. Réessaie.', true);
+        tutorielDire(tutorielTexte("Le retrait n'a pas abouti. Réessaie."), true);
     });
 }
 
@@ -422,9 +425,9 @@ function tutorielPreparer() {
     tutorielMajMenu();
     var suite = function () {
         tutorielCharger().then(function () {
-            var route = '';
-            try { route = typeof memoireEtapeHash === 'function' ? memoireEtapeHash() : ''; } catch (e) {}
-            if (route === 'tutoriel' && tutorielSectionVisible() && typeof navigateTo === 'function') navigateTo('tutoriel');
+            var hash = '';
+            try { hash = location.hash; } catch (e) {}
+            if (hash === '#tutoriel' && tutorielSectionVisible() && typeof navigateTo === 'function') navigateTo('tutoriel');
         });
     };
     /* Charger Firebase pendant le démarrage ralentissait tout le site
@@ -438,3 +441,15 @@ function tutorielPreparer() {
 }
 
 if (typeof document !== 'undefined') tutorielPreparer();
+
+// Changer les libellés sans réinitialiser les lecteurs ni les formulaires.
+if (typeof document !== 'undefined') document.addEventListener('studyplan:langue', function () {
+    var panel=document.getElementById('panelTutoriel');if(!panel)return;
+    tutorielActiverInsertion();
+    var statut=document.getElementById('tutorielStatut');
+    if(statut){var avant=statut.textContent;Object.keys(tutorielMessages).some(function(fr){if(avant===fr || avant===tutorielMessages[fr]){statut.textContent=tutorielTexte(fr);return true;}return false;});}
+    var vide=document.getElementById('tutorielVide');if(vide && vide.textContent)vide.textContent=tutorielTexte('Aucune vidéo publiée.');
+    panel.querySelectorAll('[data-tutoriel-retirer]').forEach(function(b){b.textContent=tutorielBilingue('Retirer','Remove');});
+    var apercu=document.getElementById('tutorielApercu');
+    if(apercu){var p=apercu.querySelector('p');if(p)p.textContent=tutorielBilingue('Aperçu, pas encore publié.','Preview, not yet published.');var cadre=apercu.querySelector('iframe');if(cadre)cadre.title=tutorielBilingue('Aperçu','Preview');}
+});

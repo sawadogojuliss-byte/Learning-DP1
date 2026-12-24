@@ -9,43 +9,274 @@
    Chargé après js/pages/pomodoro-page.js.
    ============================================================ */
 
-/* Citations en français, classées par catégorie. Aucun point final.
-   Les auteurs viennent de recueils de citations ; certaines attributions sont anonymes. */
+/* Phrases de motivation en français, classées par catégorie.
+   Les textes originaux sont indiqués Studyplan ; les rares extraits vérifiés
+   et leur contexte sont documentés dans docs/citations-motivation.md. */
 var FOCUS_CATEGORIES_CITATIONS = [
     { id: 'toutes', nom: 'Toutes les citations' },
     { id: 'motivation', nom: 'Motivation' },
     { id: 'inspiration', nom: 'Inspiration' },
-    { id: 'bien-etre', nom: 'Bien-être' }
+    { id: 'bien-etre', nom: 'Bien-être' },
+    { id: 'personnelle', nom: 'Ma citation' }
 ];
 
-/* Citations courtes, simples, sans point final. « a » = auteur (non affiché). */
+/* Les textes restent courts pour les petits écrans et le partage en salon. */
 var FOCUS_CITATIONS = {
-    'motivation': [
-        { t: "Le succès, c’est de petits efforts répétés chaque jour", a: "Robert Collier" },
-        { t: "Un voyage de mille lieues commence par un premier pas", a: "Lao Tseu" },
-        { t: "Le secret pour avancer, c’est de commencer", a: "Mark Twain" },
+    "motivation": [
+        { t: "Ton objectif mérite mieux qu’un « demain » : commence aujourd’hui", a: "Studyplan" },
+        { t: "Ouvre ton cours : le premier pas est souvent le plus difficile", a: "Studyplan" },
+        { t: "Une page comprise aujourd’hui, c’est une page de moins à craindre", a: "Studyplan" },
+        { t: "N’attends pas d’être prêt : commence et progresse en chemin", a: "Studyplan" },
+        { t: "La motivation peut venir après le premier exercice, pas avant", a: "Studyplan" },
+        { t: "Ce chapitre ne se maîtrisera pas seul : accorde-lui ce moment", a: "Studyplan" },
+        { t: "Choisis une question et attaque-la, une ligne à la fois", a: "Studyplan" },
+        { t: "Ce que tu répètes aujourd’hui devient plus facile demain", a: "Studyplan" },
+        { t: "Tu n’as pas besoin de tout finir : avance sur une chose", a: "Studyplan" },
+        { t: "Même cinq minutes de concentration peuvent relancer ta journée", a: "Studyplan" },
+        { t: "L’exercice qui résiste est peut-être celui qui te fera progresser", a: "Studyplan" },
+        { t: "Ne compte pas seulement les heures : cherche à comprendre", a: "Studyplan" },
+        { t: "Un essai imparfait t’apprend plus qu’une page laissée blanche", a: "Studyplan" },
+        { t: "Le doute n’a pas besoin de disparaître pour que tu commences", a: "Studyplan" },
+        { t: "Reviens à ton objectif : quelle action peux-tu faire maintenant ?", a: "Studyplan" },
+        { t: "Chaque notion éclaircie te donne un appui pour la suivante", a: "Studyplan" },
+        { t: "Ferme les distractions, ouvre ton cours et donne-toi une chance", a: "Studyplan" },
+        { t: "La régularité construit ce que la précipitation ne peut pas", a: "Studyplan" },
+        { t: "Révise ce que tu peux aujourd’hui ; demain, tu auras une base", a: "Studyplan" },
+        { t: "Une erreur corrigée est un progrès que tu peux emporter", a: "Studyplan" },
+        { t: "Quand la tâche paraît immense, commence par la prochaine étape", a: "Studyplan" },
+        { t: "Ton futur se prépare aussi dans les minutes que tu choisis d’étudier", a: "Studyplan" },
+        { t: "Tu peux recommencer sans avoir à effacer les jours difficiles", a: "Studyplan" },
+        { t: "Pose ton téléphone un instant : ce moment appartient à ton projet", a: "Studyplan" },
+        { t: "Fais le premier exercice, puis décide de la suite", a: "Studyplan" },
+        { t: "Le progrès ne fait pas toujours de bruit : continue à apprendre", a: "Studyplan" },
+        { t: "Ne laisse pas une mauvaise note décider de ta prochaine séance", a: "Studyplan" },
+        { t: "Cherche une réponse, vérifie-la, puis essaie encore", a: "Studyplan" },
+        { t: "Aujourd’hui n’a pas besoin d’être parfait pour être utile", a: "Studyplan" },
+        { t: "Le chapitre d’aujourd’hui peut devenir ta force de demain", a: "Studyplan" },
+        { t: "Tu as le droit de trouver ça difficile et de continuer quand même", a: "Studyplan" },
+        { t: "Une séance commencée vaut mieux qu’un plan sans cesse repoussé", a: "Studyplan" },
         { t: "Le hasard ne favorise que les esprits préparés", a: "Louis Pasteur" },
-        { t: "Le travail éloigne l’ennui, le vice et le besoin", a: "Voltaire" },
-        { t: "Un jour après l’autre, tu avances", a: "Anonyme" },
-        { t: "Fais-le maintenant, tu te remercieras plus tard", a: "Anonyme" }
+        { t: "Avance à ton rythme, mais donne à ton objectif un vrai rendez-vous", a: "Studyplan" }
     ],
-    'inspiration': [
-        { t: "L’essentiel est invisible pour les yeux", a: "Antoine de Saint-Exupéry" },
-        { t: "Tous nos rêves peuvent devenir réalité", a: "Walt Disney" },
-        { t: "La meilleure façon de prédire l’avenir, c’est de le créer", a: "Peter Drucker" },
-        { t: "Ce sont nos choix qui révèlent qui nous sommes", a: "J. K. Rowling" },
-        { t: "Au milieu de l’hiver, j’apprenais qu’il y avait en moi un été invincible", a: "Albert Camus" },
-        { t: "Chaque petit pas te rapproche de ton but", a: "Anonyme" }
+    "inspiration": [
+        { t: "Chaque sujet que tu comprends agrandit le monde que tu peux explorer", a: "Studyplan" },
+        { t: "Imagine-toi expliquer demain ce qui te semblait impossible hier", a: "Studyplan" },
+        { t: "Étudier, c’est donner plus de chemins à tes rêves", a: "Studyplan" },
+        { t: "Derrière chaque compétence que tu admires, il y a un apprentissage", a: "Studyplan" },
+        { t: "Le savoir ne te demande pas d’être parfait, seulement de revenir", a: "Studyplan" },
+        { t: "Une question bien posée peut ouvrir tout un chapitre", a: "Studyplan" },
+        { t: "Chaque page étudiée ajoute une pièce à ce que tu construis", a: "Studyplan" },
+        { t: "Tu n’es pas encore au bout : c’est pour cela que tu apprends", a: "Studyplan" },
+        { t: "Comprendre une idée, c’est gagner une nouvelle façon de voir", a: "Studyplan" },
+        { t: "Ce que tu apprends aujourd’hui peut servir un projet qui te ressemble", a: "Studyplan" },
+        { t: "Ta curiosité peut transformer une leçon en découverte", a: "Studyplan" },
+        { t: "Une difficulté n’est pas une porte fermée : cherche la clé", a: "Studyplan" },
+        { t: "Ce problème a une logique : prends le temps de la découvrir", a: "Studyplan" },
+        { t: "Apprendre, c’est rendre possibles des choix que tu n’avais pas encore", a: "Studyplan" },
+        { t: "Tes questions sont le début d’une compréhension plus profonde", a: "Studyplan" },
+        { t: "Entraîne ton esprit : il peut aller plus loin que tu ne l’imagines", a: "Studyplan" },
+        { t: "L’avenir ne se dessine pas d’un coup : trace une ligne aujourd’hui", a: "Studyplan" },
+        { t: "Un cours devient une force quand tu peux l’utiliser par toi-même", a: "Studyplan" },
+        { t: "Tes efforts d’aujourd’hui nourrissent la personne que tu deviens", a: "Studyplan" },
+        { t: "Tu peux transformer « je ne sais pas » en « je vais apprendre »", a: "Studyplan" },
+        { t: "Regarde ce que tu sais déjà : appuie-toi dessus pour aller plus loin", a: "Studyplan" },
+        { t: "Ce n’est pas seulement une leçon : c’est une capacité en devenir", a: "Studyplan" },
+        { t: "La confiance grandit aussi quand tu tiens un engagement envers toi", a: "Studyplan" },
+        { t: "Chaque exercice est une occasion de découvrir ce que tu peux améliorer", a: "Studyplan" },
+        { t: "Apprendre, c’est ouvrir une porte que personne ne peut franchir pour toi", a: "Studyplan" },
+        { t: "Tes progrès ne ressemblent à aucun autre parcours, et c’est normal", a: "Studyplan" },
+        { t: "N’aie pas peur de poser la question qui débloquera ta compréhension", a: "Studyplan" },
+        { t: "Tu peux faire de cette heure un point de départ", a: "Studyplan" },
+        { t: "Ce que tu construis avec patience peut t’emmener loin", a: "Studyplan" },
+        { t: "Étudie pour tes possibilités, pas seulement pour une note", a: "Studyplan" },
+        { t: "La curiosité te met en route ; la pratique t’aide à avancer", a: "Studyplan" },
+        { t: "C’est en regardant qu’on apprend", a: "Alexandre Dumas" },
+        { t: "Une idée comprise peut changer ta façon d’aborder tout le reste", a: "Studyplan" },
+        { t: "Demande de l’aide si nécessaire : apprendre n’est pas un chemin solitaire", a: "Studyplan" }
     ],
-    'bien-etre': [
-        { t: "Prendre soin de soi n’est pas de l’égoïsme", a: "Audre Lorde" },
-        { t: "Le bien-être est un chemin, pas une destination", a: "Wayne Dyer" },
-        { t: "Un esprit sain dans un corps sain", a: "Juvénal" },
-        { t: "Se connaître soi-même est le début de la sagesse", a: "Aristote" },
-        { t: "Repose-toi, tu en as besoin", a: "Anonyme" },
-        { t: "Respire, tu fais de ton mieux", a: "Anonyme" }
+    "bien-etre": [
+        { t: "Respire, choisis une seule tâche et avance à ton rythme", a: "Studyplan" },
+        { t: "Une pause n’efface pas ton effort : elle peut t’aider à reprendre", a: "Studyplan" },
+        { t: "Tu peux prendre soin de toi et avancer vers ton objectif", a: "Studyplan" },
+        { t: "Si tout semble trop lourd, réduis la tâche, pas ton ambition", a: "Studyplan" },
+        { t: "Repose-toi quand il le faut, puis reviens à ton prochain pas", a: "Studyplan" },
+        { t: "Ta valeur ne se mesure pas à la vitesse à laquelle tu comprends", a: "Studyplan" },
+        { t: "Bois de l’eau, détends tes épaules, puis reprends une question", a: "Studyplan" },
+        { t: "Une journée difficile n’annule pas tous tes progrès", a: "Studyplan" },
+        { t: "Travaille avec patience : tu apprends, tu ne te juges pas", a: "Studyplan" },
+        { t: "Accorde-toi une pause avant que la fatigue décide pour toi", a: "Studyplan" },
+        { t: "Tu peux demander de l’aide et rester fier de ton travail", a: "Studyplan" },
+        { t: "Une petite séance attentive est déjà une façon d’avancer", a: "Studyplan" },
+        { t: "Quand tu bloques, respire et essaie une autre approche", a: "Studyplan" },
+        { t: "Il est permis de ralentir pour mieux comprendre", a: "Studyplan" },
+        { t: "Ne te compare pas : concentre-toi sur ta prochaine étape", a: "Studyplan" },
+        { t: "Ton cerveau a besoin de repos autant que de pratique", a: "Studyplan" },
+        { t: "Sois exigeant avec ta méthode, bienveillant avec toi-même", a: "Studyplan" },
+        { t: "Ce soir, prépare une étape simple pour faciliter ton retour demain", a: "Studyplan" },
+        { t: "Si tu es fatigué, fais une pause ; ton objectif peut attendre un peu", a: "Studyplan" },
+        { t: "Apprendre prend du temps : donne-toi le droit de progresser", a: "Studyplan" },
+        { t: "Un résultat difficile est une information, pas une identité", a: "Studyplan" },
+        { t: "Rappelle-toi pourquoi tu étudies, puis choisis un pas possible", a: "Studyplan" },
+        { t: "Tu n’as pas à tout porter maintenant : traite une chose à la fois", a: "Studyplan" },
+        { t: "Après une erreur, corrige-la sans te parler durement", a: "Studyplan" },
+        { t: "Fais de la place à ton sommeil : demain aussi compte", a: "Studyplan" },
+        { t: "Te reposer fait partie du chemin, pas de son abandon", a: "Studyplan" },
+        { t: "Fais une pause sans culpabilité, puis reviens quand tu le peux", a: "Studyplan" },
+        { t: "Ton rythme peut changer ; ton envie d’apprendre peut rester", a: "Studyplan" },
+        { t: "Un pas calme et régulier vaut mieux qu’une course jusqu’à l’épuisement", a: "Studyplan" },
+        { t: "Tu n’as pas besoin de réussir du premier coup pour progresser", a: "Studyplan" },
+        { t: "Prends le temps de comprendre ce qui te manque, puis demande de l’aide", a: "Studyplan" },
+        { t: "Avant de reprendre, desserre les épaules et respire profondément", a: "Studyplan" },
+        { t: "Chaque retour à ton travail compte, même après une interruption", a: "Studyplan" },
+        { t: "Avancer sans t’épuiser, c’est aussi prendre ton objectif au sérieux", a: "Studyplan" }
     ]
 };
+
+// Les anciennes citations sont identifiées par leur texte, jamais par position.
+var FOCUS_CITATIONS_EN_PAR_TEXTE = {
+    "Le succès, c’est de petits efforts répétés chaque jour": "Success is a sum of small efforts repeated day after day",
+    "Un voyage de mille lieues commence par un premier pas": "A journey of a thousand miles begins with a single step",
+    "Le secret pour avancer, c’est de commencer": "The secret of getting ahead is getting started",
+    "Le hasard ne favorise que les esprits préparés": "Chance favours the prepared mind",
+    "Le travail éloigne l’ennui, le vice et le besoin": "Work keeps boredom, vice and need at bay",
+    "Un jour après l’autre, tu avances": "One day at a time, you move forward",
+    "Fais-le maintenant, tu te remercieras plus tard": "Do it now; you will thank yourself later",
+    "L’essentiel est invisible pour les yeux": "What is essential is invisible to the eye",
+    "Tous nos rêves peuvent devenir réalité": "All our dreams can come true",
+    "La meilleure façon de prédire l’avenir, c’est de le créer": "The best way to predict the future is to create it",
+    "Ce sont nos choix qui révèlent qui nous sommes": "It is our choices that reveal who we are",
+    "Au milieu de l’hiver, j’apprenais qu’il y avait en moi un été invincible": "In the midst of winter, I found within me an invincible summer",
+    "Chaque petit pas te rapproche de ton but": "Every small step brings you closer to your goal",
+    "Prendre soin de soi n’est pas de l’égoïsme": "Taking care of yourself is not selfish",
+    "Le bien-être est un chemin, pas une destination": "Well-being is a journey, not a destination",
+    "Un esprit sain dans un corps sain": "A healthy mind in a healthy body",
+    "Se connaître soi-même est le début de la sagesse": "Knowing yourself is the beginning of wisdom",
+    "Repose-toi, tu en as besoin": "Rest; you need it",
+    "Respire, tu fais de ton mieux": "Breathe; you are doing your best"
+};
+// Traductions des citations publiques, indexées par leur texte d’origine.
+Object.assign(FOCUS_CITATIONS_EN_PAR_TEXTE, {
+    "Ton objectif mérite mieux qu’un « demain » : commence aujourd’hui": "Your goal deserves better than ‘tomorrow’: start today",
+    "Ouvre ton cours : le premier pas est souvent le plus difficile": "Open your notes: the first step is often the hardest",
+    "Une page comprise aujourd’hui, c’est une page de moins à craindre": "One page understood today is one less to worry about",
+    "N’attends pas d’être prêt : commence et progresse en chemin": "Don’t wait until you feel ready: start and learn as you go",
+    "La motivation peut venir après le premier exercice, pas avant": "Motivation may come after the first exercise, not before",
+    "Ce chapitre ne se maîtrisera pas seul : accorde-lui ce moment": "This chapter won’t master itself: give it your time",
+    "Choisis une question et attaque-la, une ligne à la fois": "Choose a question and tackle it one line at a time",
+    "Ce que tu répètes aujourd’hui devient plus facile demain": "What you practise today becomes easier tomorrow",
+    "Tu n’as pas besoin de tout finir : avance sur une chose": "You don’t have to finish everything: make progress on one thing",
+    "Même cinq minutes de concentration peuvent relancer ta journée": "Even five focused minutes can help you get back on track",
+    "L’exercice qui résiste est peut-être celui qui te fera progresser": "The exercise you struggle with may be the one that helps you grow",
+    "Ne compte pas seulement les heures : cherche à comprendre": "Don’t just count the hours: aim to understand",
+    "Un essai imparfait t’apprend plus qu’une page laissée blanche": "An imperfect attempt teaches you more than a blank page",
+    "Le doute n’a pas besoin de disparaître pour que tu commences": "You don’t have to overcome every doubt before you begin",
+    "Reviens à ton objectif : quelle action peux-tu faire maintenant ?": "Return to your goal: what can you do right now?",
+    "Chaque notion éclaircie te donne un appui pour la suivante": "Each concept you clarify gives you a foundation for the next",
+    "Ferme les distractions, ouvre ton cours et donne-toi une chance": "Close the distractions, open your notes and give yourself a chance",
+    "La régularité construit ce que la précipitation ne peut pas": "Consistency builds what rushing cannot",
+    "Révise ce que tu peux aujourd’hui ; demain, tu auras une base": "Revise what you can today; tomorrow you’ll have a foundation",
+    "Une erreur corrigée est un progrès que tu peux emporter": "A corrected mistake is progress you can carry forward",
+    "Quand la tâche paraît immense, commence par la prochaine étape": "When the task feels overwhelming, start with the next step",
+    "Ton futur se prépare aussi dans les minutes que tu choisis d’étudier": "Your future is also shaped by the minutes you choose to study",
+    "Tu peux recommencer sans avoir à effacer les jours difficiles": "You can start again without erasing the difficult days",
+    "Pose ton téléphone un instant : ce moment appartient à ton projet": "Put your phone down for a moment: this time belongs to your goal",
+    "Fais le premier exercice, puis décide de la suite": "Do the first exercise, then decide what comes next",
+    "Le progrès ne fait pas toujours de bruit : continue à apprendre": "Progress isn’t always loud: keep learning",
+    "Ne laisse pas une mauvaise note décider de ta prochaine séance": "Don’t let one poor grade decide your next study session",
+    "Cherche une réponse, vérifie-la, puis essaie encore": "Look for an answer, check it, then try again",
+    "Aujourd’hui n’a pas besoin d’être parfait pour être utile": "Today doesn’t have to be perfect to be worthwhile",
+    "Le chapitre d’aujourd’hui peut devenir ta force de demain": "Today’s chapter can become tomorrow’s strength",
+    "Tu as le droit de trouver ça difficile et de continuer quand même": "It’s okay to find this hard and keep going anyway",
+    "Une séance commencée vaut mieux qu’un plan sans cesse repoussé": "A session started is better than a plan endlessly postponed",
+    "Le hasard ne favorise que les esprits préparés": "Chance favours the prepared mind",
+    "Avance à ton rythme, mais donne à ton objectif un vrai rendez-vous": "Move at your own pace, but make a real appointment with your goal",
+    "Chaque sujet que tu comprends agrandit le monde que tu peux explorer": "Every subject you understand expands the world you can explore",
+    "Imagine-toi expliquer demain ce qui te semblait impossible hier": "Imagine explaining tomorrow what seemed impossible yesterday",
+    "Étudier, c’est donner plus de chemins à tes rêves": "Studying gives your dreams more paths to follow",
+    "Derrière chaque compétence que tu admires, il y a un apprentissage": "Behind every skill you admire lies a journey of learning",
+    "Le savoir ne te demande pas d’être parfait, seulement de revenir": "Knowledge doesn’t ask you to be perfect, only to return",
+    "Une question bien posée peut ouvrir tout un chapitre": "A well-asked question can open up an entire chapter",
+    "Chaque page étudiée ajoute une pièce à ce que tu construis": "Every page you study adds a piece to what you’re building",
+    "Tu n’es pas encore au bout : c’est pour cela que tu apprends": "You’re not there yet: that’s why you’re learning",
+    "Comprendre une idée, c’est gagner une nouvelle façon de voir": "Understanding an idea gives you a new way to see",
+    "Ce que tu apprends aujourd’hui peut servir un projet qui te ressemble": "What you learn today could serve a project that matters to you",
+    "Ta curiosité peut transformer une leçon en découverte": "Your curiosity can turn a lesson into a discovery",
+    "Une difficulté n’est pas une porte fermée : cherche la clé": "A difficulty isn’t a locked door: look for the key",
+    "Ce problème a une logique : prends le temps de la découvrir": "There’s a logic to this problem: take time to find it",
+    "Apprendre, c’est rendre possibles des choix que tu n’avais pas encore": "Learning opens up choices you didn’t have before",
+    "Tes questions sont le début d’une compréhension plus profonde": "Your questions are the beginning of deeper understanding",
+    "Entraîne ton esprit : il peut aller plus loin que tu ne l’imagines": "Train your mind: it can go further than you imagine",
+    "L’avenir ne se dessine pas d’un coup : trace une ligne aujourd’hui": "The future isn’t drawn all at once: draw one line today",
+    "Un cours devient une force quand tu peux l’utiliser par toi-même": "A lesson becomes a strength when you can use it yourself",
+    "Tes efforts d’aujourd’hui nourrissent la personne que tu deviens": "Your efforts today nurture the person you’re becoming",
+    "Tu peux transformer « je ne sais pas » en « je vais apprendre »": "You can turn ‘I don’t know’ into ‘I’ll learn’",
+    "Regarde ce que tu sais déjà : appuie-toi dessus pour aller plus loin": "Look at what you already know: build on it to go further",
+    "Ce n’est pas seulement une leçon : c’est une capacité en devenir": "This isn’t just a lesson: it’s a skill in the making",
+    "La confiance grandit aussi quand tu tiens un engagement envers toi": "Confidence also grows when you keep a promise to yourself",
+    "Chaque exercice est une occasion de découvrir ce que tu peux améliorer": "Every exercise is a chance to discover what you can improve",
+    "Apprendre, c’est ouvrir une porte que personne ne peut franchir pour toi": "Learning opens a door no one else can walk through for you",
+    "Tes progrès ne ressemblent à aucun autre parcours, et c’est normal": "Your progress follows its own path, and that’s okay",
+    "N’aie pas peur de poser la question qui débloquera ta compréhension": "Don’t be afraid to ask the question that helps you understand",
+    "Tu peux faire de cette heure un point de départ": "You can make this hour a starting point",
+    "Ce que tu construis avec patience peut t’emmener loin": "What you build with patience can take you far",
+    "Étudie pour tes possibilités, pas seulement pour une note": "Study for your possibilities, not just for a grade",
+    "La curiosité te met en route ; la pratique t’aide à avancer": "Curiosity gets you started; practice helps you move forward",
+    "C’est en regardant qu’on apprend": "It is by watching that we learn",
+    "Une idée comprise peut changer ta façon d’aborder tout le reste": "One idea understood can change how you approach everything else",
+    "Demande de l’aide si nécessaire : apprendre n’est pas un chemin solitaire": "Ask for help when you need it: learning isn’t a solitary journey",
+    "Respire, choisis une seule tâche et avance à ton rythme": "Breathe, choose one task and move at your own pace",
+    "Une pause n’efface pas ton effort : elle peut t’aider à reprendre": "A break doesn’t erase your effort: it can help you return",
+    "Tu peux prendre soin de toi et avancer vers ton objectif": "You can care for yourself and still move towards your goal",
+    "Si tout semble trop lourd, réduis la tâche, pas ton ambition": "If everything feels too heavy, make the task smaller, not your ambition",
+    "Repose-toi quand il le faut, puis reviens à ton prochain pas": "Rest when you need to, then return to your next step",
+    "Ta valeur ne se mesure pas à la vitesse à laquelle tu comprends": "Your worth isn’t measured by how quickly you understand",
+    "Bois de l’eau, détends tes épaules, puis reprends une question": "Drink some water, relax your shoulders, then return to one question",
+    "Une journée difficile n’annule pas tous tes progrès": "One difficult day doesn’t undo all your progress",
+    "Travaille avec patience : tu apprends, tu ne te juges pas": "Work with patience: you’re learning, not judging yourself",
+    "Accorde-toi une pause avant que la fatigue décide pour toi": "Take a break before fatigue decides for you",
+    "Tu peux demander de l’aide et rester fier de ton travail": "You can ask for help and still be proud of your work",
+    "Une petite séance attentive est déjà une façon d’avancer": "Even a short, attentive session is a way forward",
+    "Quand tu bloques, respire et essaie une autre approche": "When you’re stuck, breathe and try another approach",
+    "Il est permis de ralentir pour mieux comprendre": "It’s okay to slow down so you can understand better",
+    "Ne te compare pas : concentre-toi sur ta prochaine étape": "Don’t compare yourself: focus on your next step",
+    "Ton cerveau a besoin de repos autant que de pratique": "Your brain needs rest as much as it needs practice",
+    "Sois exigeant avec ta méthode, bienveillant avec toi-même": "Be rigorous with your methods and kind to yourself",
+    "Ce soir, prépare une étape simple pour faciliter ton retour demain": "Tonight, prepare one simple step to make tomorrow’s return easier",
+    "Si tu es fatigué, fais une pause ; ton objectif peut attendre un peu": "If you’re tired, take a break; your goal can wait a little",
+    "Apprendre prend du temps : donne-toi le droit de progresser": "Learning takes time: give yourself permission to progress",
+    "Un résultat difficile est une information, pas une identité": "A difficult result is information, not your identity",
+    "Rappelle-toi pourquoi tu étudies, puis choisis un pas possible": "Remember why you study, then choose one manageable step",
+    "Tu n’as pas à tout porter maintenant : traite une chose à la fois": "You don’t have to carry everything now: take one thing at a time",
+    "Après une erreur, corrige-la sans te parler durement": "After a mistake, correct it without speaking harshly to yourself",
+    "Fais de la place à ton sommeil : demain aussi compte": "Make room for sleep: tomorrow matters too",
+    "Te reposer fait partie du chemin, pas de son abandon": "Resting is part of the journey, not giving up on it",
+    "Fais une pause sans culpabilité, puis reviens quand tu le peux": "Take a break without guilt, then return when you can",
+    "Ton rythme peut changer ; ton envie d’apprendre peut rester": "Your pace can change; your desire to learn can remain",
+    "Un pas calme et régulier vaut mieux qu’une course jusqu’à l’épuisement": "A calm, steady step is better than running to exhaustion",
+    "Tu n’as pas besoin de réussir du premier coup pour progresser": "You don’t have to succeed on the first try to make progress",
+    "Prends le temps de comprendre ce qui te manque, puis demande de l’aide": "Take time to understand what you need, then ask for help",
+    "Avant de reprendre, desserre les épaules et respire profondément": "Before you return, relax your shoulders and breathe deeply",
+    "Chaque retour à ton travail compte, même après une interruption": "Every return to your work counts, even after an interruption",
+    "Avancer sans t’épuiser, c’est aussi prendre ton objectif au sérieux": "Moving forward without exhausting yourself is also taking your goal seriously"
+});
+function focusParamEn() { return !!(window.StudyplanI18n && window.StudyplanI18n.langue() === 'en'); }
+function focusParamTexte(fr, en) { return focusParamEn() ? en : fr; }
+function focusChangerTexte(el, texte) { if (el && el.textContent !== texte) el.textContent = texte; }
+function focusParamNom(type, item) {
+    var noms = {
+        citation: { toutes: 'All quotes', motivation: 'Motivation', inspiration: 'Inspiration', 'bien-etre': 'Well-being', personnelle: 'My quote' },
+        categorie: { tout: 'All', degrades: 'Gradients and colours', abstrait: 'Abstract', paysages: 'Landscapes', nature: 'Nature', fleurs: 'Flowers', sport: 'Sport', urbain: 'Urban', interieur: 'Indoors', anime: 'Animated' },
+        style: { defaut: 'Default', barre: 'Progress bar', jauge: 'Gauge', matrice: 'Dot matrix', camembert: 'Pie chart' },
+        police: { gras: 'Default bold', leger: 'Default light', doux: 'Soft', bulle: 'Bubble', 'minimal-leger': 'Minimal light', minimal: 'Minimal', serif: 'Serif', 'serif-condense': 'Condensed serif', sportif: 'Sporty', large: 'Extra wide', digital: 'Digital', manuscrite: 'Handwritten' },
+        taille: { petite: 'Small', normale: 'Medium', grande: 'Large' }
+    };
+    return focusParamEn() && noms[type] && noms[type][item.id] ? noms[type][item.id] : item.nom;
+}
+function focusCitationAffichee(citation) {
+    if (!focusParamEn()) return citation.t;
+    return Object.prototype.hasOwnProperty.call(FOCUS_CITATIONS_EN_PAR_TEXTE, citation.t)
+        ? FOCUS_CITATIONS_EN_PAR_TEXTE[citation.t] : citation.t;
+}
 
 var FOCUS_STYLES_TEMPS = [
     { id: 'defaut', nom: 'Par défaut' },
@@ -78,7 +309,7 @@ var FOCUS_TAILLES = [
     { id: 'grande', nom: 'Grande' }
 ];
 
-var FOCUS_ONGLETS = ['themes', 'horloge', 'minuteur', 'citations', 'voix', 'statistiques'];
+var FOCUS_ONGLETS = ['themes', 'horloge', 'minuteur', 'citations', 'voix', 'salon', 'statistiques'];
 
 var FOCUS_REGLAGES_CLE = 'studyPlanIB_minuteurParametres';
 var FOCUS_CERCLE = 2 * Math.PI * 45;
@@ -108,6 +339,7 @@ function focusNormaliserReglages(brut) {
         auto: b.auto === true,
         citation: b.citation !== false,
         citationCategorie: dans(FOCUS_CATEGORIES_CITATIONS, b.citationCategorie, 'toutes'),
+        citationPersonnelle: typeof b.citationPersonnelle === 'string' ? b.citationPersonnelle.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, 140) : '',
         police: dans(FOCUS_POLICES, b.police, 'gras'),
         taille: dans(FOCUS_TAILLES, b.taille, 'normale'),
         compteur: dans(FOCUS_COMPTEURS, b.compteur, 'points')
@@ -123,8 +355,10 @@ function focusLireReglages() {
 }
 
 function focusEcrireReglages(reglages) {
+    if (typeof syncFocusCourant === 'function') syncFocusCourant();
     focusReglagesVus = focusNormaliserReglages(reglages);
     try { localStorage.setItem(FOCUS_REGLAGES_CLE, JSON.stringify(focusReglagesVus)); } catch (e) {}
+    if (typeof syncFocusNotifier === 'function') syncFocusNotifier();
 }
 
 /* Change un seul réglage et garde les autres. */
@@ -139,10 +373,10 @@ function focusMajReglage(cle, valeur) {
 /* Citations d'une catégorie (« toutes » = toutes les catégories réunies). */
 function focusCitationsDeCategorie(categorie) {
     if (categorie !== 'toutes' && FOCUS_CITATIONS[categorie]) return FOCUS_CITATIONS[categorie];
-    var tout = [];
-    FOCUS_CATEGORIES_CITATIONS.forEach(function (c) {
-        if (c.id !== 'toutes' && FOCUS_CITATIONS[c.id]) tout = tout.concat(FOCUS_CITATIONS[c.id]);
-    });
+    // Alterner les catégories plutôt que proposer un mois entier du même ton.
+    var groupes = FOCUS_CATEGORIES_CITATIONS.map(function (c) { return FOCUS_CITATIONS[c.id] || []; });
+    var tout = [], taille = Math.max.apply(null, groupes.map(function (g) { return g.length; }));
+    for (var i = 0; i < taille; i++) groupes.forEach(function (g) { if (g[i]) tout.push(g[i]); });
     return tout;
 }
 
@@ -150,11 +384,14 @@ function focusCitationsDeCategorie(categorie) {
    Affichée entre guillemets courbes, sans point final. */
 function focusCitationDuJour(date) {
     var d = date || new Date();
-    var debut = new Date(d.getFullYear(), 0, 0);
-    var jour = Math.floor((d - debut) / 86400000);
-    var liste = focusCitationsDeCategorie(focusLireReglages().citationCategorie);
+    // Les dates civiles évitent un décalage ou une répétition au passage à l'heure d'été.
+    var jour = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86400000);
+    var reglages = focusLireReglages();
+    var personnelle = reglages.citationPersonnelle.trim();
+    if (reglages.citationCategorie === 'personnelle' && personnelle) return '\u201C' + personnelle + '\u201D';
+    var liste = focusCitationsDeCategorie(reglages.citationCategorie);
     var citation = liste[jour % liste.length];
-    return '\u201C' + citation.t.replace(/\.\s*$/, '') + '\u201D';
+    return '\u201C' + focusCitationAffichee(citation).replace(/\.\s*$/, '') + '\u201D';
 }
 
 /* Remplit la liste déroulante des catégories et affiche le choix courant. */
@@ -165,10 +402,11 @@ function focusPeindreCategorieCitation(r) {
         FOCUS_CATEGORIES_CITATIONS.forEach(function (c) {
             var o = document.createElement('option');
             o.value = c.id;
-            o.textContent = c.nom;
+            o.textContent = focusParamNom('citation', c);
             sel.appendChild(o);
         });
     }
+    FOCUS_CATEGORIES_CITATIONS.forEach(function (c, i) { if (sel.options[i]) focusChangerTexte(sel.options[i], focusParamNom('citation', c)); });
     if (sel.value !== r.citationCategorie) sel.value = r.citationCategorie;
 }
 
@@ -176,6 +414,22 @@ function focusPeindreCategorieCitation(r) {
 function focusChoisirCategorieCitation(categorie) {
     focusMajReglage('citationCategorie', categorie);
     focusPeindre();
+}
+
+/* L'écriture choisit la citation personnelle, sans perturber la saisie
+   lors des rafraîchissements du minuteur. Vide : citation du jour. */
+function focusSauverCitationPersonnelle(champ) {
+    var r = focusLireReglages();
+    var copie = {};
+    Object.keys(r).forEach(function (cle) { copie[cle] = r[cle]; });
+    copie.citationPersonnelle = champ.value;
+    copie.citationCategorie = 'personnelle';
+    if (champ.value.trim()) copie.citation = true;
+    focusEcrireReglages(copie);
+    focusPeindreCitation();
+    focusPeindreCategorieCitation(focusLireReglages());
+    var option = document.getElementById('focusOptCitation');
+    if (option) option.checked = focusLireReglages().citation;
 }
 
 function focusPeindreCitation() {
@@ -186,6 +440,10 @@ function focusPeindreCitation() {
         if (!el) return;
         if (el.textContent !== texte) el.textContent = texte;
         if (el.hidden !== !visible) el.hidden = !visible;
+        /* Sur un écran très court la citation peut défiler : la rendre aussi
+           accessible au clavier uniquement lorsqu'elle déborde réellement. */
+        if (visible && el.scrollHeight > el.clientHeight + 1) el.setAttribute('tabindex', '0');
+        else el.removeAttribute('tabindex');
     });
 }
 
@@ -223,8 +481,10 @@ var FOCUS_CATEGORIES_FONDS = [
     { id: 'abstrait', nom: 'Abstrait' },
     { id: 'paysages', nom: 'Paysages' },
     { id: 'nature', nom: 'Nature' },
+    { id: 'fleurs', nom: 'Fleurs' },
     { id: 'urbain', nom: 'Urbain' },
     { id: 'interieur', nom: 'Intérieur' },
+    { id: 'sport', nom: 'Sport' },
     { id: 'anime', nom: 'Animé' }
 ];
 var focusCategorieFonds = 'tout';
@@ -237,7 +497,7 @@ function focusCategoriesFondsPresentes() {
 
 function focusNomCategorieFonds(id) {
     for (var i = 0; i < FOCUS_CATEGORIES_FONDS.length; i++) {
-        if (FOCUS_CATEGORIES_FONDS[i].id === id) return FOCUS_CATEGORIES_FONDS[i].nom;
+        if (FOCUS_CATEGORIES_FONDS[i].id === id) return focusParamNom('categorie', FOCUS_CATEGORIES_FONDS[i]);
     }
     return '';
 }
@@ -248,7 +508,13 @@ function focusTuileTheme(item, index) {
     bouton.className = 'focus-tuile focus-tuile-theme';
     bouton.setAttribute('data-index', String(index));
     bouton.setAttribute('aria-pressed', 'false');
-    bouton.innerHTML = '<span class="focus-tuile-image focus-tuile-photo" style="background-image:url(\'' + item.mini + '\')"></span>' + focusTuileNom(item.nom);
+    bouton.innerHTML = '<span class="focus-tuile-image focus-tuile-photo" style="background-image:url(\'' + item.mini + '\')"></span>' + focusTuileNom(typeof focusNomFond === 'function' ? focusNomFond(item) : item.nom);
+    var anticiper = function () {
+        if (typeof focusAmorcageUtile === 'function' && focusAmorcageUtile() && typeof focusDecoderImage === 'function') focusDecoderImage(item.src);
+    };
+    bouton.addEventListener('pointerenter', anticiper);
+    bouton.addEventListener('pointerdown', anticiper);
+    bouton.addEventListener('focus', anticiper);
     bouton.onclick = function () {
         if (typeof focusPoserFond === 'function') focusPoserFond(index);
         focusPeindreParametres();
@@ -276,7 +542,7 @@ function focusConstruireThemes() {
             b.className = 'focus-filtre';
             b.setAttribute('data-cat', c.id);
             b.setAttribute('aria-pressed', 'false');
-            b.textContent = c.nom;
+            b.textContent = focusParamNom('categorie', c);
             b.onclick = function () { focusChoisirCategorieFonds(c.id); };
             filtres.appendChild(b);
         });
@@ -297,11 +563,13 @@ function focusConstruireThemes() {
                 var tete = document.createElement('div');
                 tete.className = 'focus-rangee-tete';
                 var titre = document.createElement('h4');
-                titre.textContent = c.nom;
+                titre.dataset.categorie = c.id;
+                titre.textContent = focusParamNom('categorie', c);
                 var voir = document.createElement('button');
                 voir.type = 'button';
                 voir.className = 'focus-voirtout';
-                voir.textContent = 'Voir tout (' + photos.length + ')';
+                voir.dataset.total = String(photos.length);
+                voir.textContent = focusParamTexte('Voir tout', 'See all') + ' (' + photos.length + ')';
                 voir.onclick = (function (id) { return function () { focusChoisirCategorieFonds(id); }; })(c.id);
                 tete.appendChild(titre);
                 tete.appendChild(voir);
@@ -323,6 +591,16 @@ function focusConstruireThemes() {
             corps.appendChild(grille);
         }
     }
+    filtres.querySelectorAll('[data-cat]').forEach(function (b) { focusChangerTexte(b, focusNomCategorieFonds(b.getAttribute('data-cat'))); });
+    corps.querySelectorAll('[data-categorie]').forEach(function (h) { focusChangerTexte(h, focusNomCategorieFonds(h.dataset.categorie)); });
+    corps.querySelectorAll('.focus-voirtout[data-total]').forEach(function (b) { focusChangerTexte(b, focusParamTexte('Voir tout', 'See all') + ' (' + b.dataset.total + ')'); });
+    var titreCategorie = corps.querySelector('.focus-rangee-titre');
+    if (titreCategorie) focusChangerTexte(titreCategorie, focusNomCategorieFonds(focusCategorieFonds));
+    corps.querySelectorAll('[data-index]').forEach(function (b) {
+        var fond = FOCUS_FONDS[Number(b.getAttribute('data-index'))];
+        var label = b.querySelector('.focus-tuile-nom');
+        if (fond && label) focusChangerTexte(label, typeof focusNomFond === 'function' ? focusNomFond(fond) : fond.nom);
+    });
     focusMarquerThemes();
 }
 
@@ -345,18 +623,30 @@ function focusMarquerThemes() {
 
 function focusConstruireChoix() {
     focusRemplirGrille('focusChoixTaille', FOCUS_TAILLES, 'taille', null, function (item) {
-        return '<span class="focus-tuile-image"><span class="focus-tuile-texte focus-tuile-taille-' + item.id + '">2:24</span></span>' + focusTuileNom(item.nom);
+        return '<span class="focus-tuile-image"><span class="focus-tuile-texte focus-tuile-taille-' + item.id + '">2:24</span></span>' + focusTuileNom(focusParamNom('taille', item));
     });
     focusRemplirGrille('focusChoixPolice', FOCUS_POLICES, 'police', function (p) { return 'focus-police-' + p.id; }, function (item) {
-        return '<span class="focus-tuile-image"><span class="focus-tuile-texte">12:24</span></span>' + focusTuileNom(item.nom);
+        return '<span class="focus-tuile-image"><span class="focus-tuile-texte">12:24</span></span>' + focusTuileNom(focusParamNom('police', item));
     });
     if (typeof FOCUS_COMPTEURS !== 'undefined' && typeof focusCompteurTuile === 'function') {
         focusRemplirGrille('focusCompteurStatique', FOCUS_COMPTEURS.filter(function (c) { return c.groupe === 'statique'; }), 'compteur', null, focusCompteurTuile);
         focusRemplirGrille('focusCompteurDynamique', FOCUS_COMPTEURS.filter(function (c) { return c.groupe === 'dynamique'; }), 'compteur', null, focusCompteurTuile);
     }
     focusRemplirGrille('focusChoixStyle', FOCUS_STYLES_TEMPS, 'style', null, function (item) {
-        return '<span class="focus-tuile-image focus-tuile-miniature">' + FOCUS_MINI[item.id] + '</span>' + focusTuileNom(item.nom);
+        return '<span class="focus-tuile-image focus-tuile-miniature">' + FOCUS_MINI[item.id] + '</span>' + focusTuileNom(focusParamNom('style', item));
     });
+    ['taille', 'police', 'style'].forEach(function (type) {
+        var listes = { taille: FOCUS_TAILLES, police: FOCUS_POLICES, style: FOCUS_STYLES_TEMPS };
+        var ids = { taille: 'focusChoixTaille', police: 'focusChoixPolice', style: 'focusChoixStyle' };
+        var conteneur = document.getElementById(ids[type]);
+        if (!conteneur) return;
+        conteneur.querySelectorAll('[data-' + type + ']').forEach(function (b) {
+            var item = listes[type].find(function (x) { return x.id === b.getAttribute('data-' + type); });
+            var label = b.querySelector('.focus-tuile-nom');
+            if (item && label) focusChangerTexte(label, focusParamNom(type, item));
+        });
+    });
+    if (typeof focusTraduireTuilesCompteurs === 'function') focusTraduireTuilesCompteurs();
     if (typeof FOCUS_FONDS !== 'undefined') focusConstruireThemes();
 }
 
@@ -405,6 +695,8 @@ function focusPeindreParametres() {
     });
 
     focusPeindreCategorieCitation(r);
+    var citationPersonnelle = document.getElementById('focusCitationPersonnelle');
+    if (citationPersonnelle && document.activeElement !== citationPersonnelle && citationPersonnelle.value !== r.citationPersonnelle) citationPersonnelle.value = r.citationPersonnelle;
     focusPeindreCitation();
     focusPeindreStyleTemps(r);
     focusAfficherOnglet();
@@ -495,9 +787,19 @@ function focusHtmlStyle(style) {
     return html;
 }
 
+var FOCUS_MESSAGES_REGLAGE = [
+    ['Les notifications ne sont pas disponibles dans ce navigateur.', 'Notifications are not available in this browser.'],
+    ['Notifications bloquées : autorise-les dans les réglages du navigateur.', 'Notifications are blocked. Allow them in your browser settings.'],
+    ["Demande d'autorisation en cours…", 'Requesting permission…'],
+    ['Notifications activées.', 'Notifications enabled.'],
+    ['Notifications non autorisées.', 'Notifications not permitted.']
+];
 function focusMessageReglage(texte) {
     var statut = document.getElementById('focusStatutReglage');
-    if (statut) statut.textContent = texte || '';
+    if (!statut) return;
+    var index = FOCUS_MESSAGES_REGLAGE.findIndex(function (paire) { return paire.indexOf(texte) !== -1; });
+    statut.dataset.messageReglage = String(index);
+    statut.textContent = index < 0 ? (texte || '') : FOCUS_MESSAGES_REGLAGE[index][focusParamEn() ? 1 : 0];
 }
 
 /* Un choix de style, de police, de format ou de taille. */
@@ -510,32 +812,32 @@ function focusChoisirReglage(cle, valeur) {
 function focusChoisirOption(cle, actif) {
     if (cle === 'notif' && actif) {
         if (typeof Notification === 'undefined') {
-            focusMessageReglage('Les notifications ne sont pas disponibles dans ce navigateur.');
+            focusMessageReglage(focusParamTexte('Les notifications ne sont pas disponibles dans ce navigateur.', 'Notifications are not available in this browser.'));
             focusMajReglage('notif', false);
             focusPeindre();
             return;
         }
         if (Notification.permission === 'denied') {
-            focusMessageReglage('Notifications bloquées : autorise-les dans les réglages du navigateur.');
+            focusMessageReglage(focusParamTexte('Notifications bloquées : autorise-les dans les réglages du navigateur.', 'Notifications are blocked. Allow them in your browser settings.'));
             focusMajReglage('notif', false);
             focusPeindre();
             return;
         }
         if (Notification.permission === 'default') {
-            focusMessageReglage('Demande d\'autorisation en cours…');
+            focusMessageReglage(focusParamTexte('Demande d\'autorisation en cours…', 'Requesting permission…'));
             Promise.resolve(Notification.requestPermission()).then(function (reponse) {
                 focusMajReglage('notif', reponse === 'granted');
-                focusMessageReglage(reponse === 'granted' ? 'Notifications activées.' : 'Notifications non autorisées.');
+                focusMessageReglage(reponse === 'granted' ? focusParamTexte('Notifications activées.', 'Notifications enabled.') : focusParamTexte('Notifications non autorisées.', 'Notifications not permitted.'));
                 focusPeindre();
             }, function () {
                 focusMajReglage('notif', false);
-                focusMessageReglage('Notifications non autorisées.');
+                focusMessageReglage(focusParamTexte('Notifications non autorisées.', 'Notifications not permitted.'));
                 focusPeindre();
             });
             return;
         }
         focusMajReglage('notif', true);
-        focusMessageReglage('Notifications activées.');
+        focusMessageReglage(focusParamTexte('Notifications activées.', 'Notifications enabled.'));
         focusPeindre();
         return;
     }
@@ -549,9 +851,9 @@ function focusNotifierFin(fini) {
     var r = focusLireReglages();
     if (!r.notif || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
     var corps = fini === 'focus'
-        ? 'Concentration terminée : place-toi en pause.'
-        : 'Pause terminée : prêt pour une nouvelle concentration ?';
-    try { new Notification('Studyplan · minuteur', { body: corps, tag: 'studyplan-minuteur' }); } catch (e) {}
+        ? focusParamTexte('Concentration terminée : place-toi en pause.', 'Focus complete: take a break.')
+        : focusParamTexte('Pause terminée : prêt pour une nouvelle concentration ?', 'Break complete: ready for another focus session?');
+    try { new Notification(focusParamTexte('Studyplan · minuteur', 'Studyplan · timer'), { body: corps, tag: 'studyplan-minuteur' }); } catch (e) {}
 }
 
 /* Enchaînement automatique : la phase suivante démarre seule, avec sa durée. */
@@ -577,3 +879,13 @@ if (!window.__focusEchap) {
         if (panneau && !panneau.hidden && typeof focusFermer === 'function') focusFermer('focusReglages');
     });
 }
+
+// Mettre à jour les labels déjà construits, sans reconstruire les grilles ni toucher aux réglages.
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('studyplan:langue', function () {
+    focusPeindreParametres();
+    var message = document.getElementById('focusStatutReglage');
+    var index = message && Number(message.dataset.messageReglage);
+    if (message && message.dataset.messageReglage !== undefined && index >= 0 && FOCUS_MESSAGES_REGLAGE[index]) {
+        message.textContent = FOCUS_MESSAGES_REGLAGE[index][focusParamEn() ? 1 : 0];
+    }
+});

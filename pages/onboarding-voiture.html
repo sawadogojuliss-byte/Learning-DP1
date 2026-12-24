@@ -28,19 +28,19 @@
                     <span style="font-size: 2.5rem;">🚗</span>
                 </div>
 
-                <h1 class="context-title">Configuration Voiture</h1>
-                <p class="context-subtitle">Détails de tes trajets quotidiens</p>
+                <h1 class="context-title" data-i18n="static.d502f41312fa">Configuration Voiture</h1>
+                <p class="context-subtitle" data-i18n="static.8dbf4f7f1405">Détails de tes trajets quotidiens</p>
 
                 <div style="display: flex; flex-direction: column; gap: 1.5rem; margin: 2rem 0;">
                     <!-- Departure Time -->
                     <div style="background: white; border-radius: 1rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 2px solid #dbeafe; padding: 1.25rem;">
                         <label style="font-size: 0.875rem; font-weight: 500; color: #4b5563; display: flex; align-items: center; margin-bottom: 0.75rem;">
                             <span style="font-size: 1.25rem; margin-right: 0.5rem;">🌅</span>
-                            Heure de départ le matin
+                            <span data-i18n="static.e0436aac3ded">Heure de départ le matin</span>
                         </label>
                         <input type="time" id="carDepartureInput" value="07:30" onchange="carDeparture=this.value; updateCarPrepTime();" style="width: 100%; padding: 0.75rem; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 1rem; font-weight: 600;">
                         <div style="margin-top: 0.75rem; padding: 0.5rem 1rem; background: #eff6ff; border-radius: 0.5rem;">
-                            <p style="font-size: 0.875rem; color: #2563eb;">📋 Préparation dès <span id="carPrepTime" style="font-weight: 700;">07:00</span></p>
+                            <p style="font-size: 0.875rem; color: #2563eb;"><span data-i18n="static.a7b0d4eac0bb">📋 Préparation dès</span> <span id="carPrepTime" style="font-weight: 700;">07:00</span></p>
                         </div>
                     </div>
 
@@ -48,11 +48,11 @@
                     <div style="background: white; border-radius: 1rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 2px solid #cffafe; padding: 1.25rem;">
                         <label style="font-size: 0.875rem; font-weight: 500; color: #4b5563; display: flex; align-items: center; margin-bottom: 0.75rem;">
                             <span style="font-size: 1.25rem; margin-right: 0.5rem;">🏫</span>
-                            Durée du trajet aller
+                            <span data-i18n="static.0a31dabbd220">Durée du trajet aller</span>
                         </label>
                         <div style="display: flex; align-items: center; gap: 0.75rem;">
                             <input type="number" id="carToSchoolInput" value="30" min="5" max="120" onchange="carToSchool=parseInt(this.value)||5;" style="width: 6rem; padding: 0.75rem; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 1rem; font-weight: 600; text-align: center;">
-                            <span style="color: #6b7280; font-weight: 500;">minutes</span>
+                            <span style="color: #6b7280; font-weight: 500;" data-i18n="static.90e63d85fa1a">minutes</span>
                         </div>
                     </div>
 
@@ -60,19 +60,19 @@
                     <div style="background: white; border-radius: 1rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 2px solid #fef3c7; padding: 1.25rem;">
                         <label style="font-size: 0.875rem; font-weight: 500; color: #4b5563; display: flex; align-items: center; margin-bottom: 0.75rem;">
                             <span style="font-size: 1.25rem; margin-right: 0.5rem;">🏠</span>
-                            Durée du trajet retour
+                            <span data-i18n="static.9be615d48299">Durée du trajet retour</span>
                         </label>
                         <div style="display: flex; align-items: center; gap: 0.75rem;">
                             <input type="number" id="carFromSchoolInput" value="40" min="5" max="120" onchange="carFromSchool=parseInt(this.value)||5;" style="width: 6rem; padding: 0.75rem; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 1rem; font-weight: 600; text-align: center;">
-                            <span style="color: #6b7280; font-weight: 500;">minutes</span>
+                            <span style="color: #6b7280; font-weight: 500;" data-i18n="static.90e63d85fa1a">minutes</span>
                         </div>
-                        <p style="font-size: 0.875rem; color: #d97706; margin-top: 0.5rem;">💡 Souvent plus long (embouteillages)</p>
+                        <p style="font-size: 0.875rem; color: #d97706; margin-top: 0.5rem;" data-i18n="static.f08fb04b9ebc">💡 Souvent plus long (embouteillages)</p>
                     </div>
                 </div>
 
                 <div class="context-buttons">
-                    <button class="btn-continue" style="background: linear-gradient(to right, #10b981, #059669);" onclick="saveCarConfig()">Continuer →</button>
-                    <button class="btn-back" onclick="hideCarConfig()">← Retour</button>
+                    <button class="btn-continue" style="background: linear-gradient(to right, #10b981, #059669);" onclick="saveCarConfig()" data-i18n="static.1a4c7fa1beae">Continuer →</button>
+                    <button class="btn-back" onclick="hideCarConfig()" data-i18n="static.de0fc125772a">← Retour</button>
                 </div>
             </div>
         </div>

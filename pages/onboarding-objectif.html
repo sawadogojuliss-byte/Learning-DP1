@@ -26,16 +26,16 @@
                     <span>🎯</span>
                 </div>
 
-                <h1 class="context-title">Quel est ton objectif ?</h1>
-                <p class="context-subtitle">Définis le score IB que tu vises pour personnaliser ton plan</p>
+                <h1 class="context-title" data-i18n="objective.title">Quel est ton objectif ?</h1>
+                <p class="context-subtitle" data-i18n="objective.prompt">Définis le score IB que tu vises pour personnaliser ton plan</p>
 
                 <!-- Score Selection -->
                 <div style="background: linear-gradient(to bottom right, #f9fafb, #ecfdf5); border: 1px solid #e5e7eb; border-radius: 1.5rem; padding: 1.5rem; margin-bottom: 1.5rem;">
                     <div style="display: flex; align-items: center; justify-content: center; gap: 2rem;">
                         <button onclick="adjustScore(-1)" style="width: 3.5rem; height: 3.5rem; background: white; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 1.5rem; color:#56665e; cursor: pointer; transition: all 0.2s;">−</button>
                         <div style="text-align: center;">
-                            <input type="number" id="scoreValue" value="40" min="24" max="45" onchange="handleScoreInput(event)" style="width: 6rem; text-align: center; font-size: 3.5rem; font-weight: 700; color: #111827; background: transparent; border: none; ">
-                            <p style="color:#56665e; font-size: 0.875rem;">sur 45 points</p>
+                            <input type="number" id="scoreValue" value="40" min="24" max="45" onchange="handleScoreInput(event)" style="width: 6rem; text-align: center; font-size: 3.5rem; font-weight: 700; color: #111827; background: transparent; border: none; " aria-label="Objectif IB sur 45 points" data-i18n-aria="extra.8bfee9d13867">
+                            <p style="color:#56665e; font-size: 0.875rem;" data-i18n="objective.outOf">sur 45 points</p>
                         </div>
                         <button onclick="adjustScore(1)" style="width: 3.5rem; height: 3.5rem; background: white; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 1.5rem; color:#56665e; cursor: pointer; transition: all 0.2s;">+</button>
                     </div>
@@ -49,14 +49,14 @@
 
                 <!-- Motivation -->
                 <div style="background: linear-gradient(to bottom right, #ecfdf5, #f0fdfa); border: 1px solid #a7f3d0; border-radius: 1rem; padding: 1.25rem; margin-bottom: 1.5rem;">
-                    <p id="motivationText" style="color: #374151; text-align: center; line-height: 1.6;">🌟 40+ points te place dans le Top 10% mondial ! C'est le score qui fait briller les yeux des recruteurs universitaires.</p>
+                    <p id="motivationText" style="color: #374151; text-align: center; line-height: 1.6;" data-i18n="extra.a7fe35b18a00">🌟 40+ points te place dans le Top 10% mondial ! C'est le score qui fait briller les yeux des recruteurs universitaires.</p>
                 </div>
 
                 <!-- Section probabilité supprimée -->
 
                 <div class="context-buttons">
-                    <button class="btn-continue" onclick="validateObjective()">Valider mon objectif →</button>
-                    <button class="btn-back" onclick="hideObjectivesPage()">← Retour</button>
+                    <button class="btn-continue" onclick="validateObjective()" data-i18n="objective.validate">Valider mon objectif →</button>
+                    <button class="btn-back" onclick="hideObjectivesPage()" data-i18n="onboarding.back">← Retour</button>
                 </div>
             </div>
         </div>
