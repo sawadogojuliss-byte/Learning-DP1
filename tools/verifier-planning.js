@@ -34,7 +34,7 @@ ok(interfaceJs.indexOf('function v3PendantDeplacement') !== -1, 'le glisser doit
 ok(interfaceJs.indexOf('function v3TerminerDeplacement') !== -1, 'le dépôt doit être traité');
 ok(interfaceJs.indexOf('function v3DonnerHoraireCible') !== -1, 'le dépôt ne change pas l\'horaire');
 
-var sectionDeplacement = entre(interfaceJs, 'function v3DonnerHoraireCible', "if (typeof document !== 'undefined'");
+var sectionDeplacement = entre(interfaceJs, 'function v3DonnerHoraireCible');
 ok(sectionDeplacement.indexOf('var duree = timeToMinutes(voulu.endTime) - timeToMinutes(voulu.startTime);') !== -1,
     'la durée doit être mesurée avant le déplacement');
 ok(sectionDeplacement.indexOf('var debut = cible.startTime;') !== -1,
@@ -82,13 +82,13 @@ ok(popup.indexOf('data-annuler') !== -1, 'il faut pouvoir annuler sans enregistr
 ok(popup.indexOf('Prendre son créneau') === -1 && popup.indexOf('se décale juste après') === -1,
     'les anciennes promesses trompeuses doivent disparaître');
 
-/* ── Retour des feedbacks : habillage Atelier, actions préservées ────── */
+/* ── Retour des avis : habillage Atelier, actions préservées ────── */
 var html = lire('pages/boite.html');
 var cssRetours = lire('css/pages/retours.css');
 var cssAdmin = lire('css/pages/admin-atelier.css');
 ok(html.indexOf('id="panelRetours"') !== -1 && html.indexOf('class="admin-page-carte"') !== -1,
     'la page des retours doit conserver sa carte Atelier');
-ok(html.indexOf('Retour des feedbacks') !== -1 && html.indexOf('id="retoursListe"') !== -1, 'la liste des retours manque');
+ok(html.indexOf('Retour des avis') !== -1 && html.indexOf('id="retoursListe"') !== -1, 'la liste des retours manque');
 ok(html.indexOf('id="retoursRafraichir"') !== -1, 'le bouton Actualiser manque');
 ok(cssAdmin.indexOf('Georgia,serif') !== -1 && cssAdmin.indexOf('#164633') !== -1,
     'le retour des feedbacks doit reprendre le rail et l’écriture Atelier');
@@ -181,7 +181,7 @@ var planningHtml = lire('pages/planning.html');
 var carteLibre = entre(interfaceJs, 'function v3LibreVertical()');
 ok(carteLibre.indexOf("images/jour-libre.webp") !== -1, 'le jour libre doit afficher la carte « jour libre »');
 ok(fs.existsSync(path.join(__dirname, '..', 'images/jour-libre.webp')), 'l\'image du jour libre manque dans images/');
-ok(carteLibre.indexOf('Jour libre : rien de programmé') !== -1 && carteLibre.indexOf('alt="') !== -1, 'la carte du jour libre doit avoir un texte de remplacement');
+ok(carteLibre.indexOf('alt="Jour libre') !== -1, 'la carte du jour libre doit avoir un texte de remplacement');
 ok(carteLibre.indexOf('#be123c') === -1 && carteLibre.indexOf('#fff1f2') === -1,
     'l\'ancienne carte rose ne doit plus revenir');
 ok(carteLibre.indexOf('width="409" height="619"') !== -1,

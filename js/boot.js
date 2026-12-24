@@ -29,7 +29,7 @@
         }
     }
 
-var version = '20261211i18n7';
+var version = '20261221p';
 
     /* ── Le site se met à jour tout seul ──────────────────────────────
        Un navigateur garde volontiers l'ancienne page : sans cela, un

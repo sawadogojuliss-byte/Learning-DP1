@@ -1,0 +1,10 @@
+{
+  "name": "studyplanib-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Site StudyPlanIb (HTML/CSS/JS, sans build).",
+  "scripts": {
+    "dev": "node serveur-dev.js",
+    "start": "node serveur-dev.js"
+  }
+}

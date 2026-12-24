@@ -26,21 +26,20 @@ function musiqueConstruire() {
     sons.hidden = true;
     sons.setAttribute('onclick', 'accueilFermerSonsSiFond(event)');
     sons.innerHTML =
-        '<div class="focus-sons-carte" role="dialog" aria-label="Sons" data-i18n-aria="focus.sounds">' +
+        '<div class="focus-sons-carte" role="dialog" aria-label="Sons">' +
         '<div class="focus-sons-haut">' +
-        '<p class="focus-sons-titre" data-i18n="focus.sounds">Sons</p>' +
+        '<p class="focus-sons-titre">Sons</p>' +
         '<div class="focus-sons-actions">' +
-        '<button type="button" class="focus-sons-mini" onclick="accueilPauseSon()" aria-label="Pause du son" data-i18n-aria="focus.pauseSound">' + MUSIQUE_SVG_PAUSE + '</button>' +
-        '<button type="button" class="focus-sons-mini" onclick="accueilReinitSon()" aria-label="Réinitialiser le son" data-i18n-aria="focus.resetSound">' + MUSIQUE_SVG_RESET + '</button>' +
-        '<select id="accueilFiltreSon" onchange="accueilFiltrerSons()" aria-label="Filtrer les sons" data-i18n-aria="focus.filterSounds">' +
-        '<option value="tous" data-i18n="focus.filterAll">Tous</option><option value="nature">Nature</option><option value="ville" data-i18n="focus.filterCity">Ville</option><option value="concentration" data-i18n="focus.filterConcentration">Concentration</option>' +
+        '<button type="button" class="focus-sons-mini" onclick="accueilPauseSon()" aria-label="Pause du son">' + MUSIQUE_SVG_PAUSE + '</button>' +
+        '<button type="button" class="focus-sons-mini" onclick="accueilReinitSon()" aria-label="Réinitialiser le son">' + MUSIQUE_SVG_RESET + '</button>' +
+        '<select id="accueilFiltreSon" onchange="accueilFiltrerSons()" aria-label="Filtrer les sons">' +
+        '<option value="tous">Tous</option><option value="nature">Nature</option><option value="ville">Ville</option><option value="concentration">Concentration</option>' +
         '</select>' +
-        '<button type="button" class="focus-sons-mini" onclick="focusFermerMusique()" aria-label="Fermer" data-i18n-aria="focus.close">' + MUSIQUE_SVG_FERMER + '</button>' +
+        '<button type="button" class="focus-sons-mini" onclick="focusFermerMusique()" aria-label="Fermer">' + MUSIQUE_SVG_FERMER + '</button>' +
         '</div></div>' +
         '<div id="accueilSonsGrille" class="focus-sons-grille"></div>' +
         '</div>';
     corps.appendChild(sons);
-    if (window.StudyplanI18n) window.StudyplanI18n.appliquer(sons);
 }
 
 function accueilFermerSonsSiFond(event) {
@@ -82,13 +81,13 @@ function accueilPeindreSons() {
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'focus-son' + (actif ? ' is-on' : '');
-        btn.setAttribute('aria-label', typeof focusNomSon === 'function' ? focusNomSon(son) : son.nom);
+        btn.setAttribute('aria-label', son.nom);
         var icone = document.createElement('span');
         icone.className = 'focus-son-icone';
         icone.textContent = son.icone;
         var nom = document.createElement('span');
         nom.className = 'focus-son-nom';
-        nom.textContent = typeof focusNomSon === 'function' ? focusNomSon(son) : son.nom;
+        nom.textContent = son.nom;
         btn.appendChild(icone);
         btn.appendChild(nom);
         btn.onclick = function () {
@@ -101,7 +100,7 @@ function accueilPeindreSons() {
         volume.min = '0';
         volume.max = '100';
         volume.value = String(Math.round((typeof focusVolume === 'function' ? focusVolume(son.id) : 0.55) * 100));
-        volume.setAttribute('aria-label', typeof focusTr === 'function' ? focusTr('focus.volumeOf', 'Volume de {name}', {name: typeof focusNomSon === 'function' ? focusNomSon(son) : son.nom}) : 'Volume de ' + son.nom);
+        volume.setAttribute('aria-label', 'Volume de ' + son.nom);
         if (typeof focusPeindreCurseur === 'function') focusPeindreCurseur(volume);
         volume.addEventListener('click', function (event) { event.stopPropagation(); });
         volume.addEventListener('input', function (event) {
@@ -161,8 +160,8 @@ function accueilVignettesFonds() {
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'focus-vignette';
-        btn.setAttribute('aria-label', typeof focusNomFond === 'function' ? focusNomFond(fond) : fond.nom);
-        btn.title = typeof focusNomFond === 'function' ? focusNomFond(fond) : fond.nom;
+        btn.setAttribute('aria-label', fond.nom);
+        btn.title = fond.nom;
         btn.style.backgroundImage = 'url("' + (fond.mini || fond.src) + '")';
         btn.style.backgroundPosition = 'center center';
         btn.style.backgroundSize = 'cover';
@@ -211,14 +210,3 @@ function accueilFermerFonds() {
     var bouton = document.getElementById('accueilBtnFonds');
     if (bouton) bouton.classList.remove('is-on');
 }
-
-// Actualiser les noms sans changer le filtre, les volumes ou le fond choisi.
-if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('studyplan:langue', function () {
-    var sons = document.getElementById('accueilSons');
-    if (sons && !sons.hidden) accueilPeindreSons();
-    document.querySelectorAll('#accueilFonds .focus-vignette').forEach(function (btn, i) {
-        if (typeof FOCUS_FONDS === 'undefined' || !FOCUS_FONDS[i]) return;
-        var nom = typeof focusNomFond === 'function' ? focusNomFond(FOCUS_FONDS[i]) : FOCUS_FONDS[i].nom;
-        btn.setAttribute('aria-label', nom); btn.title = nom;
-    });
-});
