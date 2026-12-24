@@ -7,7 +7,7 @@
     <div class="compte-card" role="dialog" aria-labelledby="compteTitre">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;">
             <div>
-                <p style="font-size:0.75rem;font-weight:700;color:#059669;letter-spacing:0.04em;text-transform:uppercase;margin:0;">Studyplan</p>
+                <p style="font-size:0.75rem;font-weight:700;color:#059669;letter-spacing:0.04em;text-transform:uppercase;margin:0;">StudyPlanIb</p>
                 <h2 id="compteTitre">Mon compte</h2>
             </div>
             <button type="button" onclick="fermerCompte()" style="width:2rem;height:2rem;border:none;border-radius:50%;background:#f3f4f6;cursor:pointer;font-size:1rem;">✕</button>
@@ -21,6 +21,19 @@
         </div>
 
         <div id="compteInvite" style="margin-top:1rem;">
+            <p id="compteAccroche" class="compte-accroche" hidden>Crée ton compte gratuit pour commencer. Ton prénom et tes réglages te suivent sur tous tes appareils, tu ne les saisis qu’une fois.</p>
+            <div class="compte-onglets" role="tablist">
+                <button type="button" id="compteOngletConnexion" role="tab" aria-selected="true" onclick="compteChoisirMode('connexion')">Se connecter</button>
+                <button type="button" id="compteOngletInscription" role="tab" aria-selected="false" onclick="compteChoisirMode('inscription')">Créer un compte</button>
+            </div>
+            <form id="compteEmailForm" class="compte-form" onsubmit="return compteEnvoyerEmail(event)" novalidate>
+                <input type="text" id="compteEmailNom" placeholder="Ton prénom" autocomplete="given-name" maxlength="120" hidden>
+                <input type="email" id="compteEmailChamp" placeholder="Adresse email" autocomplete="email" inputmode="email" required>
+                <input type="password" id="compteMotDePasse" placeholder="Mot de passe" autocomplete="current-password" minlength="8" maxlength="128" required>
+                <button type="submit" id="compteEmailBouton" class="compte-envoyer">Se connecter</button>
+                <p id="compteEmailMessage" class="compte-email-msg" role="alert" aria-live="assertive" hidden></p>
+            </form>
+            <p class="compte-ou"><span>ou</span></p>
             <div id="googleBtnSlot" style="display:flex;justify-content:center;min-height:2.75rem;margin-bottom:0.75rem;"></div>
             <p id="compteInviteTexte" style="font-size:0.8rem;color:#6b7280;text-align:center;margin:0 0 0.75rem;">Reconnecte-toi avec Google pour retrouver ton emploi du temps et tes informations.</p>
         </div>

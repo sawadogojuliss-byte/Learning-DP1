@@ -233,3 +233,21 @@
     #impressionSemaine { display: block !important; position: static !important; }
     #impressionSemaine img { display: block; width: 100%; height: auto; max-height: 277mm; object-fit: contain; }
 }
+
+/* Connexion par email et mot de passe */
+.compte-onglets { display: flex; gap: 0.25rem; padding: 0.25rem; margin-bottom: 0.85rem; background: #f3f4f6; border-radius: 999px; }
+.compte-onglets button { flex: 1; padding: 0.5rem 0.6rem; border: 0; border-radius: 999px; background: transparent; color: #4b5563; font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.compte-onglets button[aria-selected="true"] { background: #fff; color: #065f46; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+.compte-form { display: flex; flex-direction: column; gap: 0.6rem; }
+.compte-form input { width: 100%; box-sizing: border-box; padding: 0.7rem 0.9rem; border: 1.5px solid #d1d5db; border-radius: 0.8rem; font: inherit; font-size: 1rem; }
+.compte-form input:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18); }
+.compte-form input[hidden] { display: none; }
+.compte-envoyer { padding: 0.75rem 1rem; border: 0; border-radius: 0.8rem; background: linear-gradient(135deg, #10b981, #059669); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.compte-envoyer:disabled { opacity: 0.6; cursor: wait; }
+.compte-ou { display: flex; align-items: center; gap: 0.75rem; margin: 0.9rem 0; color: #9ca3af; font-size: 0.8rem; }
+.compte-ou::before, .compte-ou::after { content: ""; flex: 1; height: 1px; background: #e5e7eb; }
+.compte-email-msg { margin: 0; padding: 0.6rem 0.8rem; border-radius: 0.7rem; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 0.85rem; font-weight: 600; line-height: 1.35; }
+.compte-email-msg[hidden] { display: none; }
+
+.compte-accroche { margin: 0 0 0.85rem; padding: 0.7rem 0.9rem; border-radius: 0.8rem; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 0.85rem; font-weight: 600; line-height: 1.4; }
+.compte-accroche[hidden] { display: none; }

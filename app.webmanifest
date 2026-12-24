@@ -1,11 +1,11 @@
 {
-  "name": "Studyplan",
-  "short_name": "Studyplan",
+  "name": "StudyPlanIb",
+  "short_name": "StudyPlanIb",
   "lang": "fr",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#059669",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "images/logo.png",

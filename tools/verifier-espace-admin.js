@@ -11,7 +11,7 @@ const memoire = lire('js/memoire.js');
 assert.match(menu, /id="menuEspaceAdmin"[^>]*navigateTo\('admin'\)/);
 assert.match(page, /id="panelAdmin"/);
 for (const [texte, cible] of [
-    ['Annonce','annonce'], ['Retour des feedbacks','retours'],
+    ['Annonce','annonce'], ['Retour des avis','retours'],
     ['Questions des utilisateurs','questions'], ['Emplois du temps','emplois'],
     ['Tutoriel','tutoriel']
 ]) {

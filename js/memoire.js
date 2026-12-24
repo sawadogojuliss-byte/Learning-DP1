@@ -611,6 +611,15 @@ function memoireFermerCouches() {
 }
 
 function memoireAller(etape) {
+    /* Compte connecté dont le prénom est connu : l'écran « Comment t'appelles-tu ? » est sauté, d'où qu'on vienne
+       (rechargement, connexion, nuage, bouton Retour). */
+    if (etape === 'prenom' && window.compteSession && window.compteSession.sub && typeof prenomConnu === 'function') {
+        var nomConnu = prenomConnu();
+        if (nomConnu) {
+            userName = nomConnu;
+            etape = 'classe';
+        }
+    }
     if (!etape || etape === 'accueil') {
         memoireFermerVues();
         return;
@@ -688,14 +697,22 @@ function memoireEtapeConnue(etape) {
     return !!connues[etape];
 }
 
+/* Adresses : /planning, /prenom… (jamais de « # »). STUDYPLAN_BASE est posé dans index.html. */
+function memoireBase() {
+    return window.STUDYPLAN_BASE || '/';
+}
+
+function memoireUrlPour(id) {
+    return memoireBase() + id;
+}
+
 function memoirePoserHash(etape) {
     var id = memoireEtapeConnue(etape) ? etape : 'accueil';
-    var next = '#' + id;
     var state = { app: 'studyplan', etape: id };
-    var url = location.pathname + location.search + next;
+    var url = memoireUrlPour(id) + location.search;
     var courant = history.state && history.state.app === 'studyplan' ? history.state.etape : '';
     try {
-        if (courant === id && (location.hash === next || location.hash === '#' + id)) return;
+        if (courant === id && memoireEtapeHash() === id && !location.hash) return;
         if (!memoireNavPret || memoireNavSilence) {
             history.replaceState(state, '', url);
             return;
@@ -719,8 +736,15 @@ function memoireDepuisHistorique(etape) {
     memoireNavSilence = false;
 }
 
+/* L'écran demandé par l'adresse : le chemin (/planning). Un ancien lien « #planning » reste compris. */
 function memoireEtapeHash() {
-    return decodeURIComponent((location.hash || '').replace(/^#/, '').split('?')[0] || '');
+    var chemin = location.pathname;
+    var base = memoireBase();
+    if (chemin.indexOf(base) === 0) chemin = chemin.slice(base.length);
+    var route = '';
+    try { route = decodeURIComponent(chemin.replace(/index\.html$/, '').split('/')[0] || ''); } catch (e) { route = ''; }
+    if (route) return route;
+    try { return decodeURIComponent((location.hash || '').replace(/^#/, '').split('?')[0] || ''); } catch (e) { return ''; }
 }
 
 function memoirePagePrecedente(etape) {
@@ -774,7 +798,7 @@ function memoireHistoriqueSemer(etape) {
     var i;
     for (i = 0; i < chaine.length; i++) {
         var id = chaine[i];
-        var url = location.pathname + location.search + '#' + id;
+        var url = memoireUrlPour(id) + location.search;
         var state = { app: 'studyplan', etape: id };
         if (i === 0) history.replaceState(state, '', url);
         else history.pushState(state, '', url);
@@ -809,12 +833,6 @@ function memoireHistoriqueActiver() {
     window.__memoireHistorique = true;
     window.addEventListener('popstate', function () {
         var etape = (history.state && history.state.etape) || memoireEtapeHash() || 'accueil';
-        memoireDepuisHistorique(etape);
-    });
-    window.addEventListener('hashchange', function () {
-        var etape = memoireEtapeHash();
-        if (!etape || etape === memoireEtapeActive()) return;
-        if (history.state && history.state.etape === etape) return;
         memoireDepuisHistorique(etape);
     });
     window.addEventListener('pageshow', function (ev) {
@@ -923,8 +941,7 @@ function memoireEffacerSuite() {
         if (sub && typeof compteOublierNom === 'function') compteOublierNom(sub);
     } catch (e) {}
     try { sessionStorage.clear(); } catch (e) {}
-    var propre = location.pathname.replace(/index\.html$/, '');
-    location.replace(propre + location.search);
+    location.replace(memoireUrlPour('accueil') + location.search);
 }
 
 function memoireEffacer() {
@@ -975,7 +992,9 @@ function memoireDemarrer() {
     var aRestaurer = !!(data && (data.userName || data.profilComplet || (data.etape && data.etape !== 'accueil')));
     if (aRestaurer) {
         memoireAppliquer(data);
-        if (data.google && data.google.sub && !window.compteSession) window.compteSession = data.google;
+        /* La session n'est jamais reconstruite depuis le profil sauvegardé : ce profil garde la trace du compte
+           (data.google) même après une déconnexion, ce qui remettait l'élève « connecté » au rechargement.
+           La seule source de la session est la clé de connexion de compte.js, effacée à la déconnexion. */
     }
     memoirePret = true;
     /* Point de départ de la synchronisation : ce qui est chargé maintenant n'est pas une modification (lot 9). */
@@ -983,9 +1002,9 @@ function memoireDemarrer() {
     if (aRestaurer) {
         var etape = data.etape || 'accueil';
         try {
-            var hash = decodeURIComponent((location.hash || '').replace(/^#/, '').split('?')[0] || '');
-            if (hash === 'pomodoro') etape = 'pomodoro';
-            else if (hash === 'seances') etape = 'seances';
+            var route = memoireEtapeHash();
+            if (route === 'pomodoro') etape = 'pomodoro';
+            else if (route === 'seances') etape = 'seances';
         } catch (e) {}
         if (etape === 'pomodoro') {
             window.__memoirePomodoroEnAttente = true;

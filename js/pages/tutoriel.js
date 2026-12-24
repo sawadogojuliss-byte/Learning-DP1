@@ -422,9 +422,9 @@ function tutorielPreparer() {
     tutorielMajMenu();
     var suite = function () {
         tutorielCharger().then(function () {
-            var hash = '';
-            try { hash = location.hash; } catch (e) {}
-            if (hash === '#tutoriel' && tutorielSectionVisible() && typeof navigateTo === 'function') navigateTo('tutoriel');
+            var route = '';
+            try { route = typeof memoireEtapeHash === 'function' ? memoireEtapeHash() : ''; } catch (e) {}
+            if (route === 'tutoriel' && tutorielSectionVisible() && typeof navigateTo === 'function') navigateTo('tutoriel');
         });
     };
     /* Charger Firebase pendant le démarrage ralentissait tout le site

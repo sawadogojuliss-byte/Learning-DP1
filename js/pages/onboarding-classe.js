@@ -23,6 +23,10 @@ function hideClassePage() {
         generatePlanning();
         return;
     }
+    if (window.compteSession && window.compteSession.sub && typeof prenomConnu === 'function' && prenomConnu()) {
+        if (typeof memoireFermerVues === 'function') memoireFermerVues();
+        return;
+    }
     document.getElementById('contextModal').classList.add('active');
 }
 

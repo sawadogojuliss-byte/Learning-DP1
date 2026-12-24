@@ -1,0 +1,156 @@
+/* ============================================================
+   Écran — téléphone et ordinateur
+   Téléphone  : barre de navigation en bas, cibles tactiles de 44 px,
+                feuilles qui montent du bas, marges de sécurité (encoche).
+   Ordinateur : menu fixe à droite (≥ 1200 px), contenu centré.
+   ============================================================ */
+
+:root {
+    --sp-barre-h: 64px;
+    --sp-menu-l: 300px;
+    --sp-bas: env(safe-area-inset-bottom, 0px);
+}
+
+/* ---------- Barre du bas : cachée par défaut, visible sur téléphone ---------- */
+.sp-barre { display: none; }
+
+@media (max-width: 767.98px) {
+    body:has(#planningModal.active) .sp-barre { display: flex; }
+    .sp-barre {
+        position: fixed;
+        left: 0.6rem;
+        right: 0.6rem;
+        bottom: calc(0.5rem + var(--sp-bas));
+        z-index: 85;
+        height: var(--sp-barre-h);
+        padding: 0.35rem;
+        gap: 0.15rem;
+        justify-content: space-between;
+        background: rgba(255, 255, 255, 0.86);
+        -webkit-backdrop-filter: saturate(1.6) blur(18px);
+        backdrop-filter: saturate(1.6) blur(18px);
+        border: 1px solid rgba(16, 185, 129, 0.18);
+        border-radius: 1.4rem;
+        box-shadow: 0 10px 30px -8px rgba(15, 23, 42, 0.28), 0 2px 6px rgba(15, 23, 42, 0.06);
+        animation: sp-monte 0.5s var(--sp-courbe) backwards;
+        transition: transform 0.35s var(--sp-courbe), opacity 0.25s ease;
+    }
+    .sp-barre.sp-barre-cache { transform: translateY(140%); opacity: 0; pointer-events: none; }
+    /* Le menu latéral passe devant la barre. */
+    body:has(#sideMenu[style*="right: 0"]) .sp-barre { opacity: 0; pointer-events: none; }
+
+    .sp-onglet {
+        position: relative;
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.15rem;
+        padding: 0.25rem 0.1rem;
+        border: 0;
+        border-radius: 1.05rem;
+        background: transparent;
+        color: #64748b;
+        font: 600 0.68rem/1.1 Inter, system-ui, sans-serif;
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+    .sp-onglet-ico { display: flex; width: 1.45rem; height: 1.45rem; transition: transform 0.35s var(--sp-courbe); }
+    .sp-onglet-ico svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .sp-onglet-nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .sp-onglet-actif {
+        color: #047857;
+        background: linear-gradient(160deg, #d1fae5, #ecfdf5);
+        box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.25);
+    }
+    .sp-onglet-actif .sp-onglet-ico { transform: translateY(-2px) scale(1.12); }
+
+    /* De la place pour que rien ne passe sous la barre. */
+    body:has(#planningModal.active) #planningModal,
+    body:has(#planningModal.active) .app-panel { padding-bottom: calc(var(--sp-barre-h) + 1.4rem + var(--sp-bas)); }
+    body:has(#planningModal.active) #panelPomodoro { padding-bottom: 0; }
+
+    /* La barre remplace le bouton menu du haut seulement quand il y a de la place : on le garde, c'est un raccourci. */
+
+    /* Formulaires : 16 px empêche le zoom automatique d'iOS. */
+    input, select, textarea { font-size: 16px !important; }
+    button, .btn-primary, .btn-hero, .context-btn, .preset-act-btn, [role="button"] { min-height: 44px; }
+    .add-close, .add-cancel { min-width: 44px; }
+
+    /* Feuilles d'ajout : elles montent du bas, comme sur une appli. */
+    .add-modal { align-items: flex-end !important; }
+    .add-sheet {
+        width: 100% !important;
+        max-width: none !important;
+        border-radius: 1.6rem 1.6rem 0 0 !important;
+        max-height: calc(var(--sp-vh, 1vh) * 92);
+        overflow-y: auto;
+        padding-bottom: calc(1.25rem + var(--sp-bas)) !important;
+        animation: sp-monte 0.4s var(--sp-courbe) backwards;
+    }
+    .add-sheet::before {
+        content: '';
+        display: block;
+        width: 2.6rem;
+        height: 0.28rem;
+        margin: 0 auto 0.8rem;
+        border-radius: 99px;
+        background: #cbd5e1;
+    }
+
+    /* Cartes d'onboarding : plein écran utile, pas de débordement. */
+    .context-card { padding: 1.4rem 1.1rem !important; border-radius: 1.6rem !important; max-height: none; }
+    .context-center { padding: 0.75rem !important; }
+    .context-modal { min-height: calc(var(--sp-vh, 1vh) * 100); }
+    .progress-indicator { gap: 0 !important; }
+    .progress-step { width: 1.55rem !important; height: 1.55rem !important; font-size: 0.68rem !important; }
+    .progress-line { flex: 1 1 0; min-width: 4px; }
+
+    /* Titres respirent mieux. */
+    .hero-title { font-size: clamp(2rem, 9vw, 2.6rem) !important; line-height: 1.12 !important; letter-spacing: -0.02em; }
+    .section-title { font-size: clamp(1.55rem, 7vw, 2rem) !important; }
+    .nav-container { padding-left: 0.9rem !important; padding-right: 0.9rem !important; }
+
+    /* Les tableaux et listes larges défilent au lieu de déborder. */
+    table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    img, video, canvas { max-width: 100%; }
+}
+
+@media (max-width: 380px) {
+    .sp-onglet-nom { font-size: 0.62rem; }
+    .planning-jours { gap: 0.25rem !important; }
+}
+
+/* Tablette : le contenu garde une largeur lisible. */
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    #eventsContainer, .planning-semaine { max-width: 46rem; margin-left: auto; margin-right: auto; }
+}
+
+/* ---------- Ordinateur : menu fixe à droite ---------- */
+@media (min-width: 1200px) {
+    body:has(#planningModal.active) #sideMenu {
+        right: 0 !important;
+        z-index: 60;
+        box-shadow: -1px 0 0 rgba(15, 23, 42, 0.07), -24px 0 48px -32px rgba(15, 23, 42, 0.25) !important;
+    }
+    body:has(#planningModal.active) #sideMenuOverlay { display: none !important; }
+    body:has(#planningModal.active) #planningModal { padding-right: var(--sp-menu-l); }
+    body:has(#planningModal.active) .app-panel { right: var(--sp-menu-l); }
+    body:has(#planningModal.active) #panelPomodoro { right: 0; }
+    /* Le bouton menu et la croix n'ont plus lieu d'être. */
+    body:has(#planningModal.active) #planningModal header button[onclick^="openSideMenu"],
+    body:has(#planningModal.active) #sideMenu [onclick^="closeSideMenu"]:not(#sideMenuOverlay) { display: none !important; }
+    #eventsContainer, .planning-semaine { max-width: 52rem; margin-left: auto; margin-right: auto; }
+}
+
+@keyframes sp-monte {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sp-barre, .add-sheet { animation: none !important; }
+    .sp-barre, .sp-onglet-ico { transition: none !important; }
+}
