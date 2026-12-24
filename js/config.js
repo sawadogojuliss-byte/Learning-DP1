@@ -15,19 +15,6 @@ window.STUDYPLAN_FIREBASE_CONFIG = {
     measurementId: 'G-N4N8Z2BWY4'
 };
 
-/* Backend Studyplan (Node + MongoDB). Vide = Firebase seul.
-   En local (localhost), le backend du dossier ../backend est utilisé. */
-window.STUDYPLAN_API_URL = (function () {
-    var h = location.hostname;
-    if (h === 'localhost' || h === '127.0.0.1') return 'http://localhost:4000/api/v1';
-    /* Test depuis un téléphone ou un autre PC du même réseau (ex. http://192.168.1.20:8080) :
-       le backend tourne sur la machine qui sert le site, port 4000. */
-    if (/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)) return 'http://' + h + ':4000/api/v1';
-    if (h === 'fasoviva.com' || h === 'www.fasoviva.com') return location.origin + '/api/v1';   /* production : l'API est derrière le même domaine */
-    if (h === '178.238.230.82') return 'http://178.238.230.82:4000/api/v1';   /* serveur actuel, avant le nom de domaine */
-    return '';   /* en production : colle ici l'adresse https de ton backend */
-})();
-
 function iconeDrapeau(icon) {
     var s = String(icon || '');
     if (s.indexOf('\uD83C\uDDEB\uD83C\uDDF7') !== -1) return 'fr';

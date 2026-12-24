@@ -57,26 +57,26 @@ function planningMinuteurEntete() {
     if (!bouton) return;
     var actif = typeof focusEtat !== 'undefined' && focusEtat.running;
     bouton.hidden = !actif;
-    if (actif) bouton.textContent = '● ' + (typeof focusTexte === 'function' ? focusTexte(Math.max(0, Math.round((focusEtat.fin - Date.now()) / 1000))) : '') + ' · Minuteur';
+    if (actif) bouton.textContent = '● ' + (typeof focusTexte === 'function' ? focusTexte(Math.max(0, Math.round((focusEtat.fin - Date.now()) / 1000))) : '') + ' · ' + planningTr('planning.timer', 'Minuteur');
 }
 
 function planningEnteteSemaine(weekDates) {
     var premier = weekDates[0].date, dernier = weekDates[6].date, affiche = weekDates[selectedDay].date;
-    var court = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
+    var court = new Intl.DateTimeFormat(planningLocale(), { day: 'numeric', month: 'short' });
     var titre = document.getElementById('planningSemaineType');
     var etendue = document.getElementById('planningSemaineDates');
     var jour = document.getElementById('planningJourDate');
     var retour = document.getElementById('planningAujourdhui');
-    if (titre) titre.textContent = planningDecalageSemaine === 0 ? 'Semaine actuelle' :
-        planningDecalageSemaine === 1 ? 'Semaine suivante' : planningDecalageSemaine === -1 ? 'Semaine précédente' : 'Autre semaine';
+    if (titre) titre.textContent = planningDecalageSemaine === 0 ? planningTr('planning.weekCurrent', 'Semaine actuelle') :
+        planningDecalageSemaine === 1 ? planningTr('planning.weekNext', 'Semaine suivante') : planningDecalageSemaine === -1 ? planningTr('planning.weekPrevious', 'Semaine précédente') : planningTr('planning.weekOther', 'Autre semaine');
     if (etendue) etendue.textContent = court.format(premier) + ' – ' + court.format(dernier) + ' ' + dernier.getFullYear();
     if (jour) {
-        var complet = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(affiche);
+        var complet = new Intl.DateTimeFormat(planningLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(affiche);
         jour.textContent = complet.charAt(0).toUpperCase() + complet.slice(1);
     }
     if (retour) retour.hidden = planningDecalageSemaine === 0;
-    var precedant = document.querySelector('#planningModal .planning-semaine-actions [aria-label="Semaine précédente"]');
-    var suivant = document.querySelector('#planningModal .planning-semaine-actions [aria-label="Semaine suivante"]');
+    var precedant = document.getElementById('planningSemainePrecedente');
+    var suivant = document.getElementById('planningSemaineSuivante');
     if (precedant) precedant.disabled = planningDecalageSemaine <= -52;
     if (suivant) suivant.disabled = planningDecalageSemaine >= 52;
     planningMinuteurEntete();
@@ -93,7 +93,7 @@ function renderPlanning() {
     let dayNavHtml = '';
     weekDates.forEach(function (day, index) {
         const isSelected = selectedDay === index;
-        dayNavHtml += '<button type="button" class="planning-jour' + (isSelected ? ' selectionne' : '') + (day.isToday ? ' actuel' : '') + '" onclick="selectDay(' + index + ')" aria-label="' + new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(day.date) + '" aria-pressed="' + isSelected + '"' + (day.isToday ? ' aria-current="date"' : '') + '><span>' + day.dayName + '</span><strong>' + day.dayNumber + '</strong></button>';
+        dayNavHtml += '<button type="button" class="planning-jour' + (isSelected ? ' selectionne' : '') + (day.isToday ? ' actuel' : '') + '" onclick="selectDay(' + index + ')" aria-label="' + new Intl.DateTimeFormat(planningLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(day.date) + '" aria-pressed="' + isSelected + '"' + (day.isToday ? ' aria-current="date"' : '') + '><span>' + (planningLocale() === 'en-GB' ? new Intl.DateTimeFormat('en-GB', { weekday: 'short' }).format(day.date) : day.dayName) + '</span><strong>' + day.dayNumber + '</strong></button>';
     });
     document.getElementById('dayNavigation').innerHTML = dayNavHtml;
 
@@ -125,9 +125,9 @@ function renderPlanning() {
     if (planningJourModifiable(selectedDay)) v3SignalerChevauchementJour(events, selectedDay);
     let eventsHtml = '';
     if (typeof holidayMode === 'function' && holidayMode(selectedDay, dateAffichee) === 'keep') {
-        eventsHtml += '<div style="margin-bottom: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.85rem; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 0.85rem; font-weight: 600;">🎉 Jour férié — emploi du temps conservé</div>';
+        eventsHtml += '<div style="margin-bottom: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.85rem; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 0.85rem; font-weight: 600;">' + planningTexte('🎉 Jour férié — emploi du temps conservé', '🎉 Public holiday — timetable kept') + '</div>';
     } else if (typeof holidayMode === 'function' && holidayMode(selectedDay, dateAffichee) === 'light') {
-        eventsHtml += '<div style="margin-bottom: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.85rem; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; font-size: 0.85rem; font-weight: 600;">🎉 Jour férié — activités désélectionnées retirées</div>';
+        eventsHtml += '<div style="margin-bottom: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.85rem; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; font-size: 0.85rem; font-weight: 600;">' + planningTexte('🎉 Jour férié — activités désélectionnées retirées', '🎉 Public holiday — unselected activities removed') + '</div>';
     }
     const borderColorMap = { indigo: '#818cf8', blue: '#60a5fa', orange: '#fb923c', red: '#ef4444', amber: '#f59e0b', purple: '#a78bfa', cyan: '#22d3ee', gray: '#9ca3af', pink: '#f472b6', green: '#4ade80', yellow: '#facc15', teal: '#2dd4bf', rose: '#fb7185', violet: '#4d63a1' };
     const bgColorMap = { indigo: '#eef2ff', blue: '#eff6ff', orange: '#fff7ed', red: '#fef2f2', amber: '#fffbeb', purple: '#faf5ff', cyan: '#ecfeff', gray: '#f9fafb', pink: '#fdf2f8', green: '#f0fdf4', yellow: '#fefce8', teal: '#f0fdfa', rose: '#fff1f2', violet: '#eef2ff' };
@@ -151,8 +151,8 @@ function renderPlanning() {
 
         /* Plus aucune marque de minuteur sur les cartes du planning : la
            séance de révision et le minuteur ont leur propre page. */
-        const subtitle = event.subtitle || '';
-        const pinBadge = event.kind === 'pinned' ? '<span title="Heure fixée par toi" style="font-size:0.7rem;margin-right:0.2rem;">📌</span>' : '';
+        const subtitle = planningSousTitreAffiche(event);
+        const pinBadge = event.kind === 'pinned' ? '<span title="' + planningTexte('Heure fixée par toi', 'Time fixed by you') + '" style="font-size:0.7rem;margin-right:0.2rem;">📌</span>' : '';
 
         /* Deux épreuves simultanées choisies par l'élève restent visibles
            côte à côte ; elles ne se recouvrent jamais dans la liste. */
@@ -169,7 +169,7 @@ function renderPlanning() {
         eventsHtml += '<div data-v3-idx="' + idx + '" data-v3-type="' + v3Escape(event.type) + '" onclick="' + (modifiable ? 'v3OpenEditByIndex(' + idx + ')' : '') + '" style="display:flex;align-items:center;gap:0.875rem;padding:0.875rem 1rem;background:' + bBg + ';border-radius:0.875rem;border-left:4px solid ' + bColor + ';box-shadow:0 1px 4px rgba(0,0,0,0.08);cursor:' + (modifiable ? 'pointer' : 'default') + ';transition:all 0.2s;margin-bottom:0.5rem;" ' + (modifiable ? 'onmouseover="this.style.transform=\'translateX(2px)\';this.style.boxShadow=\'0 4px 12px rgba(0,0,0,0.12)\'" onmouseout="this.style.transform=\'none\';this.style.boxShadow=\'0 1px 4px rgba(0,0,0,0.08)\'"' : '') + '>' +
             '<div style="width:2.75rem;height:2.75rem;background:white;border-radius:0.75rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,0.08);border:1.5px solid #f3f4f6;"><span style="font-size:1.375rem;">' + iconeHtml(event.icon, '1.45rem') + '</span></div>' +
             '<div style="flex:1;min-width:0;">' +
-                '<h3 style="font-weight:700;color:#111827;font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + v3Escape(event.title) + '</h3>' +
+                '<h3 style="font-weight:700;color:#111827;font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + v3Escape(planningTitreAffiche(event)) + '</h3>' +
                 (subtitle ? '<p style="font-size:0.75rem;color:#6b7280;margin-top:0.1rem;">' + v3Escape(subtitle) + '</p>' : '') +
             '</div>' +
             '<div style="text-align:right;flex-shrink:0;">' +
@@ -186,7 +186,7 @@ function renderPlanning() {
     const dateEdition = planningDateEdition(selectedDay);
     const dayHasChanges = customEvents.some(e => e && !e.resetDate && e.day === selectedDay && (dateEdition ? e.date === dateEdition : !e.date));
     if (dayHasChanges && planningJourModifiable(selectedDay)) {
-        eventsHtml += '<div style="text-align:right;margin-top:0.25rem;"><button onclick="v3ResetDay()" style="background:none;border:none;color:#56665e;font-size:0.75rem;cursor:pointer;text-decoration:underline;">↺ Réinitialiser ' + (dateEdition ? 'le ' + dateEdition : V3_DAY_NAMES[selectedDay]) + ' (planning automatique)</button></div>';
+        eventsHtml += '<div style="text-align:right;margin-top:0.25rem;"><button onclick="v3ResetDay()" style="background:none;border:none;color:#56665e;font-size:0.75rem;cursor:pointer;text-decoration:underline;">↺ ' + planningTexte('Réinitialiser ', 'Reset ') + (dateEdition ? dateEdition : (window.StudyplanI18n ? window.StudyplanI18n.jours()[selectedDay] : V3_DAY_NAMES[selectedDay])) + planningTexte(' (planning automatique)', ' (automatic schedule)') + '</button></div>';
     }
     document.getElementById('eventsContainer').innerHTML = eventsHtml;
 
@@ -202,7 +202,7 @@ function v3LibreVertical() {
     /* Jour férié libéré : la carte « Jour libre » aux couleurs vertes du site. */
     return '<div style="min-height:68vh;display:flex;align-items:center;justify-content:center;padding:1.25rem 0.5rem;">'
         + '<div style="width:min(100%,21rem);border-radius:1.6rem;overflow:hidden;line-height:0;box-shadow:0 26px 60px rgba(22,101,52,0.14),0 2px 10px rgba(22,101,52,0.06);">'
-        + '<img src="images/jour-libre.webp?v=20261016e" alt="Jour libre : rien de programmé aujourd\'hui" width="409" height="619" draggable="false" style="display:block;width:100%;height:auto;">'
+        + '<img src="images/jour-libre.webp?v=20261016e" alt="' + planningTexte("Jour libre : rien de programmé aujourd’hui", "Free day: nothing scheduled today") + '" width="409" height="619" draggable="false" style="display:block;width:100%;height:auto;">'
         + '</div></div>';
 }
 
@@ -217,9 +217,9 @@ function v3ResetDay() {
     const day = selectedDay;
     const dateEdition = planningDateEdition(day);
     confirmerAction({
-        titre: 'Réinitialiser le planning de ' + (dateEdition || V3_DAY_NAMES[day]) + ' ?',
-        detail: 'Tes modifications de ce jour seront retirées. Tu pourras ensuite annuler pendant quelques secondes.',
-        action: 'Réinitialiser ce jour',
+        titre: planningTexte('Réinitialiser le planning de ', 'Reset the schedule for ') + (dateEdition || (window.StudyplanI18n ? window.StudyplanI18n.jours()[day] : V3_DAY_NAMES[day])) + ' ?',
+        detail: planningTexte('Tes modifications de ce jour seront retirées. Tu pourras ensuite annuler pendant quelques secondes.', 'Your changes for this day will be removed. You can undo this for a few seconds.'),
+        action: planningTexte('Réinitialiser ce jour', 'Reset this day'),
         confirmer: function () {
             const snapshot = customEvents.slice();
             customEvents = customEvents.filter(e => !(e && e.day === day && (dateEdition ? e.date === dateEdition : !e.date)));
@@ -236,7 +236,7 @@ function v3ResetDay() {
             v3Save();
             v3SyncExoLabels();
             renderPlanning();
-            v3Toast('↺ Planning de ' + V3_DAY_NAMES[day] + ' réinitialisé', 'info', { undo: function () { customEvents = snapshot; v3Save(); v3SyncExoLabels(); renderPlanning(); } });
+            v3Toast(planningTexte('↺ Planning de ', '↺ Schedule for ') + (window.StudyplanI18n ? window.StudyplanI18n.jours()[day] : V3_DAY_NAMES[day]) + planningTexte(' réinitialisé', ' reset'), 'info', { undo: function () { customEvents = snapshot; v3Save(); v3SyncExoLabels(); renderPlanning(); } });
         }
     });
 }
@@ -254,7 +254,8 @@ function openEditModal(id, title, startTime, endTime, type, icon, evt) {
         kind: evt ? evt.kind : (record ? 'pinned' : 'flex'),
         isCustom: !!record
     };
-    document.getElementById('editEventTitle').value = title;
+    editingEvent.titreAffiche = evt ? planningTitreAffiche(evt) : title;
+    document.getElementById('editEventTitle').value = editingEvent.titreAffiche;
     document.getElementById('editEventStart').value = startTime;
     document.getElementById('editEventEnd').value = endTime;
     editCurrentDuration = timeToMinutes(endTime) - timeToMinutes(startTime);
@@ -263,9 +264,9 @@ function openEditModal(id, title, startTime, endTime, type, icon, evt) {
     var info = document.getElementById('editCascadeInfo');
     var bouton = document.getElementById('editSaveButton');
     if (info) info.innerHTML = dateEdition
-        ? '📅 <strong>Pour cette date seulement :</strong> les autres créneaux gardent leurs horaires. Aucune autre semaine ne sera modifiée.'
-        : '🔗 <strong>Réajustement automatique :</strong> les activités suivantes seront décalées en conséquence.';
-    if (bouton) bouton.textContent = dateEdition ? '✅ Enregistrer pour cette date' : '✅ Enregistrer & réajuster';
+        ? planningTexte('📅 <strong>Pour cette date seulement :</strong> les autres créneaux gardent leurs horaires. Aucune autre semaine ne sera modifiée.', '📅 <strong>For this date only:</strong> other time slots keep their times. No other week will be changed.')
+        : planningTexte('🔗 <strong>Réajustement automatique :</strong> les activités suivantes seront décalées en conséquence.', '🔗 <strong>Automatic adjustment:</strong> subsequent activities will be shifted accordingly.');
+    if (bouton) bouton.textContent = dateEdition ? planningTexte('✅ Enregistrer pour cette date', '✅ Save for this date') : planningTexte('✅ Enregistrer & réajuster', '✅ Save & adjust');
     document.getElementById('editTimeError').style.display = 'none';
     v3UpdateEditPinHint();
     document.getElementById('editEventModal').style.display = 'flex';
@@ -277,10 +278,10 @@ function v3UpdateEditPinHint() {
     const start = document.getElementById('editEventStart').value;
     const changed = start && start !== editingEvent.startTime;
     if (editingEvent.kind === 'pinned') {
-        hint.textContent = '📌 Ce créneau garde l\'heure de début que tu as choisie' + (changed ? ' (' + start + ')' : '') + '.';
+        hint.textContent = planningTexte("📌 Ce créneau garde l'heure de début que tu as choisie", '📌 This time slot keeps your chosen start time') + (changed ? ' (' + start + ')' : '') + '.';
         hint.style.display = 'block';
     } else if (changed) {
-        hint.textContent = '📌 Nouvelle heure de début : ce créneau sera fixé à ' + start + '. Les créneaux automatiques s\'organiseront autour.';
+        hint.textContent = planningTexte('📌 Nouvelle heure de début : ce créneau sera fixé à ', '📌 New start time: this time slot will be fixed at ') + start + planningTexte(". Les créneaux automatiques s'organiseront autour.", '. Automatic time slots will be arranged around it.');
         hint.style.display = 'block';
     } else {
         hint.style.display = 'none';
@@ -289,15 +290,16 @@ function v3UpdateEditPinHint() {
 
 function saveEditedEventCascade() {
     if (!editingEvent) return;
-    const newTitle = document.getElementById('editEventTitle').value.trim() || editingEvent.title;
+    const saisieTitre = document.getElementById('editEventTitle').value.trim();
+    const newTitle = !saisieTitre || saisieTitre === editingEvent.titreAffiche ? editingEvent.title : saisieTitre;
     const newStart = document.getElementById('editEventStart').value;
     const newEnd = document.getElementById('editEventEnd').value;
     const errEl = document.getElementById('editTimeError');
     const showErr = (m) => { errEl.textContent = m; errEl.style.display = 'block'; };
 
-    if (!newStart || !newEnd) { showErr('Remplis les horaires.'); return; }
+    if (!newStart || !newEnd) { showErr(planningTexte('Remplis les horaires.', 'Enter the times.')); return; }
     const newDur = timeToMinutes(newEnd) - timeToMinutes(newStart);
-    if (newDur <= 0) { showErr("L'heure de fin doit être après le début."); return; }
+    if (newDur <= 0) { showErr(planningTexte("L'heure de fin doit être après le début.", "The end time must be after the start time.")); return; }
     errEl.style.display = 'none';
 
     const day = selectedDay;
@@ -372,11 +374,11 @@ function saveEditedEventCascade() {
     renderPlanning();
 
     if (planningDateEdition(day)) {
-        v3Toast('✅ Modification enregistrée pour le ' + planningDateEdition(day), 'success');
+        v3Toast(planningTexte('✅ Modification enregistrée pour le ', '✅ Changes saved for ') + planningDateEdition(day), 'success');
     } else if (delta !== 0) {
-        v3Toast('🔗 Planning synchronisé — ' + (delta > 0 ? '+' : '') + delta + ' min sur les activités suivantes', 'success');
+        v3Toast(planningTexte('🔗 Planning synchronisé — ', '🔗 Schedule adjusted — ') + (delta > 0 ? '+' : '') + delta + planningTexte(' min sur les activités suivantes', ' min for subsequent activities'), 'success');
     } else {
-        v3Toast('✅ Modification enregistrée', 'success');
+        v3Toast(planningTexte('✅ Modification enregistrée', '✅ Changes saved'), 'success');
     }
 }
 
@@ -413,8 +415,8 @@ function deleteEditedEvent() {
     v3SyncExoLabels();
     closeEditModal();
     renderPlanning();
-    v3Toast('🗑️ « ' + title + ' » retiré du planning de ' + V3_DAY_NAMES[day], 'info', {
-        undo: function () { customEvents = snapshot; v3Save(); v3SyncExoLabels(); renderPlanning(); v3Toast('↩ « ' + title + ' » rétabli', 'success'); }
+    v3Toast(planningTexte('🗑️ « ', '🗑️ “') + title + planningTexte(' » retiré du planning de ', '” removed from the schedule for ') + (window.StudyplanI18n ? window.StudyplanI18n.jours()[day] : V3_DAY_NAMES[day]), 'info', {
+        undo: function () { customEvents = snapshot; v3Save(); v3SyncExoLabels(); renderPlanning(); v3Toast(planningTexte('↩ « ', '↩ “') + title + planningTexte(' » rétabli', '” restored'), 'success'); }
     });
 }
 
@@ -433,8 +435,8 @@ function v3FindDuplicate(dayIndex, title, mode) {
     }) || null;
 }
 function v3ShowDupWarning(el, label, dup, dayIndex) {
-    el.innerHTML = '⚠️ <strong>' + v3Escape(label) + '</strong> est déjà dans ton planning de ' + V3_DAY_NAMES[dayIndex] +
-        ' (' + dup.startTime + ' → ' + dup.endTime + ').<br>Clique à nouveau sur « Ajouter au planning » pour l\'ajouter quand même.';
+    el.innerHTML = '⚠️ <strong>' + v3Escape(label) + '</strong>' + planningTexte(' est déjà dans ton planning de ', ' is already in your schedule for ') + (window.StudyplanI18n ? window.StudyplanI18n.jours()[dayIndex] : V3_DAY_NAMES[dayIndex]) +
+        ' (' + dup.startTime + ' → ' + dup.endTime + ').<br>' + planningTexte('Clique à nouveau sur « Ajouter au planning » pour l’ajouter quand même.', 'Select “Add to schedule” again to add it anyway.');
     el.style.display = 'block';
 }
 
@@ -446,7 +448,7 @@ function confirmAddStudy() {
     const warnEl = document.getElementById('studyDupWarning');
     const showErr = (m) => { errEl.textContent = m; errEl.style.display = 'block'; if (warnEl) warnEl.style.display = 'none'; };
 
-    if (!startTime || !endTime) { showErr('Remplis les horaires.'); return; }
+    if (!startTime || !endTime) { showErr(planningTexte('Remplis les horaires.', 'Enter the times.')); return; }
     const validation = validateNewEventTime(startTime, endTime, selectedDay);
     if (!validation.valid) { showErr(validation.error); return; }
     const conflict = v3FindConflict(selectedDay, startTime, endTime);
@@ -466,12 +468,12 @@ function confirmAddStudy() {
     customEvents.push(v3RecordDate({
         id: generateEventId('study', title, selectedDay),
         day: selectedDay, title, startTime, endTime, type: 'study', icon,
-        subjectGrade: newEventSelectedSubject.grade, source: 'custom', timestamp: Date.now()
+        subjectGrade: newEventSelectedSubject.grade, studySubject: newEventSelectedSubject.name, studyKind: newEventStudyType, source: 'custom', timestamp: Date.now()
     }, selectedDay));
     v3Save();
     closeAddModal();
     renderPlanning();
-    v3Toast('✅ « ' + title + ' » ajouté ' + V3_DAY_NAMES[selectedDay] + ' à ' + startTime + ' · ' + v3DurLabel(timeToMinutes(endTime) - timeToMinutes(startTime)), 'success');
+    v3Toast('✅ « ' + title + planningTexte(' » ajouté ', ' » added on ') + (window.StudyplanI18n ? window.StudyplanI18n.jours()[selectedDay] : V3_DAY_NAMES[selectedDay]) + planningTexte(' à ', ' at ') + startTime + ' · ' + v3DurLabel(timeToMinutes(endTime) - timeToMinutes(startTime)), 'success');
 }
 
 var activityEmojiManuel = false;
@@ -555,9 +557,9 @@ function confirmAddActivity() {
     const warnEl = document.getElementById('activityDupWarning');
     const showErr = (m) => { errEl.textContent = m; errEl.style.display = 'block'; if (warnEl) warnEl.style.display = 'none'; };
 
-    if (!name) { showErr('Merci d\'entrer un nom d\'activité.'); return; }
-    if (!startTime || !endTime) { showErr('Remplis les horaires.'); return; }
-    if (timeToMinutes(endTime) <= timeToMinutes(startTime)) { showErr("L'heure de fin doit être après le début."); return; }
+    if (!name) { showErr(planningTexte("Merci d'entrer un nom d'activité.", 'Enter an activity name.')); return; }
+    if (!startTime || !endTime) { showErr(planningTexte('Remplis les horaires.', 'Enter the times.')); return; }
+    if (timeToMinutes(endTime) <= timeToMinutes(startTime)) { showErr(planningTexte("L'heure de fin doit être après le début.", "The end time must be after the start time.")); return; }
     // D'abord montrer le conflit, même pendant les cours ou le sommeil :
     // seul un retrait explicite (et confirmé deux fois) pourra alors déroger
     // à la protection habituelle de ces horaires.
@@ -598,7 +600,7 @@ function confirmAddActivity() {
     v3Save();
     closeAddModal();
     renderPlanning();
-    v3Toast('✅ « ' + name + ' » ajouté ' + V3_DAY_NAMES[selectedDay] + ' à ' + startTime, 'success');
+    v3Toast('✅ « ' + name + planningTexte(' » ajouté ', ' » added on ') + (window.StudyplanI18n ? window.StudyplanI18n.jours()[selectedDay] : V3_DAY_NAMES[selectedDay]) + planningTexte(' à ', ' at ') + startTime, 'success');
 }
 
 // Page « Tes activités » (inscription) : pas deux fois la même activité
@@ -609,7 +611,7 @@ function addCustomActivity() {
     const norm = v3Normalize(name);
     const existing = selectedActivities.find(a => v3Normalize(a.name) === norm);
     if (existing) {
-        v3Toast('⚠️ « ' + existing.name + ' » est déjà dans tes activités.', 'warn');
+        v3Toast('⚠️ « ' + existing.name + planningTexte(' » est déjà dans tes activités.', ' » is already in your activities.'), 'warn');
         input.value = '';
         return;
     }
@@ -729,10 +731,10 @@ function v3PeutDeplacerChevauchement(ev) {
 
 function v3VerifierChoixChevauchement(ctx, choix) {
     if (!ctx || !choix || !choix.utilisateur || selectedDay !== ctx.day) {
-        return { valid: false, error: 'Le jour du planning a changé. Recommence ton choix.' };
+        return { valid: false, error: planningTexte('Le jour du planning a changé. Recommence ton choix.', 'The scheduled day has changed. Start your choice again.') };
     }
     if (ctx.mode === 'edition' && (!editingEvent || ctx.excludeIds[0] !== editingEvent.id)) {
-        return { valid: false, error: 'Cette modification a changé. Ouvre à nouveau le créneau.' };
+        return { valid: false, error: planningTexte('Cette modification a changé. Ouvre à nouveau le créneau.', 'This edit has changed. Reopen the time slot.') };
     }
     var utilisateur = choix.utilisateur;
     var duree = timeToMinutes(ctx.end) - timeToMinutes(ctx.start);
@@ -740,7 +742,7 @@ function v3VerifierChoixChevauchement(ctx, choix) {
     var retirer = Array.isArray(choix.supprimerIds) ? choix.supprimerIds : [];
     if (!(start >= 0 && end < 1440 && end > start &&
         (choix.type === 'remplacerExact' || end - start === duree))) {
-        return { valid: false, error: 'Choisis une heure et une durée valides, sans dépasser minuit.' };
+        return { valid: false, error: planningTexte('Choisis une heure et une durée valides, sans dépasser minuit.', 'Choose a valid time and duration without going past midnight.') };
     }
     var exclus = (ctx.excludeIds || []).slice();
     if (choix.conflitId) exclus.push(choix.conflitId);
@@ -748,43 +750,43 @@ function v3VerifierChoixChevauchement(ctx, choix) {
     if (retirer.length) {
         var tous = new Set(conflits.map(function (ev) { return ev.id; }));
         if (new Set(retirer).size !== retirer.length || retirer.some(function (id) { return !tous.has(id); })) {
-            return { valid: false, error: 'La liste des créneaux à retirer a changé. Recommence ton choix.' };
+            return { valid: false, error: planningTexte('La liste des créneaux à retirer a changé. Recommence ton choix.', 'The list of time slots to remove has changed. Start your choice again.') };
         }
         if (choix.type === 'remplacerExact') {
             var source = conflits.find(function (ev) { return ev.id === choix.sourceId; });
             if (!source || retirer.indexOf(source.id) === -1 ||
                 source.startTime !== utilisateur.start || source.endTime !== utilisateur.end) {
-                return { valid: false, error: 'Choisis le créneau exact à prendre.' };
+                return { valid: false, error: planningTexte('Choisis le créneau exact à prendre.', 'Choose the exact time slot to use.') };
             }
         }
     }
     var restant = conflits.find(function (ev) { return retirer.indexOf(ev.id) === -1; });
-    if (restant) return { valid: false, error: '« ' + restant.title + ' » occupe encore cet horaire. Choisis quoi retirer ou un autre horaire.' };
+    if (restant) return { valid: false, error: planningTexte('« ', '“') + restant.title + planningTexte(' » occupe encore cet horaire. Choisis quoi retirer ou un autre horaire.', '” still occupies this time. Choose what to remove or choose another time.') };
     var valid = validateNewEventTime(utilisateur.start, utilisateur.end, ctx.day);
     if (!valid.valid && !retirer.some(function (id) {
         var ev = conflits.find(function (c) { return c.id === id; });
         return ev && (ev.id === 'sleep' || ev.type === 'school' || ev.id === 'wakeup');
     })) return valid;
     if (choix.conflitId) {
-        if (ctx.conflits.length !== 1) return { valid: false, error: 'Plusieurs créneaux se chevauchent. Choisis un autre horaire.' };
+        if (ctx.conflits.length !== 1) return { valid: false, error: planningTexte('Plusieurs créneaux se chevauchent. Choisis un autre horaire.', 'Several time slots overlap. Choose another time.') };
         var autre = ctx.conflits[0];
         var present = v3ActivitesChevauchees(ctx.day, autre.startTime, autre.endTime, ctx.excludeIds).find(function (ev) { return ev.id === autre.id; }) ||
             (v3EvenementsJour(ctx.day) || []).find(function (ev) { return ev.id === autre.id; });
         if (!v3PeutDeplacerChevauchement(autre) || !present || present.startTime !== autre.startTime || present.endTime !== autre.endTime) {
-            return { valid: false, error: 'Cette activité a changé. Ferme la fenêtre et réessaie.' };
+            return { valid: false, error: planningTexte('Cette activité a changé. Ferme la fenêtre et réessaie.', 'This activity has changed. Close the window and try again.') };
         }
         var as = timeToMinutes(choix.autre.start), ae = timeToMinutes(choix.autre.end);
         var ancien = timeToMinutes(autre.endTime) - timeToMinutes(autre.startTime);
         if (!(as >= 0 && ae < 1440 && ae > as && ae - as === ancien)) {
-            return { valid: false, error: 'La durée de « ' + autre.title + ' » doit rester la même.' };
+            return { valid: false, error: planningTexte('La durée de « ', 'The duration of “') + autre.title + planningTexte(' » doit rester la même.', '” must stay the same.') };
         }
         if (v3IntervallesSeCroisent(utilisateur.start, utilisateur.end, choix.autre.start, choix.autre.end)) {
-            return { valid: false, error: 'Les deux nouveaux horaires se chevauchent encore.' };
+            return { valid: false, error: planningTexte('Les deux nouveaux horaires se chevauchent encore.', 'The two new time slots still overlap.') };
         }
         valid = validateNewEventTime(choix.autre.start, choix.autre.end, ctx.day);
         if (!valid.valid) return valid;
         var conflit = v3ConflitsCreneau(ctx.day, choix.autre.start, choix.autre.end, exclus)[0];
-        if (conflit) return { valid: false, error: '« ' + autre.title + ' » recouvrirait encore « ' + conflit.title + ' ».' };
+        if (conflit) return { valid: false, error: planningTexte('« ', '“') + autre.title + planningTexte(' » recouvrirait encore « ', '” would still overlap “') + conflit.title + planningTexte(' ».', '”.') };
     }
     return { valid: true };
 }
@@ -875,7 +877,7 @@ function v3DireChevauchement(message) {
 
 function v3AppliquerChoixChevauchement(ctx, choix) {
     if (!planningJourModifiable(ctx.day) || (ctx.date || '') !== planningDateEdition(ctx.day)) {
-        v3DireChevauchement('La date a changé. Ferme la fenêtre et réessaie.'); return false;
+        v3DireChevauchement(planningTexte('La date a changé. Ferme la fenêtre et réessaie.', 'The date has changed. Close the window and try again.')); return false;
     }
     var valid = v3VerifierChoixChevauchement(ctx, choix);
     if (!valid.valid) { v3DireChevauchement(valid.error); return false; }
@@ -948,7 +950,7 @@ function v3AppliquerChoixChevauchement(ctx, choix) {
                     v3IntervallesSeCroisent(choix.utilisateur.start, choix.utilisateur.end, ev.startTime, ev.endTime);
             })) {
             customEvents = depart;
-            v3DireChevauchement('Le planning ne peut pas garder ces deux horaires. Choisis un autre créneau. Rien n’a été changé.');
+            v3DireChevauchement(planningTexte('Le planning ne peut pas garder ces deux horaires. Choisis un autre créneau. Rien n’a été changé.', 'The schedule cannot keep both times. Choose another slot. Nothing has been changed.'));
             return false;
         }
         v3Save();
@@ -957,7 +959,7 @@ function v3AppliquerChoixChevauchement(ctx, choix) {
         // Si l'écriture locale avait réussi avant qu'une étape suivante
         // échoue, on remet aussi la copie locale de départ.
         try { localStorage.setItem('studyPlanIB_customEvents_juliss', JSON.stringify(depart)); } catch (ignore) {}
-        v3DireChevauchement('La sauvegarde a été interrompue. Vérifie tes horaires avant de réessayer.');
+        v3DireChevauchement(planningTexte('La sauvegarde a été interrompue. Vérifie tes horaires avant de réessayer.', 'Saving was interrupted. Check your times before trying again.'));
         return false;
     }
     v3FermerChoixChevauchement();
@@ -965,8 +967,8 @@ function v3AppliquerChoixChevauchement(ctx, choix) {
     else closeAddModal();
     if (typeof v3SyncExoLabels === 'function') v3SyncExoLabels();
     renderPlanning();
-    v3Toast('✅ « ' + ctx.title + ' » placé à ' + choix.utilisateur.start +
-        (choix.conflitId ? '. « ' + ctx.conflits[0].title + ' » déplacé à ' + choix.autre.start + '.' : '.') , 'success');
+    v3Toast('✅ « ' + ctx.title + planningTexte(' » placé à ', ' » scheduled at ') + choix.utilisateur.start +
+        (choix.conflitId ? '. « ' + planningTitreAffiche(ctx.conflits[0]) + planningTexte(' » déplacé à ', ' » moved to ') + choix.autre.start + '.' : '.') , 'success');
     return true;
 }
 
@@ -1004,7 +1006,7 @@ function v3SignalerChevauchementJour(events, day) {
         alerte.id = 'chevauchementJour';
         alerte.setAttribute('role', 'alert');
         alerte.style.cssText = 'width:100%;margin:0 0 0.75rem;padding:0.8rem 0.9rem;border:1.5px solid #fdba74;border-radius:0.9rem;background:#fff7ed;color:#9a3412;font-weight:700;';
-        alerte.textContent = '« ' + conflit.voulu.title + ' » et « ' + conflit.autre.title + ' » se chevauchent. Leurs horaires n’ont pas été changés en secret. Vérifie les créneaux ou Tes habitudes.';
+        alerte.textContent = '« ' + planningTitreAffiche(conflit.voulu) + planningTexte(' » et « ', ' » and « ') + planningTitreAffiche(conflit.autre) + planningTexte(' » se chevauchent. Leurs horaires n’ont pas été changés en secret. Vérifie les créneaux ou Tes habitudes.', ' » overlap. Their times have not been changed. Check the time slots or Your habits.');
         var zone = document.getElementById('eventsContainer');
         if (zone && zone.parentNode) zone.parentNode.insertBefore(alerte, zone);
         return;
@@ -1013,7 +1015,7 @@ function v3SignalerChevauchementJour(events, day) {
     barre.type = 'button';
     barre.id = 'chevauchementJour';
     barre.style.cssText = 'width:100%;margin:0 0 0.75rem;padding:0.8rem 0.9rem;border:1.5px solid #fdba74;border-radius:0.9rem;background:#fff7ed;color:#9a3412;font-weight:800;cursor:pointer;text-align:left;';
-    barre.textContent = '« ' + conflit.voulu.title + ' » et « ' + conflit.autre.title + ' » se chevauchent. Choisis un horaire sûr.';
+    barre.textContent = '« ' + planningTitreAffiche(conflit.voulu) + planningTexte(' » et « ', ' » and « ') + planningTitreAffiche(conflit.autre) + planningTexte(' » se chevauchent. Choisis un horaire sûr.', ' » overlap. Choose a safe time.');
     barre.onclick = function () {
         if (typeof openEditModal === 'function') {
             openEditModal(conflit.voulu.id, conflit.voulu.title, conflit.voulu.startTime, conflit.voulu.endTime, conflit.voulu.type || 'activity', conflit.voulu.icon, conflit.voulu);
@@ -1043,26 +1045,26 @@ function v3OuvrirChoixChevauchement(ctx) {
     ctx.date = planningDateEdition(ctx.day);
     window.__chevauchementCtx = ctx;
     window.__chevauchementRetourFocus = document.activeElement;
-    var jour = V3_DAY_NAMES[ctx.day] || 'ce jour';
+    var jour = window.StudyplanI18n ? window.StudyplanI18n.jours()[ctx.day] : (V3_DAY_NAMES[ctx.day] || 'ce jour');
     var duree = timeToMinutes(ctx.end) - timeToMinutes(ctx.start);
     var peutDeplacer = ctx.conflits.length === 1 ? v3DestinationDeplacement(ctx, ctx.conflits[0]) : null;
     var premier = ctx.conflits[0];
-    var titre = ctx.selectionne ? 'Ton créneau choisi' :
-        ctx.conflits.length > 1 ? 'Plusieurs créneaux se chevauchent' : 'Deux créneaux sont prévus en même temps';
+    var titre = ctx.selectionne ? planningTexte('Ton créneau choisi', 'Your chosen time slot') :
+        ctx.conflits.length > 1 ? planningTexte('Plusieurs créneaux se chevauchent', 'Several time slots overlap') : planningTexte('Deux créneaux sont prévus en même temps', 'Two time slots are scheduled at the same time');
     var lignes = (ctx.selectionne ? [] : ctx.conflits).map(function (ev) {
-        var type = ev.type === 'school' ? 'Cours' : ev.type === 'transport' ? 'Trajet' :
-            v3EstActivite(ev) ? 'Activité' : 'Créneau du planning';
+        var type = ev.type === 'school' ? planningTexte('Cours', 'Class') : ev.type === 'transport' ? planningTexte('Trajet', 'Travel') :
+            v3EstActivite(ev) ? planningTexte('Activité', 'Activity') : planningTexte('Créneau du planning', 'Scheduled time slot');
         return '<div class="chev-carte chev-carte-deja">' +
             '<span class="chev-icone" aria-hidden="true">' + iconeHtml(ev.icon || '📌', '1.4rem') + '</span>' +
-            '<div class="chev-carte-corps"><span class="chev-etiquette">' + type + ' déjà prévu</span>' +
-            '<strong>' + v3Escape(ev.title) + '</strong><span>' + v3Escape(ev.startTime) + ' → ' +
+            '<div class="chev-carte-corps"><span class="chev-etiquette">' + type + planningTexte(' déjà prévu', ' already scheduled') + '</span>' +
+            '<strong>' + v3Escape(planningTitreAffiche(ev)) + '</strong><span>' + v3Escape(ev.startTime) + ' → ' +
             v3Escape(ev.endTime) + ' · ' + v3DureeCourte(timeToMinutes(ev.endTime) - timeToMinutes(ev.startTime)) + '</span></div></div>';
     }).join('');
     var explication = ctx.selectionne
-        ? 'Tu as choisi ' + v3Escape(ctx.start) + ' → ' + v3Escape(ctx.end) + ' pour « ' + v3Escape(ctx.title) + ' ». Les activités déjà prévues ne changent que si tu choisis leur déplacement ou leur retrait.'
+        ? planningTexte('Tu as choisi ', 'You chose ') + v3Escape(ctx.start) + ' → ' + v3Escape(ctx.end) + planningTexte(' pour « ', ' for “') + v3Escape(ctx.title) + planningTexte(' ». Les activités déjà prévues ne changent que si tu choisis leur déplacement ou leur retrait.', '”. Existing activities only change if you choose to move or remove them.')
         : ctx.conflits.length > 1
-        ? 'Ton créneau recouvre ' + ctx.conflits.length + ' autres créneaux le ' + jour + '. Regarde les horaires de la journée et leurs conséquences avant de choisir.'
-        : 'Tu veux placer « ' + v3Escape(ctx.title) + ' » le ' + jour + ', mais « ' + v3Escape(premier.title) + ' » est déjà prévu à ce moment-là.';
+        ? planningTexte('Ton créneau recouvre ', 'Your time slot overlaps ') + ctx.conflits.length + planningTexte(' autres créneaux le ', ' other time slots on ') + v3Escape(jour) + planningTexte('. Regarde les horaires de la journée et leurs conséquences avant de choisir.', '. Review the day’s times and the consequences before choosing.')
+        : planningTexte('Tu veux placer « ', 'You want to schedule “') + v3Escape(ctx.title) + planningTexte(' » le ', '” on ') + v3Escape(jour) + planningTexte(', mais « ', ', but “') + v3Escape(planningTitreAffiche(premier)) + planningTexte(' » est déjà prévu à ce moment-là.', '” is already scheduled at that time.');
     var el = document.createElement('div');
     el.id = 'chevauchementPopup';
     el.className = 'chev-voile';
@@ -1071,41 +1073,41 @@ function v3OuvrirChoixChevauchement(ctx) {
         '<h2 id="chevTitre">' + titre + '</h2></div></div>' +
         '<p id="chevIntro" class="chev-intro">' + explication + '</p>' +
         '<div id="chevauchementChoix">' +
-        '<span class="chev-section">Ton choix</span><div class="chev-carte chev-carte-moi">' +
+        '<span class="chev-section">' + planningTexte('Ton choix', 'Your choice') + '</span><div class="chev-carte chev-carte-moi">' +
         '<span class="chev-icone" aria-hidden="true">' + iconeHtml(ctx.icon || '✨', '1.4rem') + '</span>' +
-        '<div class="chev-carte-corps"><span class="chev-etiquette">' + v3Escape(jour) + ' · à placer</span>' +
+        '<div class="chev-carte-corps"><span class="chev-etiquette">' + v3Escape(jour) + planningTexte(' · à placer', ' · to schedule') + '</span>' +
         '<strong>' + v3Escape(ctx.title) + '</strong><span>' + v3Escape(ctx.start) + ' → ' + v3Escape(ctx.end) +
         ' · ' + v3DureeCourte(duree) + '</span></div></div>' +
-        (ctx.selectionne ? '' : '<span class="chev-section" data-deja>Ce qui est déjà prévu</span>' + lignes) +
-        '<div class="chev-actions"><button type="button" class="chev-bouton chev-bouton-vert" data-autre-creneau' + (ctx.selectionne ? ' hidden' : '') + '>Choisir un autre créneau</button>' +
-        (peutDeplacer ? '<button type="button" class="chev-bouton chev-bouton-clair" data-deplacer>Garder mon horaire et déplacer ' + v3Escape(premier.title) + '</button>' : '') +
-        '<button type="button" class="chev-bouton chev-bouton-clair" data-remplacer>' + (ctx.selectionne ? 'Choisir les créneaux à retirer' : 'Prendre la place d’un créneau') + '</button>' +
-        (ctx.selectionne ? '</div><p class="chev-note">Choisis ce qui doit arriver aux activités concernées. Continuer reste désactivé tant que le résultat n’est pas possible.</p>' :
-            '<button type="button" class="chev-bouton chev-bouton-lien" data-annuler>Annuler · ne rien changer</button></div>') +
-        '<div id="chevauchementAutres" hidden><span class="chev-section">Horaires du ' + v3Escape(jour) + ' · ' + v3DureeCourte(duree) + '</span>' +
-        '<p class="chev-note">Chaque proposition indique quelles activités sont concernées. Rien ne change sans ta confirmation.</p>' +
-        '<div class="chev-filtres" role="group" aria-label="Filtrer les horaires">' +
-        '<button type="button" data-filtre-horaire="tous" aria-pressed="true">Tous</button>' +
-        '<button type="button" data-filtre-horaire="libres" aria-pressed="false">Libres</button>' +
-        '<button type="button" data-filtre-horaire="occupes" aria-pressed="false">Occupés</button></div>' +
+        (ctx.selectionne ? '' : '<span class="chev-section" data-deja>' + planningTexte('Ce qui est déjà prévu', 'Already scheduled') + '</span>' + lignes) +
+        '<div class="chev-actions"><button type="button" class="chev-bouton chev-bouton-vert" data-autre-creneau' + (ctx.selectionne ? ' hidden' : '') + '>' + planningTexte('Choisir un autre créneau', 'Choose another time slot') + '</button>' +
+        (peutDeplacer ? '<button type="button" class="chev-bouton chev-bouton-clair" data-deplacer>' + planningTexte('Garder mon horaire et déplacer ', 'Keep my time and move ') + '' + v3Escape(planningTitreAffiche(premier)) + '</button>' : '') +
+        '<button type="button" class="chev-bouton chev-bouton-clair" data-remplacer>' + (ctx.selectionne ? planningTexte('Choisir les créneaux à retirer', 'Choose time slots to remove') : planningTexte('Prendre la place d’un créneau', 'Replace a time slot')) + '</button>' +
+        (ctx.selectionne ? '</div><p class="chev-note">' + planningTexte('Choisis ce qui doit arriver aux activités concernées. Continuer reste désactivé tant que le résultat n’est pas possible.', 'Choose what happens to the affected activities. Continue stays disabled until the result is possible.') + '</p>' :
+            '<button type="button" class="chev-bouton chev-bouton-lien" data-annuler>' + planningTexte('Annuler · ne rien changer', 'Cancel · change nothing') + '</button></div>') +
+        '<div id="chevauchementAutres" hidden><span class="chev-section">' + planningTexte('Horaires du ', 'Times for ') + '' + v3Escape(jour) + ' · ' + v3DureeCourte(duree) + '</span>' +
+        '<p class="chev-note">' + planningTexte('Chaque proposition indique quelles activités sont concernées. Rien ne change sans ta confirmation.', 'Each suggestion shows which activities are affected. Nothing changes without your confirmation.') + '</p>' +
+        '<div class="chev-filtres" role="group" aria-label="' + planningTexte('Filtrer les horaires', 'Filter times') + '">' +
+        '<button type="button" data-filtre-horaire="tous" aria-pressed="true">' + planningTexte('Tous', 'All') + '</button>' +
+        '<button type="button" data-filtre-horaire="libres" aria-pressed="false">' + planningTexte('Libres', 'Available') + '</button>' +
+        '<button type="button" data-filtre-horaire="occupes" aria-pressed="false">' + planningTexte('Occupés', 'Occupied') + '</button></div>' +
         '<div class="chev-propositions" data-propositions></div>' +
-        '<label class="chev-libelle" for="chevauchementDebut">Ou choisis l’heure de début</label>' +
+        '<label class="chev-libelle" for="chevauchementDebut">' + planningTexte('Ou choisis l’heure de début', 'Or choose a start time') + '</label>' +
         '<div class="chev-manuel"><input id="chevauchementDebut" type="time" value="' + v3Escape(ctx.start) + '">' +
-        '<span>Fin : <strong id="chevauchementFin"></strong></span></div>' +
+        '<span>' + planningTexte('Fin : ', 'End: ') + '<strong id="chevauchementFin"></strong></span></div>' +
         '<p id="chevauchementVerdict" class="chev-verdict" role="status" aria-live="polite"></p>' +
-        '<button type="button" class="chev-bouton chev-bouton-clair" data-placer disabled>Choisir cet horaire</button></div>' +
-        '<div id="chevRemplacement" hidden><span class="chev-section">Quel résultat veux-tu ?</span>' +
-        '<label class="chev-mode"><input type="radio" name="chevMode" value="garder" checked> Garder mes heures (' + v3Escape(ctx.start) + ' → ' + v3Escape(ctx.end) + ' · ' + v3DureeCourte(duree) + ')</label>' +
-        '<label class="chev-mode"' + (ctx.selectionne ? ' style="display:none"' : '') + '><input type="radio" name="chevMode" value="prendre"> Prendre les heures et la durée du créneau choisi <span id="chevExactExemple"></span></label>' +
-        '<div id="chevSourceGroupe" hidden><label class="chev-libelle" for="chevSource">Créneau dont prendre les heures et la durée</label><select id="chevSource"></select></div>' +
+        '<button type="button" class="chev-bouton chev-bouton-clair" data-placer disabled>' + planningTexte('Choisir cet horaire', 'Choose this time') + '</button></div>' +
+        '<div id="chevRemplacement" hidden><span class="chev-section">' + planningTexte('Quel résultat veux-tu ?', 'What would you like to do?') + '</span>' +
+        '<label class="chev-mode"><input type="radio" name="chevMode" value="garder" checked> ' + planningTexte('Garder mes heures', 'Keep my times') + ' (' + v3Escape(ctx.start) + ' → ' + v3Escape(ctx.end) + ' · ' + v3DureeCourte(duree) + ')</label>' +
+        '<label class="chev-mode"' + (ctx.selectionne ? ' style="display:none"' : '') + '><input type="radio" name="chevMode" value="prendre">' + planningTexte('Prendre les heures et la durée du créneau choisi ', 'Use the chosen time slot’s times and duration ') + '<span id="chevExactExemple"></span></label>' +
+        '<div id="chevSourceGroupe" hidden><label class="chev-libelle" for="chevSource">' + planningTexte('Créneau dont prendre les heures et la durée', 'Time slot whose times and duration to use') + '</label><select id="chevSource"></select></div>' +
         '<p id="chevResultat" class="chev-resultat"></p>' +
-        '<span class="chev-section">Quels créneaux retirer du planning ?</span>' +
+        '<span class="chev-section">' + planningTexte('Quels créneaux retirer du planning ?', 'Which time slots should be removed from the schedule?') + '</span>' +
         '<div id="chevListeRetraits"></div>' +
         '<p id="chevRetraitVerdict" class="chev-verdict" role="status" aria-live="polite"></p>' +
         (ctx.selectionne ? '</div><p id="chevSelectionEffet" class="chev-resultat" role="status" aria-live="polite"></p>' +
-            '<div class="chev-actions"><button type="button" class="chev-bouton chev-bouton-vert" data-continuer-selection disabled>Continuer</button>' +
-            '<button type="button" class="chev-bouton chev-bouton-lien" data-annuler>Annuler · ne rien changer</button></div>' :
-            '<button type="button" class="chev-bouton chev-bouton-vert" data-continuer disabled>Continuer avec ce choix</button></div>') +
+            '<div class="chev-actions"><button type="button" class="chev-bouton chev-bouton-vert" data-continuer-selection disabled>' + planningTexte('Continuer', 'Continue') + '</button>' +
+            '<button type="button" class="chev-bouton chev-bouton-lien" data-annuler>' + planningTexte('Annuler · ne rien changer', 'Cancel · change nothing') + '</button></div>' :
+            '<button type="button" class="chev-bouton chev-bouton-vert" data-continuer disabled>' + planningTexte('Continuer avec ce choix', 'Continue with this choice') + '</button></div>') +
         '</div>' +
         '<div id="chevauchementApercu" hidden></div>' +
         '<p id="chevauchementErreur" class="chev-erreur" role="alert" aria-live="assertive"></p>' +
@@ -1130,13 +1132,13 @@ function v3OuvrirChoixChevauchement(ctx) {
         zoneProps.innerHTML = '';
         var propositions = v3PropositionsCreneau(ctx);
         if (!propositions.length) {
-            zoneProps.textContent = 'Aucun autre horaire de cette durée n’est possible ce jour. Tu peux saisir un début différent ou annuler.';
+            zoneProps.textContent = planningTexte('Aucun autre horaire de cette durée n’est possible ce jour. Tu peux saisir un début différent ou annuler.', 'No other time of this length is available on this day. You can enter a different start time or cancel.');
             return;
         }
         var periode = '';
         propositions.forEach(function (plage) {
             var mins = timeToMinutes(plage.start);
-            var rubrique = mins < 12 * 60 ? 'Matin' : mins < 17 * 60 ? 'Après-midi' : 'Soir';
+            var rubrique = mins < 12 * 60 ? planningTexte('Matin', 'Morning') : mins < 17 * 60 ? planningTexte('Après-midi', 'Afternoon') : planningTexte('Soir', 'Evening');
             if (rubrique !== periode) {
                 var titrePeriode = document.createElement('p');
                 titrePeriode.className = 'chev-periode';
@@ -1149,18 +1151,18 @@ function v3OuvrirChoixChevauchement(ctx) {
             bouton.className = 'chev-proposition ' + (plage.conflits.length ? 'chev-proposition-occupee' : 'chev-proposition-libre');
             bouton.dataset.occupe = plage.conflits.length ? 'true' : 'false';
             var effet = '« ' + v3Escape(ctx.title) + ' » : ' + v3Escape(ctx.origineStart || ctx.start) + ' → ' +
-                v3Escape(ctx.origineEnd || ctx.end) + ' deviendrait ' + v3Escape(plage.start) + ' → ' + v3Escape(plage.end) + '. ' +
+                v3Escape(ctx.origineEnd || ctx.end) + planningTexte(' deviendrait ', ' would change to ') + v3Escape(plage.start) + ' → ' + v3Escape(plage.end) + '. ' +
                 (plage.conflits.length
-                    ? 'Activités concernées : ' + plage.conflits.map(function (ev) {
-                        return '« ' + v3Escape(ev.title) + ' » (' + v3Escape(ev.startTime) + ' → ' + v3Escape(ev.endTime) + ')';
+                    ? planningTexte('Activités concernées : ', 'Affected activities: ') + plage.conflits.map(function (ev) {
+                        return '« ' + v3Escape(planningTitreAffiche(ev)) + ' » (' + v3Escape(ev.startTime) + ' → ' + v3Escape(ev.endTime) + ')';
                     }).join(', ') + '. ' + (plage.conflits.length === 1 && v3PeutDeplacerChevauchement(plage.conflits[0])
-                        ? 'Tu pourras choisir un déplacement si un horaire sûr est trouvé, ou décider de son retrait.'
-                        : 'Tu pourras décider quels créneaux retirer.') +
-                        (plage.conflits.some(v3Fondamental) ? ' Un créneau essentiel demandera une seconde confirmation.' : '') +
-                        ' Rien n’est modifié par ce clic.'
-                    : 'Aucune autre activité modifiée.');
+                        ? planningTexte('Tu pourras choisir un déplacement si un horaire sûr est trouvé, ou décider de son retrait.', 'You can choose to move it if a safe time is found, or remove it.')
+                        : planningTexte('Tu pourras décider quels créneaux retirer.', 'You can choose which time slots to remove.')) +
+                        (plage.conflits.some(v3Fondamental) ? planningTexte(' Un créneau essentiel demandera une seconde confirmation.', ' An essential time slot requires a second confirmation.') : '') +
+                        planningTexte(' Rien n’est modifié par ce clic.', ' This selection changes nothing yet.')
+                    : planningTexte('Aucune autre activité modifiée.', 'No other activities changed.'));
             bouton.innerHTML = '<span class="chev-proposition-tete"><strong>' + v3Escape(plage.start) + ' → ' + v3Escape(plage.end) + '</strong>' +
-                '<small>' + (plage.conflits.length ? plage.conflits.length + ' activité' + (plage.conflits.length > 1 ? 's' : '') + ' concernée' + (plage.conflits.length > 1 ? 's' : '') : 'Libre') + '</small></span>' +
+                '<small>' + (plage.conflits.length ? plage.conflits.length + planningTexte(' activité' + (plage.conflits.length > 1 ? 's' : '') + ' concernée' + (plage.conflits.length > 1 ? 's' : ''), plage.conflits.length === 1 ? ' activity affected' : ' activities affected') : planningTexte('Libre', 'Available')) + '</small></span>' +
                 '<span class="chev-proposition-effet">' + effet + '</span>';
             bouton.onclick = function () { ouvrirPlage(plage); };
             zoneProps.appendChild(bouton);
@@ -1195,7 +1197,7 @@ function v3OuvrirChoixChevauchement(ctx) {
         var mins = debut ? timeToMinutes(debut) + duree : 1440;
         var fin = mins < 1440 ? v3Horloge(mins) : '';
         var plage = { start: debut, end: fin };
-        el.querySelector('#chevauchementFin').textContent = fin || 'jour suivant (impossible)';
+        el.querySelector('#chevauchementFin').textContent = fin || planningTexte('jour suivant (impossible)', 'next day (not possible)');
         var conflits = fin ? v3ConflitsCreneau(ctx.day, debut, fin, ctx.excludeIds) : [];
         var candidat = contextePour(plage, conflits);
         var choix = { utilisateur: plage };
@@ -1204,11 +1206,11 @@ function v3OuvrirChoixChevauchement(ctx) {
             choix.supprimerIds = conflits.map(function (ev) { return ev.id; });
         }
         var verdict = fin ? v3VerifierChoixChevauchement(candidat, choix)
-            : { valid: false, error: 'Cette heure dépasse minuit.' };
+            : { valid: false, error: planningTexte('Cette heure dépasse minuit.', 'This time goes past midnight.') };
         el.querySelector('#chevauchementVerdict').textContent = verdict.valid
-            ? (conflits.length ? 'Cet horaire concerne : ' + conflits.map(function (ev) { return '« ' + ev.title + ' »'; }).join(', ') +
-                '. Choisis cet horaire pour voir les options de déplacement ou de retrait. Rien ne change encore.'
-                : 'Créneau libre : ' + debut + ' → ' + fin + '. Aucune autre activité modifiée.') : verdict.error;
+            ? (conflits.length ? planningTexte('Cet horaire concerne : ', 'This time affects: ') + conflits.map(function (ev) { return '« ' + planningTitreAffiche(ev) + ' »'; }).join(', ') +
+                planningTexte('. Choisis cet horaire pour voir les options de déplacement ou de retrait. Rien ne change encore.', '. Choose this time to see options to move or remove activities. Nothing has changed yet.')
+                : planningTexte('Créneau libre : ', 'Available time slot: ') + debut + ' → ' + fin + planningTexte('. Aucune autre activité modifiée.', '. No other activities changed.')) : verdict.error;
         el.querySelector('#chevauchementVerdict').dataset.valide = verdict.valid ? 'true' : 'false';
         el.querySelector('[data-placer]').disabled = !verdict.valid;
     }
@@ -1217,13 +1219,13 @@ function v3OuvrirChoixChevauchement(ctx) {
         if (!(timeToMinutes(ev.endTime) > timeToMinutes(ev.startTime))) return;
         var option = document.createElement('option');
         option.value = String(i);
-        option.textContent = ev.title + ' · ' + ev.startTime + ' → ' + ev.endTime;
+        option.textContent = planningTitreAffiche(ev) + ' · ' + ev.startTime + ' → ' + ev.endTime;
         source.appendChild(option);
     });
     if (!source.options.length) {
         var optionExact = el.querySelector('input[name="chevMode"][value="prendre"]');
         optionExact.disabled = true;
-        optionExact.parentNode.appendChild(document.createTextNode(' (horaire traversant minuit)'));
+        optionExact.parentNode.appendChild(document.createTextNode(planningTexte(' (horaire traversant minuit)', ' (time crosses midnight)')));
     } else {
         var sourceInitiale = ctx.conflits[Number(source.value)];
         el.querySelector('#chevExactExemple').textContent = ' (' + sourceInitiale.startTime + ' → ' +
@@ -1249,7 +1251,7 @@ function v3OuvrirChoixChevauchement(ctx) {
         el.querySelector('#chevSourceGroupe').hidden = !exact;
         el.querySelector('#chevResultat').textContent = '« ' + ctx.title + ' » : ' + plage.start + ' → ' + plage.end +
             ' · ' + v3DureeCourte(timeToMinutes(plage.end) - timeToMinutes(plage.start)) +
-            (exact ? ' (heures et durée du créneau remplacé).' : ' (tes heures et ta durée).');
+            (exact ? planningTexte(' (heures et durée du créneau remplacé).', ' (times and duration of the replaced slot).') : planningTexte(' (tes heures et ta durée).', ' (your times and duration).'));
         var liste = el.querySelector('#chevListeRetraits');
         if (reconstruire) {
             liste.innerHTML = '';
@@ -1260,8 +1262,8 @@ function v3OuvrirChoixChevauchement(ctx) {
                 input.type = 'checkbox'; input.value = item.id;
                 if (exact && item.id === ev.id) input.checked = true;
                 var texte = document.createElement('span');
-                texte.textContent = item.title + ' · ' + item.startTime + ' → ' + item.endTime +
-                    (v3Fondamental(item) ? ' · créneau essentiel' : '');
+                texte.textContent = planningTitreAffiche(item) + ' · ' + item.startTime + ' → ' + item.endTime +
+                    (v3Fondamental(item) ? planningTexte(' · créneau essentiel', ' · essential time slot') : '');
                 label.appendChild(input); label.appendChild(texte); liste.appendChild(label);
             });
         }
@@ -1270,10 +1272,10 @@ function v3OuvrirChoixChevauchement(ctx) {
         var texteVerdict = el.querySelector('#chevRetraitVerdict');
         texteVerdict.dataset.valide = verdict.valid ? 'true' : 'false';
         texteVerdict.textContent = verdict.valid
-            ? 'Retirés du planning si tu continues : ' + choix.supprimerIds.map(function (id) {
+            ? planningTexte('Retirés du planning si tu continues : ', 'Removed from the schedule if you continue: ') + choix.supprimerIds.map(function (id) {
                 var selection = v3ConflitsCreneau(ctx.day, plage.start, plage.end, ctx.excludeIds);
                 var touche = selection.find(function (item) { return item.id === id; });
-                return touche ? '« ' + touche.title + ' »' : id;
+                return touche ? '« ' + planningTitreAffiche(touche) + ' »' : id;
             }).join(', ') + '.' : verdict.error;
         var continuer = el.querySelector('[data-continuer]');
         if (continuer) continuer.disabled = !verdict.valid;
@@ -1292,11 +1294,11 @@ function v3OuvrirChoixChevauchement(ctx) {
             suite = document.createElement('div');
             suite.id = 'chevConfirmEssentiels';
             suite.className = 'chev-confirm-essentiels';
-            suite.innerHTML = '<p><strong>Deuxième confirmation :</strong> tu as choisi de retirer ' +
-                essentiels.map(function (ev) { return '« ' + v3Escape(ev.title) + ' »'; }).join(', ') +
-                '. Ce créneau est essentiel. Veux-tu vraiment le retirer du planning ?</p>' +
-                '<button type="button" class="chev-bouton chev-bouton-vert" data-confirmer-essentiel>Oui, retirer et enregistrer</button>' +
-                '<button type="button" class="chev-bouton chev-bouton-clair" data-renoncer-essentiel>Non, revenir au choix</button>';
+            suite.innerHTML = '<p><strong>' + planningTexte('Deuxième confirmation :', 'Second confirmation:') + '</strong> ' + planningTexte('tu as choisi de retirer ', 'you chose to remove ') +
+                essentiels.map(function (ev) { return '« ' + v3Escape(planningTitreAffiche(ev)) + ' »'; }).join(', ') +
+                planningTexte('. Ce créneau est essentiel. Veux-tu vraiment le retirer du planning ?', '. This time slot is essential. Do you really want to remove it from the schedule?') + '</p>' +
+                '<button type="button" class="chev-bouton chev-bouton-vert" data-confirmer-essentiel>' + planningTexte('Oui, retirer et enregistrer', 'Yes, remove and save') + '</button>' +
+                '<button type="button" class="chev-bouton chev-bouton-clair" data-renoncer-essentiel>' + planningTexte('Non, revenir au choix', 'No, go back') + '</button>';
             zone.appendChild(suite);
         }
         function revenirDuSecondAccord() {
@@ -1318,8 +1320,8 @@ function v3OuvrirChoixChevauchement(ctx) {
         // Après sélection, les cartes « déjà prévu » ne font plus partie
         // de l’écran final. Cela ne retire aucune activité du planning.
         el.querySelectorAll('.chev-carte-deja').forEach(function (carte) { carte.remove(); });
-        el.querySelector('#chevTitre').textContent = 'Ton créneau choisi';
-        el.querySelector('#chevIntro').textContent = 'Continuer enregistre exactement les horaires indiqués ci-dessous. Annuler ne change rien.';
+        el.querySelector('#chevTitre').textContent = planningTexte('Ton créneau choisi', 'Your chosen time slot');
+        el.querySelector('#chevIntro').textContent = planningTexte('Continuer enregistre exactement les horaires indiqués ci-dessous. Annuler ne change rien.', 'Continue saves exactly the times shown below. Cancel changes nothing.');
         var partie = el.querySelector('#chevauchementApercu');
         var autre = ctx.conflits[0];
         var ancienDebut = ctx.origineStart || ctx.start;
@@ -1329,20 +1331,20 @@ function v3OuvrirChoixChevauchement(ctx) {
             return v3ConflitsCreneau(ctx.day, choix.utilisateur.start, choix.utilisateur.end, ctx.excludeIds)
                 .find(function (ev) { return ev.id === id; });
         }).filter(Boolean);
-        partie.innerHTML = '<span class="chev-section">Voici ce qui va changer</span>' +
+        partie.innerHTML = '<span class="chev-section">' + planningTexte('Voici ce qui va changer', 'Here is what will change') + '</span>' +
             '<div class="chev-ligne"><strong>' + v3Escape(ctx.title) + '</strong><span>' + v3Escape(ancienDebut) + ' → ' +
             v3Escape(ancienneFin) + '</span><b>→ ' + v3Escape(choix.utilisateur.start) + ' → ' + v3Escape(choix.utilisateur.end) + '</b></div>' +
-            (choix.conflitId ? '<div class="chev-ligne"><strong>' + v3Escape(autre.title) + '</strong><span>' +
+            (choix.conflitId ? '<div class="chev-ligne"><strong>' + v3Escape(planningTitreAffiche(autre)) + '</strong><span>' +
                 v3Escape(autre.startTime) + ' → ' + v3Escape(autre.endTime) + '</span><b>→ ' +
                 v3Escape(choix.autre.start) + ' → ' + v3Escape(choix.autre.end) + '</b></div>' : '') +
-            (retires.length ? '<p class="chev-retrait-titre">Retirés du planning :</p>' + retires.map(function (ev) {
-                return '<p class="chev-retrait-apercu">' + v3Escape(ev.title) + ' · ' + v3Escape(ev.startTime) + ' → ' + v3Escape(ev.endTime) + '</p>';
+            (retires.length ? '<p class="chev-retrait-titre">' + planningTexte('Retirés du planning :', 'Removed from the schedule:') + '</p>' + retires.map(function (ev) {
+                return '<p class="chev-retrait-apercu">' + v3Escape(planningTitreAffiche(ev)) + ' · ' + v3Escape(ev.startTime) + ' → ' + v3Escape(ev.endTime) + '</p>';
             }).join('') : '') +
-            '<p class="chev-note">' + (choix.type === 'remplacerExact' ? 'Tu prends les heures exactes du créneau choisi.' : 'La durée demandée est conservée.') +
-            ' Aucun autre créneau choisi ne sera décalé.</p>' +
-            (doublon ? '<p class="chev-note">Attention : une activité nommée « ' + v3Escape(ctx.title) + ' » existe déjà ce jour. Confirmer l’ajoutera quand même.</p>' : '') +
-            '<div class="chev-actions"><button type="button" class="chev-bouton chev-bouton-vert" data-confirmer>Continuer</button>' +
-            '<button type="button" class="chev-bouton chev-bouton-lien" data-annuler>Annuler · ne rien changer</button></div>';
+            '<p class="chev-note">' + (choix.type === 'remplacerExact' ? planningTexte('Tu prends les heures exactes du créneau choisi.', 'The exact times of the chosen slot will be used.') : planningTexte('La durée demandée est conservée.', 'The requested duration will be kept.')) +
+            planningTexte(' Aucun autre créneau choisi ne sera décalé.', ' No other selected time slot will be moved.') + '</p>' +
+            (doublon ? '<p class="chev-note">' + planningTexte('Attention : une activité nommée « ', 'Note: an activity named “') + v3Escape(ctx.title) + planningTexte(' » existe déjà ce jour. Confirmer l’ajoutera quand même.', '” already exists on this day. Confirming will add it anyway.') + '</p>' : '') +
+            '<div class="chev-actions"><button type="button" class="chev-bouton chev-bouton-vert" data-confirmer>' + planningTexte('Continuer', 'Continue') + '</button>' +
+            '<button type="button" class="chev-bouton chev-bouton-lien" data-annuler>' + planningTexte('Annuler · ne rien changer', 'Cancel · change nothing') + '</button></div>';
         el.querySelector('#chevauchementChoix').hidden = true;
         partie.hidden = false;
         partie.querySelector('[data-confirmer]').onclick = function () { confirmerDirect(choix, partie); };
@@ -1356,7 +1358,7 @@ function v3OuvrirChoixChevauchement(ctx) {
         if (ctx.selectionne) {
             ctx.choixType = 'retirer';
             el.querySelector('[data-continuer-selection]').disabled = true;
-            el.querySelector('#chevSelectionEffet').textContent = 'Seuls les créneaux cochés seront retirés. Les autres resteront en place.';
+            el.querySelector('#chevSelectionEffet').textContent = planningTexte('Seuls les créneaux cochés seront retirés. Les autres resteront en place.', 'Only checked time slots will be removed. The others will stay in place.');
         }
         el.querySelector('#chevRemplacement').hidden = false;
         majRetraits(true);
@@ -1385,8 +1387,8 @@ function v3OuvrirChoixChevauchement(ctx) {
         ctx.choixType = 'deplacer';
         el.querySelector('#chevRemplacement').hidden = true;
         el.querySelector('#chevSelectionEffet').textContent = '« ' + ctx.title + ' » : ' + ctx.start + ' → ' + ctx.end +
-            '. « ' + ctx.conflits[0].title + ' » : ' + ctx.conflits[0].startTime + ' → ' + ctx.conflits[0].endTime +
-            ' sera déplacé à ' + peutDeplacer.autre.start + ' → ' + peutDeplacer.autre.end + '. Aucune activité retirée.';
+            '. « ' + planningTitreAffiche(ctx.conflits[0]) + ' » : ' + ctx.conflits[0].startTime + ' → ' + ctx.conflits[0].endTime +
+            planningTexte(' sera déplacé à ', ' will be moved to ') + peutDeplacer.autre.start + ' → ' + peutDeplacer.autre.end + planningTexte('. Aucune activité retirée.', '. No activities removed.');
         el.querySelector('[data-continuer-selection]').disabled = false;
     };
     el.querySelector('#chevauchementDebut').addEventListener('input', majFin);
@@ -1411,7 +1413,7 @@ function v3OuvrirChoixChevauchement(ctx) {
     el.addEventListener('click', function (event) { if (event.target === el) v3FermerChoixChevauchement(); });
     majFin();
     if (ctx.selectionne) {
-        el.querySelector('#chevSelectionEffet').textContent = 'Choisis d’abord ce qui arrive aux activités concernées. Rien ne change avant Continuer.';
+        el.querySelector('#chevSelectionEffet').textContent = planningTexte('Choisis d’abord ce qui arrive aux activités concernées. Rien ne change avant Continuer.', 'First choose what happens to the affected activities. Nothing changes before Continue.');
         el.querySelector('[data-remplacer]').focus();
     } else el.querySelector('[data-autre-creneau]').focus();
 }
@@ -1470,7 +1472,7 @@ function v3PoserPoignee(idx) {
     pouce.type = 'button';
     pouce.className = 'v3-pouce';
     pouce.setAttribute('data-v3-pouce', String(idx));
-    pouce.setAttribute('aria-label', 'Déplacer');
+    pouce.setAttribute('aria-label', planningTexte('Déplacer', 'Move'));
     pouce.textContent = '👍';
     pouce.addEventListener('click', function (event) {
         event.preventDefault();
@@ -1629,3 +1631,13 @@ if (typeof document !== 'undefined') {
 }
 
 
+
+// Refresh the visible schedule without replacing an open edit or conflict draft.
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('studyplan:langue', function () {
+    var page = document.getElementById('planningModal');
+    var edit = document.getElementById('editEventModal');
+    var add = document.getElementById('addEventModal');
+    if (!page || !page.classList.contains('active') || document.getElementById('chevauchementPopup') ||
+        (edit && edit.style.display !== 'none') || (add && add.style.display === 'flex')) return;
+    renderPlanning();
+});

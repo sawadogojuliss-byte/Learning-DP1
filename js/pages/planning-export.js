@@ -10,6 +10,8 @@ var EXPORT_CSS_W = 794;
 var EXPORT_CSS_H = 1123;
 var EXPORT_JOURS_COURT = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 
+function exportTr(cle, defaut) { return window.StudyplanI18n ? window.StudyplanI18n.t(cle) : defaut; }
+
 function exportCouleur(type) {
     var borderColorMap = { indigo: '#818cf8', blue: '#60a5fa', orange: '#fb923c', red: '#ef4444', amber: '#f59e0b', purple: '#a78bfa', cyan: '#22d3ee', gray: '#9ca3af', pink: '#f472b6', green: '#4ade80', yellow: '#facc15', teal: '#2dd4bf', rose: '#fb7185', violet: '#a78bfa' };
     var bgColorMap = { indigo: '#eef2ff', blue: '#eff6ff', orange: '#fff7ed', red: '#fef2f2', amber: '#fffbeb', purple: '#faf5ff', cyan: '#ecfeff', gray: '#f9fafb', pink: '#fdf2f8', green: '#f0fdf4', yellow: '#fefce8', teal: '#f0fdfa', rose: '#fff1f2', violet: '#f5f3ff' };
@@ -149,7 +151,7 @@ function exportDatesSemaine() {
     var i;
     for (i = 0; i < 7; i++) {
         var date = new Date(lundi.getFullYear(), lundi.getMonth(), lundi.getDate() + i);
-        jours.push({ index: i, label: EXPORT_JOURS_COURT[i], num: String(date.getDate()) });
+        jours.push({ index: i, label: window.StudyplanI18n ? window.StudyplanI18n.jours('short')[i] : EXPORT_JOURS_COURT[i], num: String(date.getDate()) });
     }
     return jours;
 }
@@ -247,7 +249,7 @@ function exportPuce(ctx, x, y, w, h, ev) {
     ctx.fillStyle = '#1f2937';
     ctx.font = '600 8.5px Inter, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(exportCouper(ctx, ev.title || '', Math.max(12, max)), titreX, y + h / 2);
+    ctx.fillText(exportCouper(ctx, typeof planningTitreAffiche === 'function' ? planningTitreAffiche(ev) : (ev.title || ''), Math.max(12, max)), titreX, y + h / 2);
 }
 
 function exportDessinerJour(ctx, x, y, w, h, jour) {
@@ -283,7 +285,7 @@ function exportDessinerJour(ctx, x, y, w, h, jour) {
         ctx.fillStyle = '#be123c';
         ctx.font = '600 12px Inter, sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText('libre', areaX + 6, y + h / 2);
+        ctx.fillText(exportTr('export.free', 'libre'), areaX + 6, y + h / 2);
         return;
     }
     var events = (data.events || []).slice();
@@ -467,7 +469,7 @@ function telechargerEmploiDuTemps() {
     if (btn && btn.disabled) return;
     if (btn) {
         btn.disabled = true;
-        btn.textContent = 'Préparation…';
+        btn.textContent = exportTr('export.preparing', 'Préparation…');
     }
     var fonts = Promise.resolve();
     if (document.fonts && document.fonts.load) {
@@ -479,14 +481,14 @@ function telechargerEmploiDuTemps() {
     }
     fonts.then(exportPreparerPdf).then(function (pdf) {
         exportSauver(pdf, 'emploi-du-temps-semaine.pdf', 'application/pdf');
-        if (typeof v3Toast === 'function') v3Toast('Emploi du temps de la semaine téléchargé.', 'success');
+        if (typeof v3Toast === 'function') v3Toast(exportTr('export.success', 'Emploi du temps de la semaine téléchargé.'), 'success');
     }).catch(function (e) {
         console.error(e);
-        if (typeof v3Toast === 'function') v3Toast('Le téléchargement n’a pas pu être préparé.', 'info');
+        if (typeof v3Toast === 'function') v3Toast(exportTr('export.failed', 'Le téléchargement n’a pas pu être préparé.'), 'info');
     }).then(function () {
         if (btn) {
             btn.disabled = false;
-            btn.textContent = 'Télécharger mon emploi du temps';
+            btn.textContent = exportTr('export.download', 'Télécharger mon emploi du temps');
         }
     });
 }

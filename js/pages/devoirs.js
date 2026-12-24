@@ -21,6 +21,12 @@ var devoirsFileCourant = null;
 var devoirsPropositions = [];
 var devoirsPropositionsGenre = 'devoirs';
 
+// Traduire les messages d'interface seulement, jamais les données stockées.
+function devoirsTr(key, fallback, values) {
+    return window.StudyplanI18n ? window.StudyplanI18n.t(key, values) : fallback.replace(/\{(\w+)\}/g, function (_, k) { return values && values[k] != null ? String(values[k]) : _; });
+}
+function devoirsTrHtml(key, fallback, values) { return devoirsEchap(devoirsTr(key, fallback, values)); }
+
 /* ── Stockage ──────────────────────────────────────────────────────── */
 
 function devoirsLireStore() {
@@ -88,15 +94,18 @@ function devoirsPoserQuestionBac(apres) {
     if (ancien) ancien.remove();
     var voile = document.createElement('div');
     voile.id = 'bacQuestionModal';
+    voile.setAttribute('role', 'dialog');
+    voile.setAttribute('aria-modal', 'true');
+    voile.setAttribute('aria-labelledby', 'bacQuestionTitre');
     voile.style.cssText = 'position:fixed;inset:0;background:rgba(17,24,39,0.55);z-index:320;display:flex;align-items:center;justify-content:center;padding:1rem;';
     voile.innerHTML =
         '<div style="background:white;border-radius:1.25rem;max-width:26rem;width:100%;padding:1.5rem;box-shadow:0 20px 50px rgba(0,0,0,0.25);text-align:center;">' +
         '<div style="font-size:2.2rem;line-height:1;">🎓</div>' +
-        '<h3 style="margin:0.6rem 0 0.35rem;font-size:1.15rem;font-weight:800;color:#111827;">Fais-tu le bac national ?</h3>' +
-        '<p style="margin:0 0 1.1rem;font-size:0.88rem;color:#6b7280;line-height:1.5;">Si oui, les créneaux réservés au bac entrent dans ton emploi du temps : le vendredi de 14h55 à 16h25 et le samedi de 8h00 à 13h00.</p>' +
+        '<h3 id="bacQuestionTitre" style="margin:0.6rem 0 0.35rem;font-size:1.15rem;font-weight:800;color:#111827;">' + devoirsTrHtml('work.bacQuestion', 'Fais-tu le bac national ?') + '</h3>' +
+        '<p style="margin:0 0 1.1rem;font-size:0.88rem;color:#6b7280;line-height:1.5;">' + devoirsTrHtml('work.bacHelp', 'Si oui, les créneaux réservés au bac entrent dans ton emploi du temps : le vendredi de 14h55 à 16h25 et le samedi de 8h00 à 13h00.') + '</p>' +
         '<div style="display:flex;gap:0.6rem;">' +
-        '<button id="bacQuestionNon" style="flex:1;padding:0.8rem;border:1.5px solid #e5e7eb;border-radius:0.8rem;background:#f9fafb;color:#374151;font:inherit;font-weight:700;cursor:pointer;">Non</button>' +
-        '<button id="bacQuestionOui" style="flex:1;padding:0.8rem;border:none;border-radius:0.8rem;background:linear-gradient(135deg,#059669,#10b981);color:white;font:inherit;font-weight:800;cursor:pointer;">Oui, je fais le bac</button>' +
+        '<button id="bacQuestionNon" style="flex:1;padding:0.8rem;border:1.5px solid #e5e7eb;border-radius:0.8rem;background:#f9fafb;color:#374151;font:inherit;font-weight:700;cursor:pointer;">' + devoirsTrHtml('work.no', 'Non') + '</button>' +
+        '<button id="bacQuestionOui" style="flex:1;padding:0.8rem;border:none;border-radius:0.8rem;background:linear-gradient(135deg,#059669,#10b981);color:white;font:inherit;font-weight:800;cursor:pointer;">' + devoirsTrHtml('work.bacYes', 'Oui, je fais le bac') + '</button>' +
         '</div></div>';
     document.body.appendChild(voile);
     function repondre(oui) {
@@ -313,8 +322,8 @@ function devoirsTrouverMatiere(texteNormalise, connues) {
 
 /* ── Analyse d'un texte (OCR ou collé) ─────────────────────────────── */
 
-var DEVOIRS_JOURS = { lundi: 1, mardi: 2, mercredi: 3, jeudi: 4, vendredi: 5, samedi: 6, dimanche: 0 };
-var DEVOIRS_MOIS = { janvier: 0, fevrier: 1, mars: 2, avril: 3, mai: 4, juin: 5, juillet: 6, aout: 7, septembre: 8, octobre: 9, novembre: 10, decembre: 11 };
+var DEVOIRS_JOURS = { lundi: 1, mardi: 2, mercredi: 3, jeudi: 4, vendredi: 5, samedi: 6, dimanche: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6, sunday: 0 };
+var DEVOIRS_MOIS = { janvier: 0, fevrier: 1, mars: 2, avril: 3, mai: 4, juin: 5, juillet: 6, aout: 7, septembre: 8, octobre: 9, novembre: 10, decembre: 11, january: 0, february: 1, march: 2, april: 3, may: 4, june: 5, july: 6, august: 7, september: 8, october: 9, november: 10, december: 11 };
 
 function devoirsCle(d) {
     return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
@@ -446,12 +455,16 @@ function devoirsParserTexte(texte, connues) {
             else dateIllisible = true;
         }
         if (!dateTrouvee) {
-            var jm = norm.match(/\b(\d{1,2})(?:er)?\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\b/);
-            if (jm) {
-                var moisLu = DEVOIRS_MOIS[jm[2]];
-                var anneeLue = devoirsAnneePour(moisLu);
-                var dateNomme = new Date(anneeLue, moisLu, Number(jm[1]));
-                if (dateNomme.getMonth() === moisLu && dateNomme.getDate() === Number(jm[1]))
+            var nomsMois = 'janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|january|february|march|april|may|june|july|august|september|october|november|december';
+            var jm = norm.match(new RegExp('\\b(\\d{1,2})(?:er|st|nd|rd|th)?\\s+(' + nomsMois + ')\\b(?:\\s+(\\d{4})\\b)?'));
+            var mj = !jm && norm.match(new RegExp('\\b(' + nomsMois + ')\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:\\s+(\\d{4})\\b)?'));
+            if (jm || mj) {
+                var moisLu = DEVOIRS_MOIS[jm ? jm[2] : mj[1]];
+                var jourLu = Number(jm ? jm[1] : mj[2]);
+                var anneeExplicite = jm ? jm[3] : mj[3];
+                var anneeLue = anneeExplicite ? Number(anneeExplicite) : devoirsAnneePour(moisLu);
+                var dateNomme = new Date(anneeLue, moisLu, jourLu);
+                if (jourLu > 0 && dateNomme.getFullYear() === anneeLue && dateNomme.getMonth() === moisLu && dateNomme.getDate() === jourLu)
                     dateTrouvee = devoirsCle(dateNomme);
                 else dateIllisible = true;
             }
@@ -605,10 +618,13 @@ function devoirsChargerTesseract() {
         var s = document.createElement('script');
         s.src = 'lib/ocr/tesseract.min.js?v=' + (typeof version !== 'undefined' ? version : '1');
         s.onload = function () { res(); };
-        s.onerror = function () { rej(new Error('Impossible de charger la lecture automatique. Vérifie ta connexion puis réessaie.')); };
+        s.onerror = function () { rej(new Error(devoirsTr('work.ocrLoader', 'Impossible de charger la lecture automatique. Vérifie ta connexion puis réessaie.'))); };
         document.body.appendChild(s);
     });
 }
+
+// Documents may mix French and English regardless of the interface language.
+function devoirsOcrLangues() { return 'fra+eng'; }
 
 function devoirsOcrOptions() {
     return {
@@ -636,7 +652,7 @@ function devoirsChargerPdfJs() {
                 res();
             } catch (e) { rej(e); }
         };
-        s.onerror = function () { rej(new Error('Impossible de charger le lecteur de PDF. Vérifie ta connexion puis réessaie.')); };
+        s.onerror = function () { rej(new Error(devoirsTr('work.pdfLoader', 'Impossible de charger le lecteur de PDF. Vérifie ta connexion puis réessaie.'))); };
         document.body.appendChild(s);
     });
 }
@@ -653,7 +669,7 @@ function devoirsPdfEnTexte(fichier, dire) {
         var morceaux = [];
         function pageSuivante(n) {
             if (n > pages) return morceaux.join('\n');
-            if (dire) dire('Lecture du document (page ' + n + ' sur ' + pages + ')…');
+            if (dire) dire(devoirsTr('work.readPage', 'Lecture du document (page {page} sur {total})…', {page: n, total: pages}));
             return doc.getPage(n).then(function (page) {
                 return page.getTextContent().then(function (tc) {
                     var extrait = (tc.items || []).map(function (it) { return (it.str || '') + (it.hasEOL ? '\n' : ' '); }).join('').trim();
@@ -669,7 +685,7 @@ function devoirsPdfEnTexte(fichier, dire) {
                     canvas.width = Math.floor(viewport.width);
                     canvas.height = Math.floor(viewport.height);
                     return page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise.then(function () {
-                        return window.Tesseract.recognize(canvas.toDataURL('image/png'), 'fra', devoirsOcrOptions());
+                        return window.Tesseract.recognize(canvas.toDataURL('image/png'), devoirsOcrLangues(), devoirsOcrOptions());
                     }).then(function (res) {
                         morceaux.push((res && res.data && res.data.text) || '');
                         return pageSuivante(n + 1);
@@ -685,7 +701,7 @@ function devoirsOcrImage(fichier, dire) {
     return devoirsChargerTesseract().then(function () {
         /* les PDF téléchargés s'ouvrent aussi : chaque page est lue */
         if (devoirsEstPdf(fichier)) return devoirsPdfEnTexte(fichier, dire);
-        return window.Tesseract.recognize(fichier, 'fra', devoirsOcrOptions()).then(function (res) {
+        return window.Tesseract.recognize(fichier, devoirsOcrLangues(), devoirsOcrOptions()).then(function (res) {
             return (res && res.data && res.data.text) || '';
         });
     });
@@ -714,18 +730,18 @@ function devoirsLireDocument(genreChoisi) {
     if (fichier) {
         if (devoirsOcrEnCours) return;
         devoirsOcrEnCours = true;
-        devoirsDireOcr(genre, 'Lecture du document… Premier usage : le lecteur se télécharge une fois, puis reste dans le navigateur.', false);
+        devoirsDireOcr(genre, devoirsTr('work.reading', 'Lecture du document… Premier usage : le lecteur se télécharge une fois, puis reste dans le navigateur.'), false);
         devoirsOcrImage(fichier, function (message) { devoirsDireOcr(genre, message, false); }).then(function (texte) {
             devoirsOcrEnCours = false;
             devoirsMontrerPropositions(texte, genre, true);
         }).catch(function (e) {
             devoirsOcrEnCours = false;
-            devoirsDireOcr(genre, (e && e.message) || 'La lecture a échoué. Ajoute les créneaux à la main ci-dessous.', true);
+            devoirsDireOcr(genre, (e && e.message) || devoirsTr('work.readFailed', 'La lecture a échoué. Ajoute les créneaux à la main ci-dessous.'), true);
         });
     } else if (colle) {
         devoirsMontrerPropositions(colle, genre, false);
     } else {
-        devoirsDireOcr(genre, 'Choisis une photo du document, ou colle son texte dans la zone.', true);
+        devoirsDireOcr(genre, devoirsTr('work.choosePhoto', 'Choisis une photo du document, ou colle son texte dans la zone.'), true);
     }
 }
 
@@ -795,9 +811,9 @@ function devoirsMontrerPropositions(texte, genre, estOcr) {
     if (!zone) return;
     if (!devoirsPropositions.length) {
         zone.innerHTML = '<div style="background:#fffbeb;border:1.5px solid #fde68a;border-radius:1rem;padding:0.9rem 1rem;font-size:0.85rem;color:#92400e;">' +
-            (estOcr ? "La lecture n'a rien reconnu de sûr dans ce document." : "Aucun créneau décodé dans ce texte.") +
-            ' Vérifie la photo (lumière, netteté) ou ajoute les créneaux à la main ci-dessous.</div>';
-        devoirsDireOcr(genre, 'Aucun créneau détecté. Vérifie le document ou ajoute-le à la main.', true);
+            (estOcr ? devoirsTrHtml('work.noRecognised', "La lecture n'a rien reconnu de sûr dans ce document.") : devoirsTrHtml('work.noDecoded', "Aucun créneau décodé dans ce texte.")) +
+            devoirsTrHtml('work.checkPhoto', ' Vérifie la photo (lumière, netteté) ou ajoute les créneaux à la main ci-dessous.') + '</div>';
+        devoirsDireOcr(genre, devoirsTr('work.noDetected', 'Aucun créneau détecté. Vérifie le document ou ajoute-le à la main.'), true);
         return;
     }
     var sansDate = devoirsPropositions.filter(function (p) { return !p.date; }).length;
@@ -807,36 +823,34 @@ function devoirsMontrerPropositions(texte, genre, estOcr) {
         var passe = p.date && devoirsEstPasse(p.date, p.fin);
         var doublon = p.matiere && p.date && devoirsChercherDoublon(devoirsLireStore(), genre, p);
         return '<div data-prop="' + p.cle + '" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;background:#f9fafb;border:1.5px solid #e5e7eb;border-radius:0.8rem;padding:0.6rem;' + (passe ? 'opacity:0.55;' : '') + '">' +
-            (passe ? '<span style="font-size:0.7rem;font-weight:800;color:#56665e;border:1px solid #e5e7eb;border-radius:0.5rem;padding:0.15rem 0.4rem;white-space:nowrap;">Passé</span>' : '') +
-            (doublon ? '<span style="font-size:0.72rem;font-weight:800;color:#065f46;">Mettre à jour le créneau existant</span>' : '') +
-            (!p.date ? '<span style="font-size:0.72rem;font-weight:800;color:#92400e;">Date à préciser</span>' : '') +
-            (!p.matiere ? '<span style="font-size:0.72rem;font-weight:800;color:#92400e;">Matière à préciser</span>' : '') +
-            (genre === 'examens' && (!p.debut || !p.fin) ? '<span style="font-size:0.72rem;font-weight:800;color:#92400e;">Heures à préciser</span>' : '') +
-            '<input class="prop-matiere" aria-label="Matière du créneau" list="devoirsMatiereListe" value="' + devoirsEchap(p.matiere) + '" placeholder="Matière" style="flex:2 1 9rem;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.45rem 0.55rem;font:inherit;font-size:0.85rem;">' +
-            '<input class="prop-date" type="date" aria-label="Date à préciser ou à vérifier" value="' + devoirsEchap(p.date) + '" style="flex:1 1 8rem;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.45rem 0.55rem;font:inherit;font-size:0.85rem;">' +
-            '<input class="prop-debut" aria-label="Heure de début" type="time" value="' + devoirsEchap(p.debut) + '" style="flex:1 1 6rem;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.45rem 0.55rem;font:inherit;font-size:0.85rem;">' +
+            (passe ? '<span style="font-size:0.7rem;font-weight:800;color:#56665e;border:1px solid #e5e7eb;border-radius:0.5rem;padding:0.15rem 0.4rem;white-space:nowrap;">' + devoirsTrHtml('work.pastItem', 'Passé') + '</span>' : '') +
+            (doublon ? '<span style="font-size:0.72rem;font-weight:800;color:#065f46;">' + devoirsTrHtml('work.updateExisting', 'Mettre à jour le créneau existant') + '</span>' : '') +
+            (!p.date ? '<span style="font-size:0.72rem;font-weight:800;color:#92400e;">' + devoirsTrHtml('work.missingDate', 'Date à préciser') + '</span>' : '') +
+            (!p.matiere ? '<span style="font-size:0.72rem;font-weight:800;color:#92400e;">' + devoirsTrHtml('work.missingSubject', 'Matière à préciser') + '</span>' : '') +
+            (genre === 'examens' && (!p.debut || !p.fin) ? '<span style="font-size:0.72rem;font-weight:800;color:#92400e;">' + devoirsTrHtml('work.missingTimes', 'Heures à préciser') + '</span>' : '') +
+            '<input class="prop-matiere" aria-label="' + devoirsTrHtml('work.slotSubject', 'Matière du créneau') + '" list="devoirsMatiereListe" value="' + devoirsEchap(p.matiere) + '" placeholder="' + devoirsTrHtml('work.subject', 'Matière') + '" style="flex:2 1 9rem;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.45rem 0.55rem;font:inherit;font-size:0.85rem;">' +
+            '<input class="prop-date" type="date" aria-label="' + devoirsTrHtml('work.slotDate', 'Date à préciser ou à vérifier') + '" value="' + devoirsEchap(p.date) + '" style="flex:1 1 8rem;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.45rem 0.55rem;font:inherit;font-size:0.85rem;">' +
+            '<input class="prop-debut" aria-label="' + devoirsTrHtml('work.startTime', 'Heure de début') + '" type="time" value="' + devoirsEchap(p.debut) + '" style="flex:1 1 6rem;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.45rem 0.55rem;font:inherit;font-size:0.85rem;">' +
             '<span style="color:#56665e;">→</span>' +
-            '<input class="prop-fin" aria-label="Heure de fin" type="time" value="' + devoirsEchap(p.fin) + '" style="flex:1 1 6rem;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.45rem 0.55rem;font:inherit;font-size:0.85rem;">' +
-            '<button type="button" onclick="devoirsRetirerProposition(\'' + p.cle + '\')" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:1rem;">✕</button>' +
+            '<input class="prop-fin" aria-label="' + devoirsTrHtml('work.endTime', 'Heure de fin') + '" type="time" value="' + devoirsEchap(p.fin) + '" style="flex:1 1 6rem;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.45rem 0.55rem;font:inherit;font-size:0.85rem;">' +
+            '<button type="button" aria-label="' + devoirsTrHtml('work.removeSuggestion', 'Retirer la proposition pour {subject}', {subject: p.matiere || p.cle}) + '" onclick="devoirsRetirerProposition(\'' + p.cle + '\')" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:1rem;">✕</button>' +
             '</div>';
     }).join('');
     zone.innerHTML =
         '<div style="background:#f0fdf4;border:1.5px solid #a7f3d0;border-radius:1rem;padding:0.9rem 1rem;">' +
         '<p style="margin:0 0 0.6rem;font-size:0.85rem;font-weight:700;color:#065f46;">' +
-        (genre === 'examens' ? 'Examens à vérifier : ' : 'Devoirs à vérifier : ') + devoirsPropositions.length + ' créneau' + (devoirsPropositions.length > 1 ? 'x' : '') + ' détecté' + (devoirsPropositions.length > 1 ? 's' : '') + ' — vérifie chaque ligne avant d\'ajouter. Les créneaux marqués « Passé » resteront hors du planning :</p>' +
+        (genre === 'examens' ? devoirsTrHtml('work.reviewExams', 'Examens à vérifier : ') : devoirsTrHtml('work.reviewAssignments', 'Devoirs à vérifier : ')) + devoirsTrHtml(devoirsPropositions.length > 1 ? 'work.detectedMany' : 'work.detectedOne', devoirsPropositions.length > 1 ? '{count} créneaux détectés' : '{count} créneau détecté', {count: devoirsPropositions.length}) + devoirsTrHtml('work.reviewInstruction', " — vérifie chaque ligne avant d'ajouter. Les créneaux marqués « Passé » resteront hors du planning :") + '</p>' +
         '<div style="display:flex;flex-direction:column;gap:0.5rem;">' + lignes + '</div>' +
         '<div style="display:flex;gap:0.6rem;margin-top:0.75rem;">' +
-        '<button type="button" onclick="devoirsViderPropositions()" style="flex:1;padding:0.7rem;border:1.5px solid #e5e7eb;border-radius:0.75rem;background:white;color:#374151;font:inherit;font-weight:700;cursor:pointer;">Tout effacer</button>' +
-        '<button type="button" onclick="devoirsConfirmerPropositions(\'' + genre + '\')" style="flex:2;padding:0.7rem;border:none;border-radius:0.75rem;background:linear-gradient(135deg,#059669,#10b981);color:white;font:inherit;font-weight:800;cursor:pointer;">Ajouter au planning</button>' +
+        '<button type="button" onclick="devoirsViderPropositions()" style="flex:1;padding:0.7rem;border:1.5px solid #e5e7eb;border-radius:0.75rem;background:white;color:#374151;font:inherit;font-weight:700;cursor:pointer;">' + devoirsTrHtml('work.clearAll', 'Tout effacer') + '</button>' +
+        '<button type="button" onclick="devoirsConfirmerPropositions(\'' + genre + '\')" style="flex:2;padding:0.7rem;border:none;border-radius:0.75rem;background:linear-gradient(135deg,#059669,#10b981);color:white;font:inherit;font-weight:800;cursor:pointer;">' + devoirsTrHtml('work.addToSchedule', 'Ajouter au planning') + '</button>' +
         '</div></div>';
     devoirsDireOcr(genre,
-        (rienReconnu ? 'Aucun créneau reconnu avec certitude. Complète la ligne ci-dessous : matière, date' +
-            (genre === 'examens' ? ' et heures.' : ', et heures si tu ne connais pas de créneau scolaire.') :
-            devoirsPropositions.length + ' créneau' + (devoirsPropositions.length > 1 ? 'x' : '') +
-            ' détecté' + (devoirsPropositions.length > 1 ? 's' : '') + '.' +
-            (sansDate ? ' Date à préciser pour ' + sansDate + ' ligne' + (sansDate > 1 ? 's' : '') + '.' : '') +
-            (sansMatiere ? ' Matière à préciser.' : '') +
-            (sansHeures ? ' Heures à préciser.' : '')),
+        (rienReconnu ? devoirsTr(genre === 'examens' ? 'work.noCertainExam' : 'work.noCertainAssignment', genre === 'examens' ? 'Aucun créneau reconnu avec certitude. Complète la ligne ci-dessous : matière, date et heures.' : 'Aucun créneau reconnu avec certitude. Complète la ligne ci-dessous : matière, date, et heures si tu ne connais pas de créneau scolaire.') :
+            devoirsTr(devoirsPropositions.length > 1 ? 'work.detectedMany' : 'work.detectedOne', devoirsPropositions.length > 1 ? '{count} créneaux détectés' : '{count} créneau détecté', {count: devoirsPropositions.length}) + '.' +
+            (sansDate ? devoirsTr(sansDate > 1 ? 'work.dateCountMany' : 'work.dateCountOne', sansDate > 1 ? ' Date à préciser pour {count} lignes.' : ' Date à préciser pour {count} ligne.', {count: sansDate}) : '') +
+            (sansMatiere ? devoirsTr('work.subjectHint', ' Matière à préciser.') : '') +
+            (sansHeures ? devoirsTr('work.timesHint', ' Heures à préciser.') : '')),
         !!(rienReconnu || sansDate || sansMatiere || sansHeures));
     /* L'aperçu commun se trouve après les onglets : l'afficher vraiment
        sous les yeux de l'élève, puis l'amener au premier champ manquant. */
@@ -881,10 +895,10 @@ function devoirsConfirmerPropositions(genre) {
         var date = champ('.prop-date', p.date);
         var debut = champ('.prop-debut', p.debut);
         var fin = champ('.prop-fin', p.fin);
-        if (!matiere.valeur) manque = { texte: 'Matière à préciser avant l’ajout.', champ: matiere.input };
-        else if (!date.valeur) manque = { texte: 'Date à préciser avant l’ajout au planning.', champ: date.input };
+        if (!matiere.valeur) manque = { texte: devoirsTr('work.subjectBeforeAdd', 'Matière à préciser avant l’ajout.'), champ: matiere.input };
+        else if (!date.valeur) manque = { texte: devoirsTr('work.dateBeforeAdd', 'Date à préciser avant l’ajout au planning.'), champ: date.input };
         else if (!!debut.valeur !== !!fin.valeur || (genre === 'examens' && !debut.valeur && !fin.valeur)) {
-            manque = { texte: 'Heures de début et de fin à préciser pour planifier ce créneau.', champ: debut.input };
+            manque = { texte: devoirsTr('work.timesBeforeAdd', 'Heures de début et de fin à préciser pour planifier ce créneau.'), champ: debut.input };
         }
         if (!manque) {
             var valide = devoirsValider({ matiere: matiere.valeur, date: date.valeur, debut: debut.valeur, fin: fin.valeur }, genre);
@@ -893,7 +907,7 @@ function devoirsConfirmerPropositions(genre) {
         return !!manque;
     });
     if (manque) {
-        devoirsDireOcr(genre, manque.texte + ' Complète la ligne ci-dessous.', true);
+        devoirsDireOcr(genre, manque.texte + devoirsTr('work.completeLine', ' Complète la ligne ci-dessous.'), true);
         if (manque.champ && typeof manque.champ.focus === 'function') manque.champ.focus();
         return;
     }
@@ -926,7 +940,7 @@ function devoirsConfirmerPropositions(genre) {
             traiter(index + 1); return;
         }
         var idAjoute = devoirsAjouter(genre, champs);
-        if (!idAjoute) { refuse = 'Ce créneau n’a pas été ajouté.'; traiter(index + 1); return; }
+        if (!idAjoute) { refuse = devoirsTr('work.slotNotAdded', 'Ce créneau n’a pas été ajouté.'); traiter(index + 1); return; }
         ajoutes++;
         if (genre === 'devoirs' && idAjoute) idsDevoirs.push(idAjoute);
         traiter(index + 1);
@@ -937,9 +951,9 @@ function devoirsConfirmerPropositions(genre) {
     devoirsRendre();
     if (idsDevoirs.length) devoirsDemanderSeances(idsDevoirs);
     devoirsDireOcr(genre,
-        ajoutes + ' créneau' + (ajoutes > 1 ? 'x' : '') + ' ajouté' + (ajoutes > 1 ? 's' : '') + ' au planning.' +
-        (passes ? ' ' + passes + ' créneau' + (passes > 1 ? 'x' : '') + ' déjà passé' + (passes > 1 ? 's' : '') + ' ignoré' + (passes > 1 ? 's' : '') + '.' : '') +
-        (misAJour ? ' ' + misAJour + ' créneau' + (misAJour > 1 ? 'x' : '') + ' mis à jour.' : '') +
+        devoirsTr(ajoutes > 1 ? 'work.importAddedMany' : 'work.importAddedOne', ajoutes > 1 ? '{count} créneaux ajoutés au planning.' : '{count} créneau ajouté au planning.', {count: ajoutes}) +
+        (passes ? devoirsTr(passes > 1 ? 'work.importPastMany' : 'work.importPastOne', passes > 1 ? ' {count} créneaux déjà passés ignorés.' : ' {count} créneau déjà passé ignoré.', {count: passes}) : '') +
+        (misAJour ? devoirsTr(misAJour > 1 ? 'work.importUpdatedMany' : 'work.importUpdatedOne', misAJour > 1 ? ' {count} créneaux mis à jour.' : ' {count} créneau mis à jour.', {count: misAJour}) : '') +
         (refuse ? ' ' + refuse : ''), !!refuse);
     }
     traiter(0);
@@ -956,18 +970,18 @@ function devoirsValider(champs, genre) {
     var date = String(champs.date || '').trim();
     var debut = String(champs.debut || '').trim();
     var fin = String(champs.fin || '').trim();
-    if (!matiere) return { erreur: 'Indique la matière.' };
+    if (!matiere) return { erreur: devoirsTr('work.subjectRequired', 'Indique la matière.') };
     var jour = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(date);
     var valide = jour && new Date(Number(jour[1]), Number(jour[2]) - 1, Number(jour[3]));
     if (!valide || valide.getFullYear() !== Number(jour[1]) || valide.getMonth() !== Number(jour[2]) - 1 || valide.getDate() !== Number(jour[3]))
-        return { erreur: 'Indique une date valide.' };
+        return { erreur: devoirsTr('work.dateRequired', 'Indique une date valide.') };
     if (!!debut !== !!fin || (genre === 'examens' && !debut))
-        return { erreur: 'Précise les deux heures de l’épreuve.' };
+        return { erreur: devoirsTr('work.timeRequired', 'Précise les deux heures de l’épreuve.') };
     if (debut) {
         var heure = /^([0-9]{2}):([0-9]{2})$/;
         var a = heure.exec(debut), b = heure.exec(fin);
         if (!a || !b || Number(a[1]) > 23 || Number(b[1]) > 23 || Number(a[2]) > 59 || Number(b[2]) > 59 ||
-            devoirsH2M(fin) <= devoirsH2M(debut)) return { erreur: 'La fin doit être après le début.' };
+            devoirsH2M(fin) <= devoirsH2M(debut)) return { erreur: devoirsTr('work.endAfterStart', 'La fin doit être après le début.') };
     }
     return { matiere: matiere, date: date, debut: debut, fin: fin };
 }
@@ -1007,10 +1021,9 @@ function devoirsProposerConflit(champs, saufId, continuer, corriger) {
     var conflits = devoirsConflits(champs, saufId);
     if (!conflits.length) { continuer(); return; }
     confirmerAction({
-        titre: 'Chevauchement avec ' + conflits.map(function (x) { return x.matiere; }).join(', '),
-        detail: 'Ce créneau recouvre une autre épreuve le ' + devoirsDateCourte(champs.date) +
-            '. Tu peux corriger les heures ou garder volontairement les deux.',
-        action: 'Garder les deux', annulerTexte: 'Corriger les heures', annuler: corriger,
+        titre: devoirsTr('work.overlap', 'Chevauchement avec {subjects}', {subjects: conflits.map(function (x) { return x.matiere; }).join(', ')}),
+        detail: devoirsTr('work.overlapDetail', 'Ce créneau recouvre une autre épreuve le {date}. Tu peux corriger les heures ou garder volontairement les deux.', {date: devoirsDateCourte(champs.date)}),
+        action: devoirsTr('work.keepBoth', 'Garder les deux'), annulerTexte: devoirsTr('work.correctTimes', 'Corriger les heures'), annuler: corriger,
         confirmer: continuer
     });
 }
@@ -1059,7 +1072,7 @@ function devoirsModifier(genre, id, champs) {
     if (valide.erreur) return valide.erreur;
     var store = devoirsLireStore();
     var cible = store[cle].find(function (d) { return d.id === id; });
-    if (!cible) return 'Ce créneau n’existe plus.';
+    if (!cible) return devoirsTr('work.slotGone', 'Ce créneau n’existe plus.');
     Object.assign(cible, valide);
     /* « Pas encore choisi » (vide) : les séances restent à choisir, rien n'est écrit. */
     if (cle === 'devoirs' && champs.seances !== undefined && champs.seances !== '') {
@@ -1111,7 +1124,7 @@ function devoirsAnnoncerAuto(ids) {
             var d = (st.devoirs || []).filter(function (x) { return x.id === id; })[0];
             if (d && d.seances === 'auto' && typeof devoirsSeancesPrevues === 'function') total += devoirsSeancesPrevues(d);
         });
-        if (total) v3Toast('✨ Le site a programmé ' + total + ' séance' + (total > 1 ? 's' : '') + ' de révision dans ton emploi du temps', 'success');
+        if (total) v3Toast(devoirsTr(total > 1 ? 'work.autoScheduledMany' : 'work.autoScheduledOne', total > 1 ? '✨ Le site a programmé {count} séances de révision dans ton emploi du temps' : '✨ Le site a programmé {count} séance de révision dans ton emploi du temps', {count: total}), 'success');
     } catch (e) {}
 }
 
@@ -1139,20 +1152,20 @@ function devoirsDemanderSeances(ids) {
         boutons += '<button data-n="' + n + '" style="flex:1;padding:0.8rem 0;border:1.5px solid #e5e7eb;border-radius:0.8rem;background:#f9fafb;color:#374151;font:inherit;font-weight:800;cursor:pointer;font-size:1.05rem;">' + n + '</button>';
     }
     var titre = plusieurs
-        ? restants.length + ' devoirs ajoutés'
+        ? devoirsTrHtml('work.assignmentsAdded', '{count} devoirs ajoutés', {count: restants.length})
         : devoirsEchap(restants[0].matiere) + ' — ' + devoirsDateCourte(restants[0].date);
     var question = plusieurs
-        ? 'Combien de séances de révision avant chaque devoir ?'
-        : 'Combien de séances de révision veux-tu avant de composer ce devoir ?';
+        ? devoirsTrHtml('work.sessionsQuestionMany', 'Combien de séances de révision avant chaque devoir ?')
+        : devoirsTrHtml('work.sessionsQuestionOne', 'Combien de séances de révision veux-tu avant de composer ce devoir ?');
     voile.innerHTML =
         '<div style="background:white;border-radius:1.25rem;max-width:28rem;width:100%;padding:1.5rem;box-shadow:0 20px 50px rgba(0,0,0,0.25);text-align:center;">' +
         '<div style="font-size:2.2rem;line-height:1;">📚</div>' +
         '<h3 style="margin:0.6rem 0 0.35rem;font-size:1.1rem;font-weight:800;color:#111827;">' + titre + '</h3>' +
         '<p style="margin:0 0 1.1rem;font-size:0.88rem;color:#6b7280;line-height:1.5;">' + question + '</p>' +
         '<div style="display:flex;gap:0.5rem;margin-bottom:0.7rem;">' + boutons + '</div>' +
-        '<div class="devoirs-edit-actions"><button type="button" id="seancesQuestionAnnuler">Annuler</button><button type="button" id="seancesQuestionAucune">Aucune séance</button></div>' +
-        '<button id="seancesQuestionAuto" style="width:100%;padding:0.8rem;border:none;border-radius:0.8rem;background:linear-gradient(135deg,#059669,#10b981);color:white;font:inherit;font-weight:800;cursor:pointer;">✨ Propose-moi un planning pour les devoirs et examens</button>' +
-        '<p style="margin:0.55rem 0 0;font-size:0.75rem;color:#6b7280;line-height:1.4;">Le site choisit le nombre selon l\'urgence et pose les séances dans ton emploi du temps ; tu peux les changer à tout moment.</p></div>';
+        '<div class="devoirs-edit-actions"><button type="button" id="seancesQuestionAnnuler">' + devoirsTrHtml('work.cancel', 'Annuler') + '</button><button type="button" id="seancesQuestionAucune">' + devoirsTrHtml('work.noSessions', 'Aucune séance') + '</button></div>' +
+        '<button id="seancesQuestionAuto" style="width:100%;padding:0.8rem;border:none;border-radius:0.8rem;background:linear-gradient(135deg,#059669,#10b981);color:white;font:inherit;font-weight:800;cursor:pointer;">' + devoirsTrHtml('work.autoPlan', '✨ Propose-moi un planning pour les devoirs et examens') + '</button>' +
+        '<p style="margin:0.55rem 0 0;font-size:0.75rem;color:#6b7280;line-height:1.4;">' + devoirsTrHtml('work.autoPlanHelp', 'Le site choisit le nombre selon l\'urgence et pose les séances dans ton emploi du temps ; tu peux les changer à tout moment.') + '</p></div>';
     document.body.appendChild(voile);
     var idsRestants = restants.map(function (d) { return d.id; });
     function choisir(valeur) {
@@ -1184,11 +1197,11 @@ function devoirsAjouterManuel() {
     if (!matiere && autre) matiere = autre;
     var zone = genre === 'devoirs' ? 'devoirsAjoutStatut' : 'exaAjoutStatut';
     if (!matiere || !date || (genre !== 'devoirs' && (!debut || !fin)) || (!debut !== !fin)) {
-        devoirsDire(zone, genre === 'devoirs' ? 'Matière et date sont nécessaires.' : 'Matière, date et heures sont nécessaires.', true);
+        devoirsDire(zone, genre === 'devoirs' ? devoirsTr('work.assignmentRequired', 'Matière et date sont nécessaires.') : devoirsTr('work.examRequired', 'Matière, date et heures sont nécessaires.'), true);
         return;
     }
     if (devoirsEstPasse(date, fin)) {
-        devoirsDire(zone, 'Ce créneau est déjà passé : il n\'entre pas dans le planning.', true);
+        devoirsDire(zone, devoirsTr('work.pastError', "Ce créneau est déjà passé : il n'entre pas dans le planning."), true);
         return;
     }
     var champs = devoirsValider({ matiere: matiere, date: date, debut: debut, fin: fin }, genre);
@@ -1204,11 +1217,11 @@ function devoirsAjouterManuelConfirme(genre, prefixe, zone, champs) {
             var el = document.getElementById(prefixe + suf);
             if (el) el.value = '';
         });
-        devoirsDire(zone, 'Ajouté au planning ✓', false);
+        devoirsDire(zone, devoirsTr('work.added', 'Ajouté au planning ✓'), false);
         devoirsRendre();
         if (genre === 'devoirs') devoirsDemanderSeances([nouvelId]);
     } else {
-        devoirsDire(zone, 'Ces informations sont incomplètes (la fin doit suivre le début).', true);
+        devoirsDire(zone, devoirsTr('work.incomplete', 'Ces informations sont incomplètes (la fin doit suivre le début).'), true);
     }
 }
 
@@ -1227,7 +1240,7 @@ function devoirsSupprimer(genre, id) {
     }
     function supprimer() {
         suppressionAvecAnnulation({
-            message: (cle === 'examens' ? 'Examen' : 'Devoir') + ' « ' + objet.matiere + ' » supprimé · Annuler',
+            message: devoirsTr(cle === 'examens' ? 'work.deletedExam' : 'work.deletedAssignment', cle === 'examens' ? 'Examen « {subject} » supprimé · Annuler' : 'Devoir « {subject} » supprimé · Annuler', {subject: objet.matiere}),
             retirer: function () {
                 var courant = devoirsLireStore();
                 courant[cle] = courant[cle].filter(function (x) { return x.id !== id; });
@@ -1253,9 +1266,9 @@ function devoirsSupprimer(genre, id) {
     }
     if (cle === 'examens') {
         confirmerAction({
-            titre: 'Supprimer l’examen de ' + objet.matiere + ' ?',
-            detail: 'Les révisions de ' + objet.matiere + ' disparaîtront aussi. Tu pourras annuler la suppression pendant 8 secondes.',
-            action: 'Supprimer cet examen', confirmer: supprimer
+            titre: devoirsTr('work.deleteConfirm', 'Supprimer l’examen de {subject} ?', {subject: objet.matiere}),
+            detail: devoirsTr('work.deleteDetail', 'Les révisions de {subject} disparaîtront aussi. Tu pourras annuler la suppression pendant 8 secondes.', {subject: objet.matiere}),
+            action: devoirsTr('work.deleteExam', 'Supprimer cet examen'), confirmer: supprimer
         });
     } else supprimer();
 }
@@ -1272,18 +1285,18 @@ function devoirsEditer(genre, id) {
     voile.id = 'devoirsEditionModal';
     voile.className = 'devoirs-voile';
     voile.innerHTML = '<div class="devoirs-dialogue" role="dialog" aria-modal="true" aria-labelledby="devoirsEditTitre">' +
-        '<h3 id="devoirsEditTitre">Modifier ' + (cle === 'examens' ? 'l’examen' : 'le devoir') + '</h3>' +
-        '<label for="devoirsEditMatiere">Matière</label><input id="devoirsEditMatiere" maxlength="60" list="devoirsMatiereListe" value="' + devoirsEchap(item.matiere) + '">' +
-        '<label for="devoirsEditDate">Date</label><input id="devoirsEditDate" type="date" value="' + devoirsEchap(item.date) + '">' +
-        '<div class="devoirs-edit-heures"><div><label for="devoirsEditDebut">Début</label><input id="devoirsEditDebut" type="time" value="' + devoirsEchap(item.debut) + '"></div>' +
-        '<div><label for="devoirsEditFin">Fin</label><input id="devoirsEditFin" type="time" value="' + devoirsEchap(item.fin) + '"></div></div>' +
-        (cle === 'devoirs' ? '<label for="devoirsEditNombre">Séances de révision</label><select id="devoirsEditNombre">' +
-            (item.seances == null ? '<option value="" selected>Pas encore choisi</option>' : '') +
-            '<option value="auto"' + (item.seances === 'auto' ? ' selected' : '') + '>Le site propose</option>' +
-            Array.from({length: DEVOIRS_MAX_SEANCES + 1}, function (_, n) { return '<option value="' + n + '"' + (String(item.seances) === String(n) ? ' selected' : '') + '>' + n + (n ? ' séance' + (n > 1 ? 's' : '') : ' — aucune séance') + '</option>'; }).join('') +
+        '<h3 id="devoirsEditTitre">' + devoirsTrHtml(cle === 'examens' ? 'work.editExam' : 'work.editAssignment', cle === 'examens' ? 'Modifier l’examen' : 'Modifier le devoir') + '</h3>' +
+        '<label for="devoirsEditMatiere">' + devoirsTrHtml('work.subject', 'Matière') + '</label><input id="devoirsEditMatiere" maxlength="60" list="devoirsMatiereListe" value="' + devoirsEchap(item.matiere) + '">' +
+        '<label for="devoirsEditDate">' + devoirsTrHtml('work.date', 'Date') + '</label><input id="devoirsEditDate" type="date" value="' + devoirsEchap(item.date) + '">' +
+        '<div class="devoirs-edit-heures"><div><label for="devoirsEditDebut">' + devoirsTrHtml('work.start', 'Début') + '</label><input id="devoirsEditDebut" type="time" value="' + devoirsEchap(item.debut) + '"></div>' +
+        '<div><label for="devoirsEditFin">' + devoirsTrHtml('work.end', 'Fin') + '</label><input id="devoirsEditFin" type="time" value="' + devoirsEchap(item.fin) + '"></div></div>' +
+        (cle === 'devoirs' ? '<label for="devoirsEditNombre">' + devoirsTrHtml('work.revisionSessions', 'Séances de révision') + '</label><select id="devoirsEditNombre">' +
+            (item.seances == null ? '<option value="" selected>' + devoirsTrHtml('work.notChosen', 'Pas encore choisi') + '</option>' : '') +
+            '<option value="auto"' + (item.seances === 'auto' ? ' selected' : '') + '>' + devoirsTrHtml('work.siteChooses', 'Le site propose') + '</option>' +
+            Array.from({length: DEVOIRS_MAX_SEANCES + 1}, function (_, n) { return '<option value="' + n + '"' + (String(item.seances) === String(n) ? ' selected' : '') + '>' + (n ? devoirsTrHtml(n > 1 ? 'work.sessionMany' : 'work.sessionOne', n > 1 ? '{count} séances' : '{count} séance', {count: n}) : devoirsTrHtml('work.zeroSessions', '0 — aucune séance')) + '</option>'; }).join('') +
             '</select>' : '') +
         '<p id="devoirsEditErreur" role="alert" aria-live="polite"></p>' +
-        '<div class="devoirs-edit-actions"><button type="button" id="devoirsEditAnnuler">Annuler</button><button type="button" id="devoirsEditSauver">Enregistrer</button></div></div>';
+        '<div class="devoirs-edit-actions"><button type="button" id="devoirsEditAnnuler">' + devoirsTrHtml('work.cancel', 'Annuler') + '</button><button type="button" id="devoirsEditSauver">' + devoirsTrHtml('work.save', 'Enregistrer') + '</button></div></div>';
     document.body.appendChild(voile);
     var retour = document.activeElement;
     function fermer() { voile.remove(); if (retour && typeof retour.focus === 'function') retour.focus(); }
@@ -1336,6 +1349,7 @@ function devoirsEditerSeances(id) {
     var retourSeances = document.activeElement;
     var voile = document.createElement('div');
     voile.id = 'seancesEditModal';
+    voile.setAttribute('aria-labelledby', 'seancesEditTitre');
     voile.setAttribute('role', 'dialog');
     voile.setAttribute('aria-modal', 'true');
     voile.style.cssText = 'position:fixed;inset:0;background:rgba(17,24,39,0.55);z-index:320;display:flex;align-items:center;justify-content:center;padding:1rem;';
@@ -1348,9 +1362,9 @@ function devoirsEditerSeances(id) {
     if (!d.debut || !d.fin) {
         champsHeures =
             '<div style="display:flex;gap:0.5rem;align-items:center;margin:0 0 0.8rem;">' +
-            '<input id="seancesEditDebut" type="time" aria-label="Heure de début" value="' + devoirsEchap(d.debut) + '" style="flex:1;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.5rem;font:inherit;font-size:0.85rem;">' +
+            '<input id="seancesEditDebut" type="time" aria-label="' + devoirsTrHtml('work.startTime', 'Heure de début') + '" value="' + devoirsEchap(d.debut) + '" style="flex:1;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.5rem;font:inherit;font-size:0.85rem;">' +
             '<span style="color:#56665e;">→</span>' +
-            '<input id="seancesEditFin" type="time" aria-label="Heure de fin" value="' + devoirsEchap(d.fin) + '" style="flex:1;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.5rem;font:inherit;font-size:0.85rem;">' +
+            '<input id="seancesEditFin" type="time" aria-label="' + devoirsTrHtml('work.endTime', 'Heure de fin') + '" value="' + devoirsEchap(d.fin) + '" style="flex:1;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.5rem;font:inherit;font-size:0.85rem;">' +
             '</div>';
     }
     var autoActif = d.seances === 'auto';
@@ -1359,22 +1373,28 @@ function devoirsEditerSeances(id) {
     voile.innerHTML =
         '<div style="background:white;border-radius:1.25rem;max-width:28rem;width:100%;padding:1.5rem;box-shadow:0 20px 50px rgba(0,0,0,0.25);text-align:center;">' +
         '<div style="font-size:2.2rem;line-height:1;">📚</div>' +
-        '<h3 style="margin:0.6rem 0 0.35rem;font-size:1.1rem;font-weight:800;color:#111827;">' + devoirsEchap(d.matiere) + ' — ' + devoirsDateCourte(d.date) + '</h3>' +
-        '<p style="margin:0 0 1.1rem;font-size:0.88rem;color:#6b7280;line-height:1.5;">Combien de séances de révision avant ce devoir ?' +
-        (autoActif ? '<br><span style="color:#b45309;font-weight:700;">Le site en propose ' + nbAuto + ' aujourd\'hui.</span>' : '') + '</p>' +
+        '<h3 id="seancesEditTitre" style="margin:0.6rem 0 0.35rem;font-size:1.1rem;font-weight:800;color:#111827;">' + devoirsEchap(d.matiere) + ' — ' + devoirsDateCourte(d.date) + '</h3>' +
+        '<p style="margin:0 0 1.1rem;font-size:0.88rem;color:#6b7280;line-height:1.5;">' + devoirsTrHtml('work.editSessionsQuestion', 'Combien de séances de révision avant ce devoir ?') +
+        (autoActif ? '<br><span style="color:#b45309;font-weight:700;">' + devoirsTrHtml('work.autoToday', 'Le site en propose {count} aujourd’hui.', {count: nbAuto}) + '</span>' : '') + '</p>' +
         champsHeures +
         '<div style="display:flex;gap:0.5rem;margin-bottom:0.7rem;">' + boutons + '</div>' +
-        '<button id="seancesEditAuto" style="width:100%;padding:0.8rem;border:1.5px solid ' + (autoActif ? '#f59e0b' : '#e5e7eb') + ';border-radius:0.8rem;background:' + (autoActif ? '#fffbeb' : '#f9fafb') + ';color:' + (autoActif ? '#92400e' : '#374151') + ';font:inherit;font-weight:800;cursor:pointer;">✨ Laisse le site proposer</button></div>';
+        '<button id="seancesEditAuto" style="width:100%;padding:0.8rem;border:1.5px solid ' + (autoActif ? '#f59e0b' : '#e5e7eb') + ';border-radius:0.8rem;background:' + (autoActif ? '#fffbeb' : '#f9fafb') + ';color:' + (autoActif ? '#92400e' : '#374151') + ';font:inherit;font-weight:800;cursor:pointer;">' + devoirsTrHtml('work.letSiteSuggest', '✨ Laisse le site proposer') + '</button>' +
+        '<p id="seancesEditErreur" role="alert" aria-live="polite"></p><div class="devoirs-edit-actions"><button type="button" id="seancesEditAnnuler">' + devoirsTrHtml('work.cancel', 'Annuler') + '</button></div></div>';
     document.body.appendChild(voile);
     function choisir(valeur) {
         var st = devoirsLireStore();
         var zoneDebut = document.getElementById('seancesEditDebut');
         var zoneFin = document.getElementById('seancesEditFin');
+        var nd = zoneDebut ? zoneDebut.value : '';
+        var nf = zoneFin ? zoneFin.value : '';
+        if (nd || nf) {
+            var verif = devoirsValider({matiere: d.matiere, date: d.date, debut: nd, fin: nf}, 'devoirs');
+            var erreur = verif.erreur || (devoirsEstPasse(d.date, nf) ? devoirsTr('work.pastError', "Ce créneau est déjà passé : il n'entre pas dans le planning.") : '');
+            if (erreur) { voile.querySelector('#seancesEditErreur').textContent = erreur; return; }
+        }
         st.devoirs.forEach(function (x) {
             if (x.id !== d.id) return;
             x.seances = valeur === 'auto' ? 'auto' : Math.round(Number(valeur));
-            var nd = zoneDebut ? zoneDebut.value : '';
-            var nf = zoneFin ? zoneFin.value : '';
             if (nd && nf && devoirsH2M(nf) > devoirsH2M(nd) && !devoirsEstPasse(x.date, nf)) {
                 x.debut = nd;
                 x.fin = nf;
@@ -1390,14 +1410,17 @@ function devoirsEditerSeances(id) {
         b.onclick = function () { choisir(Number(b.getAttribute('data-n'))); };
     });
     voile.querySelector('#seancesEditAuto').onclick = function () { choisir('auto'); };
-    devoirsModalClavier(voile, function () { voile.remove(); devoirsRendreFocus(retourSeances); });
+    function annulerEditionSeances() { voile.remove(); devoirsRendreFocus(retourSeances); }
+    voile.querySelector('#seancesEditAnnuler').onclick = annulerEditionSeances;
+    devoirsModalClavier(voile, annulerEditionSeances);
     voile.querySelector('[data-n]').focus();
 }
 
 function devoirsDateCourte(cle) {
     try {
         var d = new Date(cle + 'T12:00:00');
-        return ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][d.getDay()] + ' ' + d.getDate() + '/' + ('0' + (d.getMonth() + 1)).slice(-2);
+        var jours = window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+        return jours[d.getDay()] + ' ' + d.getDate() + '/' + ('0' + (d.getMonth() + 1)).slice(-2);
     } catch (e) { return cle; }
 }
 
@@ -1405,7 +1428,7 @@ function devoirsDelai(date) {
     var n = new Date(), cible = new Date(date + 'T12:00:00');
     var jours = Math.round((new Date(cible.getFullYear(), cible.getMonth(), cible.getDate()) -
         new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000);
-    return jours === 0 ? 'Aujourd’hui' : jours > 0 ? 'J−' + jours : 'Il y a ' + (-jours) + ' j';
+    return jours === 0 ? devoirsTr('work.today', 'Aujourd’hui') : jours > 0 ? devoirsTr('work.inDays', 'J−{count}', {count: jours}) : devoirsTr('work.daysAgo', 'Il y a {count} j', {count: -jours});
 }
 
 function devoirsRendre() {
@@ -1440,27 +1463,27 @@ function devoirsRendre() {
                 var autoSeances = x.seances === 'auto';
                 /* « pas encore choisi », « zéro » et un nombre se distinguent (DE-11) */
                 var ligneSeances = (genre === 'devoirs')
-                    ? (x.seances == null ? '<p style="margin:0;font-size:0.72rem;color:#92400e;">Séances à choisir</p>'
-                        : (x.seances === 0 ? '<p style="margin:0;font-size:0.72rem;color:#6b7280;">Sans révisions</p>'
-                        : '<p style="margin:0;font-size:0.72rem;color:' + (autoSeances ? '#b45309' : '#047857') + ';">' + nbSeances + ' séance' + (nbSeances > 1 ? 's' : '') + ' de révision' + (autoSeances ? ' · choisie' + (nbSeances > 1 ? 's' : '') + ' par le site' : '') + '</p>'))
+                    ? (x.seances == null ? '<p style="margin:0;font-size:0.72rem;color:#92400e;">' + devoirsTrHtml('work.selectSessions', 'Séances à choisir') + '</p>'
+                        : (x.seances === 0 ? '<p style="margin:0;font-size:0.72rem;color:#6b7280;">' + devoirsTrHtml('work.noRevision', 'Sans révisions') + '</p>'
+                        : '<p style="margin:0;font-size:0.72rem;color:' + (autoSeances ? '#b45309' : '#047857') + ';">' + devoirsTrHtml(nbSeances > 1 ? 'work.sessionsMany' : 'work.sessionsOne', nbSeances > 1 ? '{count} séances de révision' : '{count} séance de révision', {count: nbSeances}) + (autoSeances ? devoirsTrHtml(nbSeances > 1 ? 'work.chosenMany' : 'work.chosenOne', nbSeances > 1 ? ' · choisies par le site' : ' · choisie par le site') : '') + '</p>'))
                     : '';
                 var boutonSeances = genre === 'devoirs'
-                    ? '<button type="button" onclick="devoirsEditerSeances(\'' + x.id + '\')" title="Séances de révision' + (autoSeances ? ' (par le site)' : '') + '" style="border:none;background:none;cursor:pointer;font-size:0.8rem;font-weight:800;color:' + (autoSeances ? '#b45309' : (nbSeances ? '#059669' : '#9ca3af')) + ';white-space:nowrap;">' + (autoSeances ? (nbSeances ? '✨ ' + nbSeances : '✨') : (nbSeances ? '📚 ' + nbSeances : '📚 +')) + '</button>'
+                    ? '<button type="button" onclick="devoirsEditerSeances(\'' + x.id + '\')" title="' + devoirsTrHtml('work.revisionSessions', 'Séances de révision') + (autoSeances ? devoirsTrHtml('work.bySite', ' (par le site)') : '') + '" style="border:none;background:none;cursor:pointer;font-size:0.8rem;font-weight:800;color:' + (autoSeances ? '#b45309' : (nbSeances ? '#059669' : '#9ca3af')) + ';white-space:nowrap;">' + (autoSeances ? (nbSeances ? '✨ ' + nbSeances : '✨') : (nbSeances ? '📚 ' + nbSeances : '📚 +')) + '</button>'
                     : '';
                 return '<div style="display:flex;align-items:center;gap:0.6rem;background:#f9fafb;border:1.5px solid #e5e7eb;border-radius:0.8rem;padding:0.55rem 0.75rem;">' +
                     '<span style="font-size:1.1rem;">' + (genre === 'devoirs' ? '📝' : '🎓') + '</span>' +
                     '<div style="flex:1;min-width:0;"><p style="margin:0;font-weight:700;color:#111827;font-size:0.88rem;">' + devoirsEchap(x.matiere) + '</p>' +
                     '<p style="margin:0;font-size:0.75rem;color:#6b7280;">' + horaire +
-                    (!x.debut ? ' · heure à confirmer' : '') + ' · ' + devoirsDelai(x.date) + '</p>' + ligneSeances + '</div>' +
-                    '<button type="button" onclick="devoirsEditer(\'' + genre + '\',\'' + x.id + '\')" aria-label="Modifier ' + (genre === 'examens' ? 'l’examen' : 'le devoir') + ' de ' + devoirsEchap(x.matiere) + '" title="Modifier" style="border:none;background:none;cursor:pointer;font-size:0.95rem;">✏️</button>' +
+                    (!x.debut ? devoirsTrHtml('work.timePending', ' · heure à confirmer') : '') + ' · ' + devoirsDelai(x.date) + '</p>' + ligneSeances + '</div>' +
+                    '<button type="button" onclick="devoirsEditer(\'' + genre + '\',\'' + x.id + '\')" aria-label="' + devoirsTrHtml(genre === 'examens' ? 'work.editExamFor' : 'work.editAssignmentFor', genre === 'examens' ? 'Modifier l’examen de {subject}' : 'Modifier le devoir de {subject}', {subject: x.matiere}) + '" title="' + devoirsTrHtml('work.edit', 'Modifier') + '" style="border:none;background:none;cursor:pointer;font-size:0.95rem;">✏️</button>' +
                     boutonSeances +
-                    '<button type="button" onclick="devoirsSupprimer(\'' + genre + '\',\'' + x.id + '\')" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:0.95rem;">🗑️</button></div>';
+                    '<button type="button" onclick="devoirsSupprimer(\'' + genre + '\',\'' + x.id + '\')" aria-label="' + devoirsTrHtml(genre === 'examens' ? 'work.deleteExamFor' : 'work.deleteAssignmentFor', genre === 'examens' ? 'Supprimer l’examen de {subject}' : 'Supprimer le devoir de {subject}', {subject: x.matiere}) + '" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:0.95rem;">🗑️</button></div>';
             }).join('');
         }
-        zone.innerHTML = (filtre === 'passes' ? '' : '<h3 class="devoirs-groupe">À venir (' + aVenir.length + ')</h3>' +
-            (aVenir.length ? rendreLignes(aVenir) : '<p>Aucun créneau à venir.</p>')) +
-            (filtre === 'avenir' || !passes.length ? '' : '<details class="devoirs-passes"' + (filtre === 'passes' ? ' open' : '') + '><summary>Passés (' + passes.length + ')</summary>' + rendreLignes(passes) + '</details>');
-        if (!zone.innerHTML) zone.innerHTML = '<p>Aucun créneau trouvé.</p>';
+        zone.innerHTML = (filtre === 'passes' ? '' : '<h3 class="devoirs-groupe">' + devoirsTrHtml('work.upcoming', 'À venir') + ' (' + aVenir.length + ')</h3>' +
+            (aVenir.length ? rendreLignes(aVenir) : '<p>' + devoirsTrHtml('work.noUpcoming', 'Aucun créneau à venir.') + '</p>')) +
+            (filtre === 'avenir' || !passes.length ? '' : '<details class="devoirs-passes"' + (filtre === 'passes' ? ' open' : '') + '><summary>' + devoirsTrHtml('work.past', 'Passés') + ' (' + passes.length + ')</summary>' + rendreLignes(passes) + '</details>');
+        if (!zone.innerHTML) zone.innerHTML = '<p>' + devoirsTrHtml('work.noSlots', 'Aucun créneau trouvé.') + '</p>';
     });
     /* Le réglage du bac n'est plus sur cette page : la question est
        posée par le popup, une seule fois, à tous les DP2. */
@@ -1490,3 +1513,12 @@ function initDevoirs() {
     devoirsRendre();
     devoirsBasculerOnglet(devoirsOngletActif);
 }
+
+// Refresh saved lists only; open dialogues and OCR corrections keep their drafts.
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('studyplan:langue', function () {
+    var panel = document.getElementById('panelDevoirs');
+    if (!panel || !panel.classList.contains('active')) return;
+    var actif = document.activeElement;
+    var liste = actif && actif.closest && actif.closest('#devoirsListe, #examensListe');
+    if (!liste) devoirsRendre();
+});

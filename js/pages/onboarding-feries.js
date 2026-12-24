@@ -95,9 +95,14 @@ function holidayDroppedIds(dayIndex, date) {
     return Array.isArray(list) ? list : [];
 }
 
+function holidayTr(key, fallback, values) {
+    return window.StudyplanI18n ? window.StudyplanI18n.t(key, values) : fallback.replace(/\{(\w+)\}/g, function (_, k) { return values && values[k] != null ? String(values[k]) : _; });
+}
+
 function holidayFormaterDate(cle) {
     try {
         const d = new Date(String(cle) + 'T12:00:00');
+        if (window.StudyplanI18n && window.StudyplanI18n.langue() === 'en') return new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
         return HOLIDAY_JOURS[(d.getDay() + 6) % 7] + ' ' + d.getDate() + ' ' + HOLIDAY_MOIS[d.getMonth()];
     } catch (e) {
         return String(cle);
@@ -158,18 +163,18 @@ function holidayJs(value) {
     return String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
 
-function renderHolidays() {
+function renderHolidays(preserverDonnees) {
     const grid = document.getElementById('holidayDaysGrid');
     if (!grid) return;
-    holidayPurger();
+    if (!preserverDonnees) holidayPurger();
     const aujourdhui = holidayCleDate(new Date());
 
     /* Les deux grilles : cette semaine, puis la suivante. Les jours
        passés ne se posent plus : un férié sert à préparer, pas à
        rattraper. */
     const sections = [0, 1].map(function (decalage) {
-        const titre = decalage === 0 ? 'Cette semaine' : 'Semaine suivante';
-        const pastilles = HOLIDAY_COURTS.map(function (nom, i) {
+        const titre = decalage === 0 ? holidayTr('holiday.thisWeek', 'Cette semaine') : holidayTr('holiday.nextWeek', 'Semaine suivante');
+        const pastilles = (window.StudyplanI18n ? window.StudyplanI18n.jours('short') : HOLIDAY_COURTS).map(function (nom, i) {
             const date = holidayDateDuJour(i, decalage);
             const cle = holidayCleDate(date);
             const on = holidayEstFerie(cle);
@@ -187,24 +192,24 @@ function renderHolidays() {
 
     if (!feries.length) {
         grid.innerHTML = sections;
-        if (box) box.innerHTML = '<p style="margin:0;text-align:center;color:#6b7280;font-size:0.9rem;">Aucun jour férié pour cette semaine ni la suivante.</p>';
+        if (box) box.innerHTML = '<p style="margin:0;text-align:center;color:#6b7280;font-size:0.9rem;">' + holidayTr('holiday.none', 'Aucun jour férié pour cette semaine ni la suivante.') + '</p>';
         return;
     }
 
     const missing = feries.some(function (cle) { return !holidayDates[cle]; });
     const choices = [
-        ['keep', '📅', 'Garder mon emploi du temps', 'Cours, révisions et activités restent comme prévus.'],
-        ['light', '🌿', 'Diminuer les activités', 'Tu vois les activités prévues ce jour. Décoche celles que tu ne veux pas.'],
-        ['free', '🎮', 'Temps libre toute la journée', 'Rien ne sera prévu dans ton emploi du temps.']
+        ['keep', '📅', holidayTr('holiday.keep', 'Garder mon emploi du temps'), holidayTr('holiday.keepDetail', 'Cours, révisions et activités restent comme prévus.')],
+        ['light', '🌿', holidayTr('holiday.light', 'Diminuer les activités'), holidayTr('holiday.lightDetail', 'Tu vois les activités prévues ce jour. Décoche celles que tu ne veux pas.')],
+        ['free', '🎮', holidayTr('holiday.free', 'Temps libre toute la journée'), holidayTr('holiday.freeDetail', 'Rien ne sera prévu dans ton emploi du temps.')]
     ];
     if (box) {
-        box.innerHTML = (missing ? '<p style="text-align:center;color:#6b7280;font-size:0.85rem;margin-bottom:0.8rem;">Choisis une option pour chaque jour férié.</p>' : '') + feries.map(function (cle) {
+        box.innerHTML = (missing ? '<p style="text-align:center;color:#6b7280;font-size:0.85rem;margin-bottom:0.8rem;">' + holidayTr('holiday.choose', 'Choisis une option pour chaque jour férié.') + '</p>' : '') + feries.map(function (cle) {
             const current = holidayDates[cle];
             const cards = choices.map(function (choice) {
                 const selected = current === choice[0];
                 return '<button type="button" onclick="holidayPoserMode(\'' + cle + '\', \'' + choice[0] + '\')" style="width: 100%; text-align: left; padding: 0.8rem 0.9rem; border-radius: 0.9rem; cursor: pointer; border: 2px solid ' + (selected ? '#10b981' : '#e5e7eb') + '; background: ' + (selected ? '#ecfdf5' : 'white') + ';"><div style="font-weight: 700; color: #111827; font-size: 0.9rem;">' + choice[1] + ' ' + choice[2] + '</div><div style="font-size: 0.78rem; color: #6b7280; margin-top: 0.2rem; line-height: 1.4;">' + choice[3] + '</div></button>';
             }).join('');
-            return '<div style="margin-bottom: 1.25rem;"><p style="font-weight: 800; color: #064e3b; margin-bottom: 0.5rem;">Que faire le ' + holidayFormaterDate(cle) + ' ?</p><div style="display: flex; flex-direction: column; gap: 0.5rem;">' + cards + '</div>' + (current === 'light' ? holidayDropList(cle) : '') + '</div>';
+            return '<div style="margin-bottom: 1.25rem;"><p style="font-weight: 800; color: #064e3b; margin-bottom: 0.5rem;">' + holidayEscape(holidayTr('holiday.what', 'Que faire le {date} ?', {date: holidayFormaterDate(cle)})) + '</p><div style="display: flex; flex-direction: column; gap: 0.5rem;">' + cards + '</div>' + (current === 'light' ? holidayDropList(cle) : '') + '</div>';
         }).join('');
     }
     grid.innerHTML = sections;
@@ -227,7 +232,7 @@ function holidayDropList(cle) {
         events = [];
     }
     if (!events.length) {
-        return '<p style="margin-top:0.75rem;color:#6b7280;font-size:0.85rem;">Aucune activité prévue ce jour-là.</p>';
+        return '<p style="margin-top:0.75rem;color:#6b7280;font-size:0.85rem;">' + holidayTr('holiday.noActivities', 'Aucune activité prévue ce jour-là.') + '</p>';
     }
     const dropped = Array.isArray(holidayDroppedDates[String(cle)]) ? holidayDroppedDates[String(cle)] : [];
     const rows = events.map(function (ev) {
@@ -239,5 +244,11 @@ function holidayDropList(cle) {
             + '<span style="font-size:0.75rem;color:#6b7280;white-space:nowrap;">' + holidayEscape(ev.startTime) + ' → ' + holidayEscape(ev.endTime) + '</span>'
             + '</label>';
     }).join('');
-    return '<div style="margin-top:0.75rem;"><p style="font-size:0.82rem;font-weight:700;color:#374151;margin-bottom:0.45rem;">Activités prévues le ' + holidayFormaterDate(cle) + '. Décoche celles que tu retires.</p><div style="display:flex;flex-direction:column;gap:0.4rem;">' + rows + '</div></div>';
+    return '<div style="margin-top:0.75rem;"><p style="font-size:0.82rem;font-weight:700;color:#374151;margin-bottom:0.45rem;">' + holidayEscape(holidayTr('holiday.activities', 'Activités prévues le {date}. Décoche celles que tu retires.', {date: holidayFormaterDate(cle)})) + '</p><div style="display:flex;flex-direction:column;gap:0.4rem;">' + rows + '</div></div>';
 }
+
+// Une bascule de langue ne purge pas les jours enregistrés.
+document.addEventListener('studyplan:langue', function () {
+    var panel = document.getElementById('panelFeries');
+    if (panel && panel.classList.contains('active')) renderHolidays(true);
+});

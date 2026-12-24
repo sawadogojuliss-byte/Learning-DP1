@@ -1,0 +1,72 @@
+/* Les bascules sont internes et les données fictives, sans publication. */
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const {chromium} = require(path.join(process.env.STUDY_TEST_MODULES || '/tmp/study-test/node_modules', 'playwright'));
+const base = process.env.STUDY_SITE || 'http://127.0.0.1:8508/';
+(async () => {
+ const browser = await chromium.launch({headless:true});
+ try { for (const width of [320,1280]) {
+  const context = await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});
+  const page = await context.newPage(), errors=[];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
+  await page.addInitScript(() => { window.__STUDYPLAN_E2E=true; });
+  await page.goto(base,{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(() => window.__STUDYPLAN_READY && !document.body.classList.contains('booting'));
+  const result=await page.evaluate(() => {
+   subjects=[{name:'Biologie',icon:'🧬',level:'HL',grade:6}]; optionalSubjects=[];
+   const st={bac:null,bacDemande:0,devoirs:[{id:'d1',matiere:'Mon projet personnel',date:'2099-04-12',debut:'',fin:'',seances:2}],examens:[]};
+   devoirsEcrireStore(st,{brut:true}); document.getElementById('panelDevoirs').classList.add('active');
+   devoirsRendre(); const initial=localStorage.getItem(DEVOIRS_CLE);
+   document.getElementById('devManuelMatiere').value='Brouillon personnel';
+   StudyplanI18n.choisir('en');
+   const list=document.getElementById('devoirsListe').textContent;
+   const draft=document.getElementById('devManuelMatiere').value;
+   devoirsEditerSeances('d1');
+   const dlg=document.getElementById('seancesEditModal');
+   const sessionText=dlg.textContent, startLabel=dlg.querySelector('#seancesEditDebut').getAttribute('aria-label');
+   dlg.querySelector('#seancesEditDebut').value='11:00'; dlg.querySelector('#seancesEditFin').value='10:00';
+   dlg.querySelector('[data-n="1"]').click();
+   const invalid=dlg.querySelector('#seancesEditErreur').textContent;
+   const safe=localStorage.getItem(DEVOIRS_CLE)===initial && !!document.getElementById('seancesEditModal');
+   dlg.querySelector('#seancesEditAnnuler').click();
+   devoirsPoserQuestionBac(()=>{});
+   const bac=document.getElementById('bacQuestionModal'); const bacText=bac.textContent;
+   bac.remove();
+   devoirsMontrerPropositions('', 'examens', true);
+   const removeLabel=document.querySelector('[data-prop] button').getAttribute('aria-label');
+   devoirsConfirmerPropositions('examens'); const importError=document.getElementById('exaOcrStatut').textContent;
+   const noWrite=localStorage.getItem(DEVOIRS_CLE)===initial;
+   document.querySelector('.prop-matiere').value='Mon examen personnel';
+   document.querySelector('.prop-date').value='2099-03-04';
+   document.querySelector('.prop-debut').value='08:00';
+   document.querySelector('.prop-fin').value='10:00';
+   devoirsConfirmerPropositions('examens');
+   const added=devoirsLireStore().examens.map(x=>({matiere:x.matiere,date:x.date,debut:x.debut,fin:x.fin}));
+   const summary=document.getElementById('exaOcrStatut').textContent;
+   const examId=devoirsLireStore().examens[0].id; devoirsSupprimer('examens',examId);
+   const confirm=document.getElementById('confirmationAction'); const confirmText=confirm.textContent;
+   const cancelButton=Array.from(confirm.querySelectorAll('button')).find(x=>x.textContent==='Cancel'); cancelButton.click();
+   const cancelPreserved=devoirsLireStore().examens.some(x=>x.id===examId);
+   devoirsSupprimer('examens',examId); document.querySelector('#confirmationAction button:last-child').click();
+   const undo=document.querySelector('.suppression-toast button'); const undoText=undo.textContent; undo.click();
+   const undoRestored=devoirsLireStore().examens.some(x=>x.id===examId);
+   const event={id:'devrev-d1-s0-0',title:'Révision · Mon projet personnel',subtitle:'Devoir le lun. 4/03 à 08:00 · dans 2 j · séance 1/2',devoirsBloc:true};
+   const generated={title:planningTitreAffiche(event),subtitle:planningSousTitreAffiche(event)};
+   StudyplanI18n.choisir('fr');
+   return {list,draft,sessionText,startLabel,invalid,safe,bacText,removeLabel,importError,noWrite,added,summary,generated,
+    confirmText,cancelPreserved,undoText,undoRestored,frenchList:document.getElementById('devoirsListe').textContent,frenchTitle:planningTitreAffiche(event),originalSubject:devoirsLireStore().devoirs[0].matiere};
+  });
+  assert.match(result.list,/Upcoming/); assert.match(result.list,/Mon projet personnel/); assert.equal(result.draft,'Brouillon personnel');
+  assert.match(result.sessionText,/How many study sessions/); assert.equal(result.startLabel,'Start time');
+  assert.match(result.invalid,/end time must be after/); assert.equal(result.safe,true);
+  assert.match(result.bacText,/national baccalaureate/); assert.match(result.removeLabel,/Remove suggestion/);
+  assert.match(result.importError,/Enter a subject/); assert.equal(result.noWrite,true);
+  assert.deepEqual(result.added,[{matiere:'Mon examen personnel',date:'2099-03-04',debut:'08:00',fin:'10:00'}]);
+  assert.match(result.summary,/1 time slot added/); assert.match(result.confirmText,/Cancel/); assert.equal(result.cancelPreserved,true); assert.equal(result.undoText,'Undo'); assert.equal(result.undoRestored,true);
+  assert.equal(result.generated.title,'Study · Mon projet personnel'); assert.equal(result.generated.subtitle,'Assignment on Mon 4/03 at 08:00 · in 2 days · session 1/2');
+  assert.match(result.frenchList,/À venir/); assert.equal(result.frenchTitle,'Révision · Mon projet personnel'); assert.equal(result.originalSubject,'Mon projet personnel');
+  assert.deepEqual(errors,[]); console.log('Devoirs FR/EN : édition, validations, import, bac et données — '+width+' px');
+  await context.close();
+ }} finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

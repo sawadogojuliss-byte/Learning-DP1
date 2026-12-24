@@ -237,7 +237,7 @@ function v3Toast(msg, kind, opts) {
     if (typeof opts.undo === 'function') {
         const btn = document.createElement('button');
         btn.className = 'v3-toast-btn';
-        btn.textContent = '↩ Annuler';
+        btn.textContent = planningTexte('↩ Annuler', '↩ Undo');
         btn.onclick = function () { toast.remove(); opts.undo(); };
         toast.appendChild(btn);
     }
@@ -2392,7 +2392,7 @@ function v3FindConflict(dayIndex, startTime, endTime, excludeIds) {
     return null;
 }
 function v3ConflictMessage(ev) {
-    return '⏰ Ce créneau chevauche « ' + ev.title + ' » (' + ev.startTime + ' → ' + ev.endTime + '). Choisis un autre horaire.';
+    return (typeof planningTexte === 'function' ? planningTexte('⏰ Ce créneau chevauche « ', '⏰ This time slot overlaps “') : '⏰ Ce créneau chevauche « ') + (typeof planningTitreAffiche === 'function' ? planningTitreAffiche(ev) : ev.title) + (typeof planningTexte === 'function' ? planningTexte(' » (', '” (') : ' » (') + ev.startTime + ' → ' + ev.endTime + (typeof planningTexte === 'function' ? planningTexte('). Choisis un autre horaire.', '). Choose another time.') : '). Choisis un autre horaire.');
 }
 
 // Chevauchements créneau automatique / cours (pour prévenir l'élève après une modif)

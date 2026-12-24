@@ -35,6 +35,21 @@ var FOCUS_COMPTEURS = [
     { id: 'tige', nom: 'TIGE', groupe: 'dynamique', icones: ['🧬', '💻', '⚙️', '📐'] }
 ];
 
+function focusNomCompteur(choix) {
+    var noms = { points: 'Dots', coeurs: 'Hearts', etoiles: 'Stars', tomates: 'Tomatoes', boulons: 'Bolts', diplomes: 'Graduation', flocon: 'Snowflake', bonhomme: 'Snowman', sapin: 'Christmas tree', medical: 'Medical', loi: 'Law', art: 'Art', vacances: 'Beach holiday', montagne: 'Mountain climb', bienetre: 'Wellness evening', repas: 'Meal preparation', 'pluie-arc': 'Rain to rainbow', tige: 'STEM' };
+    return typeof window !== 'undefined' && window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' ? (noms[choix.id] || choix.nom) : choix.nom;
+}
+function focusTraduireTuilesCompteurs() {
+    ['focusCompteurStatique', 'focusCompteurDynamique'].forEach(function (id) {
+        var zone = document.getElementById(id);
+        if (!zone) return;
+        zone.querySelectorAll('[data-compteur]').forEach(function (bouton) {
+            var nom = bouton.querySelector('.focus-tuile-nom');
+            if (nom) { var texte = focusNomCompteur(focusCompteurChoisi(bouton.getAttribute('data-compteur'))); if (nom.textContent !== texte) nom.textContent = texte; }
+        });
+    });
+}
+
 var focusCompteurOuvert = true;
 
 function focusCompteurChoisi(id) {
@@ -98,14 +113,14 @@ function focusPeindreCompteur() {
         conteneur.innerHTML = html;
         conteneur.setAttribute('data-rendu', html);
     }
-    conteneur.setAttribute('aria-label', etat.plein + ' minuteur(s) terminé(s) sur ' + etat.n + ' dans ce cycle');
+    conteneur.setAttribute('aria-label', typeof window !== 'undefined' && window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' ? etat.plein + (etat.plein === 1 ? ' timer' : ' timers') + ' completed out of ' + etat.n + ' in this cycle' : etat.plein + ' minuteur(s) terminé(s) sur ' + etat.n + ' dans ce cycle');
 }
 
 /* Vignette de choix : 4 icônes, 2 allumées, sur fond vert du site. */
 function focusCompteurTuile(item) {
     return '<span class="focus-tuile-image focus-tuile-compteur"><span class="focus-compteur focus-compteur-apercu">'
         + focusCompteurHtml(item.id, 4, 2) + '</span></span>'
-        + '<span class="focus-tuile-nom">' + item.nom + '</span>';
+        + '<span class="focus-tuile-nom">' + focusNomCompteur(item) + '</span>';
 }
 
 function focusBasculerCompteurs() {
@@ -117,12 +132,12 @@ function focusBasculerCompteurs() {
 function focusMarquerCompteurs() {
     var reglages = typeof focusLireReglages === 'function' ? focusLireReglages() : { compteur: 'points' };
     var nom = document.getElementById('focusCompteurNom');
-    if (nom) nom.textContent = focusCompteurChoisi(reglages.compteur).nom;
+    if (nom) nom.textContent = focusNomCompteur(focusCompteurChoisi(reglages.compteur));
     var liste = document.getElementById('focusCompteurListe');
     if (liste) liste.hidden = !focusCompteurOuvert;
     var bouton = document.getElementById('focusCompteurBouton');
     if (bouton) {
-        bouton.textContent = focusCompteurOuvert ? 'Fait' : 'Modifier';
+        bouton.textContent = focusCompteurOuvert ? (typeof focusTr === 'function' ? focusTr('focus.counterDone', 'Fait') : 'Fait') : (typeof focusTr === 'function' ? focusTr('focus.edit', 'Modifier') : 'Modifier');
         bouton.setAttribute('aria-expanded', String(focusCompteurOuvert));
     }
     if (typeof focusMarquerChoix === 'function') {

@@ -74,7 +74,7 @@ try {
         if (name === 'annonce') await page.evaluate(() => annonceMajMenu());
         const nav = page.locator('#' + id + ' .admin-nav');
         assert.equal(await nav.locator('.admin-nav-lien[aria-current="page"]').getAttribute('aria-label'),
-            { annonce:'Annonce', retours:'Retour des avis', questions:'Questions des utilisateurs', emplois:'Emplois du temps', tutoriel:'Tutoriel' }[name]);
+            { annonce:'Annonce', retours:'Retour des feedbacks', questions:'Questions des utilisateurs', emplois:'Emplois du temps', tutoriel:'Tutoriel' }[name]);
         assert.equal(await nav.locator('.admin-nav-lien[aria-label="Espace admin"]').isVisible(), true,
             'le dossier reste visible dans ' + name);
         assert.equal(await nav.locator('.admin-nav-lien').count(), 6);

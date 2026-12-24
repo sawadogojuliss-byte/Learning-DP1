@@ -1,0 +1,110 @@
+--- a/js/accessibilite.js
++++ b/js/accessibilite.js
+@@ -62,6 +62,18 @@
+             if (texte !== precedent) window.annoncer(texte, source.dataset.annonceUrgent === 'oui');
+         }
+     }
++    // Seuls les libellés produits ici sont retraduits ; ne jamais traduire un nom saisi.
++    function langueEn() { return !!(window.StudyplanI18n && window.StudyplanI18n.langue() === 'en'); }
++    function etiquetteGeneree(el, fr, en) {
++        el.dataset.accessibiliteFr = fr;
++        el.dataset.accessibiliteEn = en;
++        el.setAttribute('aria-label', langueEn() ? en : fr);
++    }
++    document.addEventListener('studyplan:langue', function () {
++        document.querySelectorAll('[data-accessibilite-fr][data-accessibilite-en]').forEach(function (el) {
++            el.setAttribute('aria-label', langueEn() ? el.dataset.accessibiliteEn : el.dataset.accessibiliteFr);
++        });
++    });
+     function etiqueter(racine) {
+         if (!racine || racine.nodeType !== 1) return;
+         var list = [racine].concat(Array.from(racine.querySelectorAll('button,input,select,textarea,img')));
+@@ -75,28 +87,31 @@
+                 var texte = (el.textContent || '').trim().replace(/\s+/g, ' ');
+                 var action = el.getAttribute('onclick') || '';
+                 if (action.indexOf('setExoDuration') !== -1) {
+-                    el.setAttribute('aria-label', 'Durée de l’exercice : ' + texte);
++                    etiquetteGeneree(el, 'Durée de l’exercice : ' + texte, 'Exercise duration: ' + texte);
+                     return;
+                 }
+                 if (!/^[+−✕←→‹›✨🎯🏃🏆]?$/.test(texte)) return;
+-                var libelle = '';
+-                if (action.indexOf('goToSlide') !== -1) libelle = 'Voir la diapositive ' + (Number(el.dataset.index) + 1);
+-                else if (action.indexOf('openSideMenu') !== -1) libelle = 'Ouvrir le menu';
+-                else if (action.indexOf("navigateTo('planning')") !== -1) libelle = 'Retour au planning';
++                var libelle = '', anglais = '';
++                if (action.indexOf('goToSlide') !== -1) { libelle = 'Voir la diapositive ' + (Number(el.dataset.index) + 1); anglais = 'View slide ' + (Number(el.dataset.index) + 1); }
++                else if (action.indexOf('openSideMenu') !== -1) { libelle = 'Ouvrir le menu'; anglais = 'Open menu'; }
++                else if (action.indexOf("navigateTo('planning')") !== -1) { libelle = 'Retour au planning'; anglais = 'Return to schedule'; }
+                 else if (action.indexOf('adjustSleepHours') !== -1) {
+                     var jour = /'weekday'/.test(action) ? 'en semaine' : /'saturday'/.test(action) ? 'le samedi' : 'le dimanche';
++                    var day = /'weekday'/.test(action) ? 'on weekdays' : /'saturday'/.test(action) ? 'on Saturday' : 'on Sunday';
+                     libelle = (texte === '−' ? 'Réduire' : 'Augmenter') + ' la durée de sommeil ' + jour;
++                    anglais = (texte === '−' ? 'Decrease' : 'Increase') + ' sleep duration ' + day;
+                 } else if (action.indexOf('ajusterHabitude') !== -1) {
+                     libelle = (texte === '−' ? 'Réduire' : 'Augmenter') + ' la durée du ' + (/petitDej/.test(action) ? 'petit-déjeuner' : 'dîner');
+-                } else if (action.indexOf('adjustScore') !== -1) libelle = (texte === '−' ? 'Réduire' : 'Augmenter') + ' l’objectif IB';
+-                else if (action.indexOf('adjustEditDuration') !== -1) libelle = (texte === '−' ? 'Réduire' : 'Augmenter') + ' la durée du créneau';
+-                else if (action.indexOf('prevSlide') !== -1) libelle = 'Diapositive précédente';
+-                else if (action.indexOf('nextSlide') !== -1) libelle = 'Diapositive suivante';
+-                else if (action.indexOf('closeSideMenu') !== -1) libelle = 'Fermer le menu';
+-                else if (action.indexOf('closeEditModal') !== -1) libelle = 'Fermer la modification';
+-                else if (action.indexOf('fermerCompte') !== -1) libelle = 'Fermer mon compte';
+-                else if (action.indexOf('basculerEmojisActivite') !== -1) libelle = 'Choisir une icône d’activité';
+-                if (libelle) el.setAttribute('aria-label', libelle);
++                    anglais = (texte === '−' ? 'Decrease' : 'Increase') + (/petitDej/.test(action) ? ' breakfast' : ' dinner') + ' duration';
++                } else if (action.indexOf('adjustScore') !== -1) { libelle = (texte === '−' ? 'Réduire' : 'Augmenter') + ' l’objectif IB'; anglais = (texte === '−' ? 'Decrease' : 'Increase') + ' IB target'; }
++                else if (action.indexOf('adjustEditDuration') !== -1) { libelle = (texte === '−' ? 'Réduire' : 'Augmenter') + ' la durée du créneau'; anglais = (texte === '−' ? 'Decrease' : 'Increase') + ' time slot duration'; }
++                else if (action.indexOf('prevSlide') !== -1) { libelle = 'Diapositive précédente'; anglais = 'Previous slide'; }
++                else if (action.indexOf('nextSlide') !== -1) { libelle = 'Diapositive suivante'; anglais = 'Next slide'; }
++                else if (action.indexOf('closeSideMenu') !== -1) { libelle = 'Fermer le menu'; anglais = 'Close menu'; }
++                else if (action.indexOf('closeEditModal') !== -1) { libelle = 'Fermer la modification'; anglais = 'Close editor'; }
++                else if (action.indexOf('fermerCompte') !== -1) { libelle = 'Fermer mon compte'; anglais = 'Close my account'; }
++                else if (action.indexOf('basculerEmojisActivite') !== -1) { libelle = 'Choisir une icône d’activité'; anglais = 'Choose an activity icon'; }
++                if (libelle) etiquetteGeneree(el, libelle, anglais);
+                 return;
+             }
+             if (el.type === 'hidden' || el.type === 'checkbox' || el.type === 'radio' || el.type === 'file') return;
+@@ -111,13 +126,17 @@
+                 return;
+             }
+             var nom = el.getAttribute('placeholder') || el.getAttribute('title');
+-            if (!nom) nom = ({ scoreValue: 'Objectif IB sur 45 points',
+-                carToSchoolInput: 'Trajet en voiture vers l’école en minutes',
+-                carFromSchoolInput: 'Trajet en voiture depuis l’école en minutes',
+-                motoToSchoolInput: 'Trajet en moto vers l’école en minutes',
+-                motoFromSchoolInput: 'Trajet en moto depuis l’école en minutes',
+-                exoDurationSlider: 'Durée de l’exercice en minutes' })[el.id];
+-            if (nom) el.setAttribute('aria-label', nom);
++            var descriptions = { scoreValue: ['Objectif IB sur 45 points', 'IB target out of 45 points'],
++                carToSchoolInput: ['Trajet en voiture vers l’école en minutes', 'Car journey to school in minutes'],
++                carFromSchoolInput: ['Trajet en voiture depuis l’école en minutes', 'Car journey from school in minutes'],
++                motoToSchoolInput: ['Trajet en moto vers l’école en minutes', 'Motorbike journey to school in minutes'],
++                motoFromSchoolInput: ['Trajet en moto depuis l’école en minutes', 'Motorbike journey from school in minutes'],
++                exoDurationSlider: ['Durée de l’exercice en minutes', 'Exercise duration in minutes'] };
++            if (nom) {
++                var cle = el.getAttribute('data-i18n-placeholder') || el.getAttribute('data-i18n-title');
++                if (cle && window.StudyplanI18n) { el.setAttribute('data-i18n-aria', cle); el.setAttribute('aria-label', window.StudyplanI18n.t(cle)); }
++                else el.setAttribute('aria-label', nom);
++            } else if (descriptions[el.id]) etiquetteGeneree(el, descriptions[el.id][0], descriptions[el.id][1]);
+         });
+     }
+     function preparerModales(racine) {
+@@ -133,7 +152,7 @@
+                     if (titre) {
+                         if (!titre.id) titre.id = 'titre-dialogue-' + el.id;
+                         el.setAttribute('aria-labelledby', titre.id);
+-                    } else el.setAttribute('aria-label', 'Fenêtre Studyplan');
++                    } else etiquetteGeneree(el, 'Fenêtre Studyplan', 'Studyplan window');
+                 }
+             }
+             if (el.getAttribute('role') === 'dialog') el.setAttribute('aria-modal', 'true');
+@@ -197,7 +216,7 @@
+             id === 'contextModal' ? 'closeContextModal' : '';
+         if (fn && typeof window[fn] === 'function') { window[fn](); return; }
+         var annuler = Array.from(modale.querySelectorAll('button')).find(function (b) {
+-            return visible(b) && (b.classList.contains('btn-back') || /^(annuler|fermer|← retour|retour à l.accueil)/i.test(b.textContent.trim()));
++            return visible(b) && (b.classList.contains('btn-back') || /^(annuler|fermer|← retour|retour à l.accueil|cancel|close|← back|back to home)/i.test(b.textContent.trim()));
+         });
+         if (annuler) annuler.click();
+     }

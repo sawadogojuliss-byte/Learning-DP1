@@ -47,6 +47,57 @@ var FOCUS_CITATIONS = {
     ]
 };
 
+// Traductions d'affichage des citations : même ordre et même sélection journalière.
+var FOCUS_CITATIONS_EN = {
+    motivation: [
+        'Success is a sum of small efforts repeated day after day',
+        'A journey of a thousand miles begins with a single step',
+        'The secret of getting ahead is getting started',
+        'Chance favours the prepared mind',
+        'Work keeps boredom, vice and need at bay',
+        'One day at a time, you move forward',
+        'Do it now; you will thank yourself later'
+    ],
+    inspiration: [
+        'What is essential is invisible to the eye',
+        'All our dreams can come true',
+        'The best way to predict the future is to create it',
+        'It is our choices that reveal who we are',
+        'In the midst of winter, I found within me an invincible summer',
+        'Every small step brings you closer to your goal'
+    ],
+    'bien-etre': [
+        'Taking care of yourself is not selfish',
+        'Well-being is a journey, not a destination',
+        'A healthy mind in a healthy body',
+        'Knowing yourself is the beginning of wisdom',
+        'Rest; you need it',
+        'Breathe; you are doing your best'
+    ]
+};
+function focusParamEn() { return !!(window.StudyplanI18n && window.StudyplanI18n.langue() === 'en'); }
+function focusParamTexte(fr, en) { return focusParamEn() ? en : fr; }
+function focusChangerTexte(el, texte) { if (el && el.textContent !== texte) el.textContent = texte; }
+function focusParamNom(type, item) {
+    var noms = {
+        citation: { toutes: 'All quotes', motivation: 'Motivation', inspiration: 'Inspiration', 'bien-etre': 'Well-being' },
+        categorie: { tout: 'All', degrades: 'Gradients and colours', abstrait: 'Abstract', paysages: 'Landscapes', nature: 'Nature', urbain: 'Urban', interieur: 'Indoors', anime: 'Animated' },
+        style: { defaut: 'Default', barre: 'Progress bar', jauge: 'Gauge', matrice: 'Dot matrix', camembert: 'Pie chart' },
+        police: { gras: 'Default bold', leger: 'Default light', doux: 'Soft', bulle: 'Bubble', 'minimal-leger': 'Minimal light', minimal: 'Minimal', serif: 'Serif', 'serif-condense': 'Condensed serif', sportif: 'Sporty', large: 'Extra wide', digital: 'Digital', manuscrite: 'Handwritten' },
+        taille: { petite: 'Small', normale: 'Medium', grande: 'Large' }
+    };
+    return focusParamEn() && noms[type] && noms[type][item.id] ? noms[type][item.id] : item.nom;
+}
+function focusCitationAffichee(citation) {
+    if (!focusParamEn()) return citation.t;
+    var categories = Object.keys(FOCUS_CITATIONS);
+    for (var i = 0; i < categories.length; i++) {
+        var index = FOCUS_CITATIONS[categories[i]].indexOf(citation);
+        if (index !== -1 && FOCUS_CITATIONS_EN[categories[i]][index]) return FOCUS_CITATIONS_EN[categories[i]][index];
+    }
+    return citation.t;
+}
+
 var FOCUS_STYLES_TEMPS = [
     { id: 'defaut', nom: 'Par défaut' },
     { id: 'barre', nom: 'Barre de progression' },
@@ -154,7 +205,7 @@ function focusCitationDuJour(date) {
     var jour = Math.floor((d - debut) / 86400000);
     var liste = focusCitationsDeCategorie(focusLireReglages().citationCategorie);
     var citation = liste[jour % liste.length];
-    return '\u201C' + citation.t.replace(/\.\s*$/, '') + '\u201D';
+    return '\u201C' + focusCitationAffichee(citation).replace(/\.\s*$/, '') + '\u201D';
 }
 
 /* Remplit la liste déroulante des catégories et affiche le choix courant. */
@@ -165,10 +216,11 @@ function focusPeindreCategorieCitation(r) {
         FOCUS_CATEGORIES_CITATIONS.forEach(function (c) {
             var o = document.createElement('option');
             o.value = c.id;
-            o.textContent = c.nom;
+            o.textContent = focusParamNom('citation', c);
             sel.appendChild(o);
         });
     }
+    FOCUS_CATEGORIES_CITATIONS.forEach(function (c, i) { if (sel.options[i]) focusChangerTexte(sel.options[i], focusParamNom('citation', c)); });
     if (sel.value !== r.citationCategorie) sel.value = r.citationCategorie;
 }
 
@@ -237,7 +289,7 @@ function focusCategoriesFondsPresentes() {
 
 function focusNomCategorieFonds(id) {
     for (var i = 0; i < FOCUS_CATEGORIES_FONDS.length; i++) {
-        if (FOCUS_CATEGORIES_FONDS[i].id === id) return FOCUS_CATEGORIES_FONDS[i].nom;
+        if (FOCUS_CATEGORIES_FONDS[i].id === id) return focusParamNom('categorie', FOCUS_CATEGORIES_FONDS[i]);
     }
     return '';
 }
@@ -248,7 +300,7 @@ function focusTuileTheme(item, index) {
     bouton.className = 'focus-tuile focus-tuile-theme';
     bouton.setAttribute('data-index', String(index));
     bouton.setAttribute('aria-pressed', 'false');
-    bouton.innerHTML = '<span class="focus-tuile-image focus-tuile-photo" style="background-image:url(\'' + item.mini + '\')"></span>' + focusTuileNom(item.nom);
+    bouton.innerHTML = '<span class="focus-tuile-image focus-tuile-photo" style="background-image:url(\'' + item.mini + '\')"></span>' + focusTuileNom(typeof focusNomFond === 'function' ? focusNomFond(item) : item.nom);
     bouton.onclick = function () {
         if (typeof focusPoserFond === 'function') focusPoserFond(index);
         focusPeindreParametres();
@@ -276,7 +328,7 @@ function focusConstruireThemes() {
             b.className = 'focus-filtre';
             b.setAttribute('data-cat', c.id);
             b.setAttribute('aria-pressed', 'false');
-            b.textContent = c.nom;
+            b.textContent = focusParamNom('categorie', c);
             b.onclick = function () { focusChoisirCategorieFonds(c.id); };
             filtres.appendChild(b);
         });
@@ -297,11 +349,13 @@ function focusConstruireThemes() {
                 var tete = document.createElement('div');
                 tete.className = 'focus-rangee-tete';
                 var titre = document.createElement('h4');
-                titre.textContent = c.nom;
+                titre.dataset.categorie = c.id;
+                titre.textContent = focusParamNom('categorie', c);
                 var voir = document.createElement('button');
                 voir.type = 'button';
                 voir.className = 'focus-voirtout';
-                voir.textContent = 'Voir tout (' + photos.length + ')';
+                voir.dataset.total = String(photos.length);
+                voir.textContent = focusParamTexte('Voir tout', 'See all') + ' (' + photos.length + ')';
                 voir.onclick = (function (id) { return function () { focusChoisirCategorieFonds(id); }; })(c.id);
                 tete.appendChild(titre);
                 tete.appendChild(voir);
@@ -323,6 +377,16 @@ function focusConstruireThemes() {
             corps.appendChild(grille);
         }
     }
+    filtres.querySelectorAll('[data-cat]').forEach(function (b) { focusChangerTexte(b, focusNomCategorieFonds(b.getAttribute('data-cat'))); });
+    corps.querySelectorAll('[data-categorie]').forEach(function (h) { focusChangerTexte(h, focusNomCategorieFonds(h.dataset.categorie)); });
+    corps.querySelectorAll('.focus-voirtout[data-total]').forEach(function (b) { focusChangerTexte(b, focusParamTexte('Voir tout', 'See all') + ' (' + b.dataset.total + ')'); });
+    var titreCategorie = corps.querySelector('.focus-rangee-titre');
+    if (titreCategorie) focusChangerTexte(titreCategorie, focusNomCategorieFonds(focusCategorieFonds));
+    corps.querySelectorAll('[data-index]').forEach(function (b) {
+        var fond = FOCUS_FONDS[Number(b.getAttribute('data-index'))];
+        var label = b.querySelector('.focus-tuile-nom');
+        if (fond && label) focusChangerTexte(label, typeof focusNomFond === 'function' ? focusNomFond(fond) : fond.nom);
+    });
     focusMarquerThemes();
 }
 
@@ -345,18 +409,30 @@ function focusMarquerThemes() {
 
 function focusConstruireChoix() {
     focusRemplirGrille('focusChoixTaille', FOCUS_TAILLES, 'taille', null, function (item) {
-        return '<span class="focus-tuile-image"><span class="focus-tuile-texte focus-tuile-taille-' + item.id + '">2:24</span></span>' + focusTuileNom(item.nom);
+        return '<span class="focus-tuile-image"><span class="focus-tuile-texte focus-tuile-taille-' + item.id + '">2:24</span></span>' + focusTuileNom(focusParamNom('taille', item));
     });
     focusRemplirGrille('focusChoixPolice', FOCUS_POLICES, 'police', function (p) { return 'focus-police-' + p.id; }, function (item) {
-        return '<span class="focus-tuile-image"><span class="focus-tuile-texte">12:24</span></span>' + focusTuileNom(item.nom);
+        return '<span class="focus-tuile-image"><span class="focus-tuile-texte">12:24</span></span>' + focusTuileNom(focusParamNom('police', item));
     });
     if (typeof FOCUS_COMPTEURS !== 'undefined' && typeof focusCompteurTuile === 'function') {
         focusRemplirGrille('focusCompteurStatique', FOCUS_COMPTEURS.filter(function (c) { return c.groupe === 'statique'; }), 'compteur', null, focusCompteurTuile);
         focusRemplirGrille('focusCompteurDynamique', FOCUS_COMPTEURS.filter(function (c) { return c.groupe === 'dynamique'; }), 'compteur', null, focusCompteurTuile);
     }
     focusRemplirGrille('focusChoixStyle', FOCUS_STYLES_TEMPS, 'style', null, function (item) {
-        return '<span class="focus-tuile-image focus-tuile-miniature">' + FOCUS_MINI[item.id] + '</span>' + focusTuileNom(item.nom);
+        return '<span class="focus-tuile-image focus-tuile-miniature">' + FOCUS_MINI[item.id] + '</span>' + focusTuileNom(focusParamNom('style', item));
     });
+    ['taille', 'police', 'style'].forEach(function (type) {
+        var listes = { taille: FOCUS_TAILLES, police: FOCUS_POLICES, style: FOCUS_STYLES_TEMPS };
+        var ids = { taille: 'focusChoixTaille', police: 'focusChoixPolice', style: 'focusChoixStyle' };
+        var conteneur = document.getElementById(ids[type]);
+        if (!conteneur) return;
+        conteneur.querySelectorAll('[data-' + type + ']').forEach(function (b) {
+            var item = listes[type].find(function (x) { return x.id === b.getAttribute('data-' + type); });
+            var label = b.querySelector('.focus-tuile-nom');
+            if (item && label) focusChangerTexte(label, focusParamNom(type, item));
+        });
+    });
+    if (typeof focusTraduireTuilesCompteurs === 'function') focusTraduireTuilesCompteurs();
     if (typeof FOCUS_FONDS !== 'undefined') focusConstruireThemes();
 }
 
@@ -510,32 +586,32 @@ function focusChoisirReglage(cle, valeur) {
 function focusChoisirOption(cle, actif) {
     if (cle === 'notif' && actif) {
         if (typeof Notification === 'undefined') {
-            focusMessageReglage('Les notifications ne sont pas disponibles dans ce navigateur.');
+            focusMessageReglage(focusParamTexte('Les notifications ne sont pas disponibles dans ce navigateur.', 'Notifications are not available in this browser.'));
             focusMajReglage('notif', false);
             focusPeindre();
             return;
         }
         if (Notification.permission === 'denied') {
-            focusMessageReglage('Notifications bloquées : autorise-les dans les réglages du navigateur.');
+            focusMessageReglage(focusParamTexte('Notifications bloquées : autorise-les dans les réglages du navigateur.', 'Notifications are blocked. Allow them in your browser settings.'));
             focusMajReglage('notif', false);
             focusPeindre();
             return;
         }
         if (Notification.permission === 'default') {
-            focusMessageReglage('Demande d\'autorisation en cours…');
+            focusMessageReglage(focusParamTexte('Demande d\'autorisation en cours…', 'Requesting permission…'));
             Promise.resolve(Notification.requestPermission()).then(function (reponse) {
                 focusMajReglage('notif', reponse === 'granted');
-                focusMessageReglage(reponse === 'granted' ? 'Notifications activées.' : 'Notifications non autorisées.');
+                focusMessageReglage(reponse === 'granted' ? focusParamTexte('Notifications activées.', 'Notifications enabled.') : focusParamTexte('Notifications non autorisées.', 'Notifications not permitted.'));
                 focusPeindre();
             }, function () {
                 focusMajReglage('notif', false);
-                focusMessageReglage('Notifications non autorisées.');
+                focusMessageReglage(focusParamTexte('Notifications non autorisées.', 'Notifications not permitted.'));
                 focusPeindre();
             });
             return;
         }
         focusMajReglage('notif', true);
-        focusMessageReglage('Notifications activées.');
+        focusMessageReglage(focusParamTexte('Notifications activées.', 'Notifications enabled.'));
         focusPeindre();
         return;
     }
@@ -549,9 +625,9 @@ function focusNotifierFin(fini) {
     var r = focusLireReglages();
     if (!r.notif || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
     var corps = fini === 'focus'
-        ? 'Concentration terminée : place-toi en pause.'
-        : 'Pause terminée : prêt pour une nouvelle concentration ?';
-    try { new Notification('Studyplan · minuteur', { body: corps, tag: 'studyplan-minuteur' }); } catch (e) {}
+        ? focusParamTexte('Concentration terminée : place-toi en pause.', 'Focus complete: take a break.')
+        : focusParamTexte('Pause terminée : prêt pour une nouvelle concentration ?', 'Break complete: ready for another focus session?');
+    try { new Notification(focusParamTexte('Studyplan · minuteur', 'Studyplan · timer'), { body: corps, tag: 'studyplan-minuteur' }); } catch (e) {}
 }
 
 /* Enchaînement automatique : la phase suivante démarre seule, avec sa durée. */
@@ -577,3 +653,8 @@ if (!window.__focusEchap) {
         if (panneau && !panneau.hidden && typeof focusFermer === 'function') focusFermer('focusReglages');
     });
 }
+
+// Mettre à jour les labels déjà construits, sans reconstruire les grilles ni toucher aux réglages.
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('studyplan:langue', function () {
+    focusPeindreParametres();
+});

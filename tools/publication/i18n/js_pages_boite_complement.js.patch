@@ -1,0 +1,141 @@
+--- a/js/pages/boite.js
++++ b/js/pages/boite.js
+@@ -2559,7 +2559,7 @@
+         }).catch(function () {
+             partager.disabled = false;
+             var texte = document.getElementById('retoursPartageTexte');
+-            if (texte) texte.textContent = 'La boîte n’a pas pu être connectée. Réessaie.';
++            if (texte) texte.textContent = boiteAdminTexte('La boîte n’a pas pu être connectée. Réessaie.', 'Could not connect the inbox. Please try again.');
+         });
+     };
+     var filtre = document.getElementById('emploisFiltre');
+@@ -2635,10 +2635,36 @@
+     return (typeof userName !== 'undefined' && userName) ? String(userName).trim() : '';
+ }
+ 
++// Traductions limitées aux messages de l'interface, jamais aux textes des élèves.
++function boiteTraduireMessage(texte) {
++    if (!window.StudyplanI18n || window.StudyplanI18n.langue() !== 'en') return texte;
++    var messages = {
++        'Ton message dépasse 1 000 mots. Réduis-le avant de l’envoyer.': 'Your message exceeds 1,000 words. Shorten it before sending.',
++        'Ton message dépasse 100 000 caractères. Réduis-le avant de l’envoyer.': 'Your message exceeds 100,000 characters. Shorten it before sending.',
++        "Écris ta question avant de l'envoyer.": 'Write your question before sending it.',
++        'Envoi…': 'Sending…', 'Indique ton e-mail pour recevoir la réponse.': 'Enter your email address to receive a reply.',
++        "L'envoi n'a pas abouti. Ta question est encore là : réessaie.": 'Your question was not sent. It is still here: please try again.',
++        'Question envoyée.': 'Question sent.',
++        'Indique un e-mail valide pour que la réponse puisse te revenir.': 'Enter a valid email address so we can reply.',
++        "Écris ta suggestion avant de l'envoyer.": 'Write your suggestion before sending it.',
++        "L'envoi n'a pas abouti. Ta suggestion est encore là : réessaie.": 'Your suggestion was not sent. It is still here: please try again.',
++        'Suggestion envoyée.': 'Suggestion sent.',
++        'Image retirée.': 'Image removed.',
++        'Choisis une image JPG, PNG ou WebP de 10 Mo maximum.': 'Choose a JPG, PNG or WebP image up to 10 MB.',
++        'Cette image ne peut pas être ouverte.': 'This image could not be opened.',
++        'Cette image est trop grande. Choisis une image de 24 mégapixels maximum.': 'This image is too large. Choose an image of at most 24 megapixels.',
++        'Cette image est trop détaillée pour être envoyée. Essaie une capture plus petite.': 'This image is too detailed to send. Try a smaller image.',
++        'Cette image ne peut pas être préparée.': 'This image could not be prepared.',
++        'Tu peux joindre deux images maximum.': 'You can attach up to two images.',
++        'Préparation des images…': 'Preparing images…', 'Image indisponible.': 'Image unavailable.'
++    };
++    return messages[texte] || texte;
++}
+ function boiteDire(id, texte, erreur) {
+     var el = document.getElementById(id);
+     if (!el) return;
+-    el.textContent = texte;
++    el.dataset.boiteMessage = texte || '';
++    el.textContent = boiteTraduireMessage(texte);
+     el.style.color = erreur ? '#b45309' : '#047857';
+ }
+ 
+@@ -2684,7 +2710,7 @@
+     if (!champ || !compteur) return;
+     function actualiser() {
+         var n = boiteNombreMots(champ.value);
+-        compteur.textContent = n.toLocaleString('fr-FR') + ' / 1 000 mots · 100 000 caractères maximum';
++        compteur.textContent = boiteAdminTexte(n.toLocaleString('fr-FR') + ' / 1 000 mots · 100 000 caractères maximum', n.toLocaleString('en-GB') + ' / 1,000 words · 100,000 characters maximum');
+         compteur.style.color = n > BOITE_MOTS_MAX ? '#b42318' : '';
+     }
+     if (!champ._compteurMots) { champ.addEventListener('input', actualiser); champ._compteurMots = true; }
+@@ -2761,7 +2787,7 @@
+     boiteReessayerUneFois();
+     boiteImagesMonter('aide');
+     var nom = document.getElementById('aideNom');
+-    if (nom) nom.textContent = boiteNom() || 'Ton prénom';
++    if (nom) nom.textContent = boiteNom() || boiteAdminTexte('Ton prénom', 'Your first name');
+     var mailAide = document.getElementById('aideEmail');
+     var sessionAide = boiteSession();
+     if (mailAide && !mailAide.value && sessionAide && sessionAide.email) mailAide.value = sessionAide.email;
+@@ -2791,7 +2817,7 @@
+     boiteMajMenu();
+     boiteImagesMonter('feedback');
+     var nom = document.getElementById('feedbackNom');
+-    if (nom) nom.textContent = boiteNom() || 'toi';
++    if (nom) nom.textContent = boiteNom() || boiteAdminTexte('toi', 'you');
+     var email = document.getElementById('feedbackEmail');
+     var session = boiteSession();
+     if (email && !email.value && session && session.email) email.value = session.email;
+@@ -3668,8 +3694,8 @@
+ function boiteImagesAdmin(images) {
+     var valides = Array.isArray(images) ? images.slice(0, 2).filter(boiteImageValide) : [];
+     if (!valides.length) return '';
+-    return '<div class="boite-images-recues"><p>Images jointes</p><div>' + valides.map(function (src, index) {
+-        return '<a href="' + src + '" target="_blank" rel="noopener noreferrer" download="studyplan-image-' + (index + 1) + '.jpg" aria-label="Télécharger l’image jointe ' + (index + 1) + '"><img src="' + src + '" alt="Image jointe ' + (index + 1) + '" loading="lazy"></a>';
++    return '<div class="boite-images-recues"><p>' + boiteAdminTexte('Images jointes', 'Attached images') + '</p><div>' + valides.map(function (src, index) {
++        return '<a href="' + src + '" target="_blank" rel="noopener noreferrer" download="studyplan-image-' + (index + 1) + '.jpg" aria-label="' + boiteAdminTexte('Télécharger l’image jointe ', 'Download attached image ') + (index + 1) + '"><img src="' + src + '" alt="' + boiteAdminTexte('Image jointe ', 'Attached image ') + (index + 1) + '" loading="lazy"></a>';
+     }).join('') + '</div></div>';
+ }
+ function boiteImagesMonter(type) {
+@@ -3689,6 +3715,28 @@
+     });
+     boiteImagesPeindre(type);
+ }
++function boiteImagesTraduire(type) {
++    var bloc = document.getElementById(type + 'Images'), state = boiteImagesEtat[type];
++    if (!bloc || !state) return;
++    function texte(sel, fr, en) { var e = bloc.querySelector(sel); if (e) e.textContent = boiteAdminTexte(fr, en); }
++    texte('.boite-images-intro strong', 'Ajouter une image', 'Add an image');
++    texte('.boite-images-intro p', 'Une capture d’écran peut nous aider à comprendre.', 'A screenshot can help us understand.');
++    texte('.boite-images-selection span', '+ Choisir des images', '+ Choose images');
++    texte('.boite-images-conseil', 'JPG, PNG ou WebP · 2 images maximum · 10 Mo chacune. Elles seront réduites pour l’envoi. Évite les informations sensibles.', 'JPG, PNG or WebP · up to 2 images · 10 MB each. They will be resized for sending. Avoid sensitive information.');
++    var input = bloc.querySelector('input');
++    if (input) input.setAttribute('aria-label', boiteAdminTexte('Choisir jusqu’à deux images', 'Choose up to two images'));
++    bloc.querySelectorAll('.boite-images-apercu').forEach(function(carte, index) {
++        var image = state.images[index], img = carte.querySelector('img'), bouton = carte.querySelector('button');
++        if (img) img.alt = boiteAdminTexte('Aperçu de l’image ', 'Image preview ') + (index + 1);
++        if (bouton && image) { bouton.textContent = boiteAdminTexte('Retirer', 'Remove'); bouton.setAttribute('aria-label', boiteAdminTexte('Retirer ', 'Remove ') + image.nom); }
++    });
++    var statut = bloc.querySelector('.boite-images-statut');
++    if (statut) {
++        var message = bloc.dataset.statutImages || '';
++        statut.textContent = message ? boiteTraduireMessage(message) : state.images.length ?
++            boiteAdminTexte(state.images.length + ' image' + (state.images.length > 1 ? 's' : '') + ' prête' + (state.images.length > 1 ? 's' : '') + ' à envoyer.', state.images.length + ' image' + (state.images.length === 1 ? '' : 's') + ' ready to send.') : '';
++    }
++}
+ function boiteImagesPeindre(type, statut) {
+     var bloc = document.getElementById(type + 'Images'), state = boiteImagesEtat[type];
+     if (!bloc || !state) return;
+@@ -3701,7 +3749,8 @@
+         bouton.addEventListener('click', function () { state.images.splice(index, 1); boiteImagesPeindre(type, 'Image retirée.'); });
+         carte.appendChild(img); carte.appendChild(nom); carte.appendChild(bouton); liste.appendChild(carte);
+     });
+-    bloc.querySelector('.boite-images-statut').textContent = statut || (state.images.length ? state.images.length + ' image' + (state.images.length > 1 ? 's' : '') + ' prête' + (state.images.length > 1 ? 's' : '') + ' à envoyer.' : '');
++    bloc.dataset.statutImages = statut || '';
++    boiteImagesTraduire(type);
+     var boutonEnvoi = document.getElementById(type + 'Envoi');
+     if (boutonEnvoi) boutonEnvoi.disabled = !!state.charge;
+     bloc.querySelector('input').disabled = !!state.charge;
+@@ -3790,6 +3839,14 @@
+ 
+ // Repeindre uniquement le cache déjà autorisé ; ne déclenche aucune lecture.
+ document.addEventListener('studyplan:langue', function () {
++    ['aide', 'feedback'].forEach(function (type) {
++        boiteCompteurMots(type);
++        boiteImagesTraduire(type);
++        var statut = document.getElementById(type + 'Statut');
++        if (statut && statut.dataset.boiteMessage !== undefined) statut.textContent = boiteTraduireMessage(statut.dataset.boiteMessage);
++        var nom = document.getElementById(type + 'Nom');
++        if (nom && !boiteNom()) nom.textContent = type === 'aide' ? boiteAdminTexte('Ton prénom', 'Your first name') : boiteAdminTexte('toi', 'you');
++    });
+     if (!boiteEstAdmin()) return;
+     var emplois = document.getElementById('panelEmplois');
+     if (emplois) {

@@ -45,7 +45,7 @@ const localStorage = {
     setItem(k, v) { values[k] = v; },
     removeItem(k) { delete values[k]; }
 };
-const context = vm.createContext({ document, localStorage, Date, console, setTimeout: () => {},
+const context = vm.createContext({ window: {}, document, localStorage, Date, console, setTimeout: () => {},
     iconeHtml: () => '📚', subjects: [{ name: 'Physique', icon: '📚' }], optionalSubjects: [] });
 vm.runInContext(code, context);
 vm.runInContext('findAvailableSlots = () => []', context);

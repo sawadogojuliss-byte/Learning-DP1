@@ -1,0 +1,58 @@
+{
+  "pages/aide.html": {
+    "sha256": "48cc336ae9c29543f013223516d1bc1dcd599134e424e8a156ecf33423e7c459",
+    "patch": "page_aide.html.patch"
+  },
+  "pages/annonce.html": {
+    "sha256": "2526f40148376bca3a0be7609c77ae6718a779c4cce6dfd80b98fddad4c2e6b3",
+    "patch": "page_annonce.html.patch"
+  },
+  "pages/boite.html": {
+    "sha256": "1bb3c363a807906f771db5b0e2ed587ef2ec0f27f2c126a1c86249fcb85b54ca",
+    "patch": "page_boite.html.patch"
+  },
+  "pages/ee-ia.html": {
+    "sha256": "c414ce24aab68a4138b9bdc8754a9ef3260c6def104b417b92b032ad59f889dd",
+    "patch": "page_ee-ia.html.patch"
+  },
+  "pages/emploi-temps.html": {
+    "sha256": "4fcc82ba00b0b4c748de7d74c9202ba9906804af24486a0132feb5f9d970385f",
+    "patch": "page_emploi-temps.html.patch"
+  },
+  "pages/feedback.html": {
+    "sha256": "8ab880862f73b98fcd31e6a81c7ffb1acd3566c92e4402bfbcbbacca5bc022ab",
+    "patch": "page_feedback.html.patch"
+  },
+  "pages/feries.html": {
+    "sha256": "d0fb0a8fd02f68bd4ef204bb99d39794de042626147d54f12b6e3f563c9e80e6",
+    "patch": "page_feries.html.patch"
+  },
+  "pages/legende.html": {
+    "sha256": "919bbf623cbf46f3aade6aaba933b378228ee955d3db00d8cb9fb9fa06f0025a",
+    "patch": "page_legende.html.patch"
+  },
+  "pages/soutien.html": {
+    "sha256": "82f55f037204e02c3e9e229600e13ad7956f3665ada41602c6dacde092c5d058",
+    "patch": "page_soutien.html.patch"
+  },
+  "pages/tutoriel.html": {
+    "sha256": "e05da5c3eb69b8f9c115d148016d8e19e58b371a6c5e30846b58bff5ee8837b4",
+    "patch": "page_tutoriel.html.patch"
+  },
+  "pages/devoirs.html": {
+    "sha256": "c2c87271f15f66af4b3db2cf9e4a8fa6b908780908a0d36f70b86579d7823814",
+    "patch": "page_devoirs.html.patch"
+  },
+  "pages/exercices.html": {
+    "sha256": "34fa45ab6014fe95785fe8d128f4299a2b72a4fb30fe1c350af71db7f56312e9",
+    "patch": "page_exercices.html.patch"
+  },
+  "pages/planning.html": {
+    "sha256": "a47f77572ad3fbac93dfbb9232d8a224ef4898abc0596462bb3094c4e749bb3e",
+    "patch": "page_planning.html.patch"
+  },
+  "pages/pomodoro.html": {
+    "sha256": "993d511608efcb78f1cb1275cc3395bd5ee5d6ef70d20a4f84dd7bf8c20198b6",
+    "patch": "page_pomodoro.html.patch"
+  }
+}

@@ -1,0 +1,18 @@
+--- a/js/pages/pomodoro-page.js
++++ b/js/pages/pomodoro-page.js
+@@ -1071,9 +1071,12 @@
+             focusPersonnelSelectionRevision++;
+             try { localStorage.removeItem('studyPlanIB_themePersonnelActif'); } catch (e) {}
+         }
+-        if (typeof syncFocusCourant === 'function') syncFocusCourant();
+-        try { localStorage.setItem('studyPlanIB_focusFond', String(index)); } catch (e) {}
+-        if (typeof syncFocusNotifier === 'function') syncFocusNotifier();
++        // L'initialisation et la réception distante ne constituent pas un nouveau choix.
++        if (!immediat) {
++            if (typeof syncFocusCourant === 'function') syncFocusCourant();
++            try { localStorage.setItem('studyPlanIB_focusFond', String(index)); } catch (e) {}
++            if (typeof syncFocusNotifier === 'function') syncFocusNotifier();
++        }
+     }
+     focusPersonnelPeindre();
+     focusPeindreFonds();

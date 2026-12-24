@@ -6,7 +6,6 @@
    ============================================================ */
 
 var COMPTE_SESSION_KEY = 'studyPlanIB_googleSession';
-
 var COMPTE_CLIENT_KEY = 'studyPlanIB_googleClientId';
 var compteGisPret = false;
 
@@ -1627,7 +1626,6 @@ function compteFlammesPousser() {
    a recalculé le jour à partir d'une ancienne série écraserait la bonne valeur (ex. 8 au lieu de 11). */
 function compteProgressionEnregistrer() {
     if (window.compteRestaurationEnCours) return;
-    if (compteApiSeule()) return compteProgressionEnvoyerApi();
     if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return;
     var user = firebase.auth().currentUser;
     if (!user || !user.uid) return compteProgressionEnvoyer();
@@ -2027,184 +2025,6 @@ function compteConnexionGoogle() {
     return compteAfficherBoutonGoogle();
 }
 
-/* ---------- Connexion par email et mot de passe (backend Studyplan seul) ---------- */
-var compteModeEmail = 'connexion';
-
-function compteChoisirMode(mode) {
-    compteModeEmail = mode === 'inscription' ? 'inscription' : 'connexion';
-    var inscription = compteModeEmail === 'inscription';
-    var oc = document.getElementById('compteOngletConnexion');
-    var oi = document.getElementById('compteOngletInscription');
-    if (oc) oc.setAttribute('aria-selected', inscription ? 'false' : 'true');
-    if (oi) oi.setAttribute('aria-selected', inscription ? 'true' : 'false');
-    var nom = document.getElementById('compteEmailNom');
-    if (nom) nom.hidden = !inscription;
-    var mdp = document.getElementById('compteMotDePasse');
-    if (mdp) mdp.setAttribute('autocomplete', inscription ? 'new-password' : 'current-password');
-    var bouton = document.getElementById('compteEmailBouton');
-    if (bouton) bouton.textContent = inscription ? 'Créer mon compte' : 'Se connecter';
-    compteMessageFormulaire('');
-}
-
-/* Le message s'affiche sous le formulaire, là où l'élève regarde (pas en bas de la fenêtre). */
-function compteMessageFormulaire(texte) {
-    var el = document.getElementById('compteEmailMessage');
-    if (!el) { compteMessage(texte); return; }
-    el.hidden = !texte;
-    el.textContent = texte || '';
-}
-
-function compteMessageEmail(err) {
-    var statut = err && err.status;
-    if (statut === 409) return 'Un compte existe déjà avec cette adresse. Connecte-toi.';
-    if (statut === 401) return 'Email ou mot de passe incorrect.';
-    if (statut === 400) return 'Vérifie l’adresse email et choisis un mot de passe d’au moins 8 caractères.';
-    if (statut === 429) return 'Trop d’essais. Réessaie dans quelques minutes.';
-    if (!statut) return 'Le serveur StudyPlanIb est injoignable. Vérifie que le backend est démarré.';
-    return 'La connexion a échoué. Réessaie.';
-}
-
-function compteEnvoyerEmail(ev) {
-    if (ev && ev.preventDefault) ev.preventDefault();
-    if (!window.StudyplanApi || !StudyplanApi.actif()) {
-        compteMessageFormulaire('Le serveur StudyPlanIb n’est pas configuré sur cette adresse.');
-        return false;
-    }
-    var email = ((document.getElementById('compteEmailChamp') || {}).value || '').trim();
-    var mdp = (document.getElementById('compteMotDePasse') || {}).value || '';
-    var nom = ((document.getElementById('compteEmailNom') || {}).value || '').trim();
-    var inscription = compteModeEmail === 'inscription';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { compteMessageFormulaire('Entre une adresse email valide.'); return false; }
-    if (inscription && !nom) { compteMessageFormulaire('Entre ton prénom.'); return false; }
-    if (inscription && mdp.length < 8) { compteMessageFormulaire('Le mot de passe doit faire au moins 8 caractères.'); return false; }
-    if (!mdp) { compteMessageFormulaire('Entre ton mot de passe.'); return false; }
-    var bouton = document.getElementById('compteEmailBouton');
-    if (bouton) { bouton.disabled = true; bouton.textContent = 'Un instant…'; }
-    compteMessageFormulaire('');
-    var appel = inscription ? StudyplanApi.inscription(email, mdp, nom) : StudyplanApi.connexionEmail(email, mdp);
-    appel.then(function (reponse) {
-        return compteOuvrirSessionEmail(reponse.user);
-    }).then(function () {
-        var champ = document.getElementById('compteMotDePasse');
-        if (champ) champ.value = '';
-    }).catch(function (err) {
-        compteMessageFormulaire(compteMessageEmail(err));
-    }).then(function () {
-        if (bouton) {
-            bouton.disabled = false;
-            bouton.textContent = inscription ? 'Créer mon compte' : 'Se connecter';
-        }
-    });
-    return false;
-}
-
-/* Ouvre la session locale d'un compte email : la progression vient du backend
-   (comme la copie du nuage pour un compte Google), puis tout est renvoyé au backend. */
-function compteOuvrirSessionEmail(user) {
-    var session = compteSessionDepuis({ sub: 'api-' + user.id, name: user.name, email: user.email, picture: '', given_name: user.name });
-    session.fournisseur = 'email';
-    if (typeof sauvegardeCapturer === 'function' && typeof sauvegardeEcrireLocal === 'function') {
-        var instant = sauvegardeCapturer();
-        if (instant) sauvegardeEcrireLocal('locale', instant, false);
-    }
-    compteMemoriserSession(session);
-    window.compteRestaurationEnCours = true;
-    return StudyplanApi.etat().catch(function () { return null; }).then(function (etat) {
-        var copie = etat ? compteProgressionFirebase({ progression: JSON.stringify(etat) }) : null;
-        var distantes = [];
-        if (copie) {
-            compteBasculer(copie, session);
-            distantes = [copie];
-        }
-        return compteRestaurerTout(session, null, distantes, copie ? { nuageDeReference: true } : null);
-    }).then(function () {
-        var courant = typeof memoireLireEtat === 'function' ? memoireLireEtat() : null;
-        compteFigerNom(session, courant ? [courant] : []);
-        window.compteRestaurationEnCours = false;
-        if (typeof memoireSauvegarder === 'function') memoireSauvegarder();
-        compteRafraichir();
-        compteProgressionEnvoyerApi();
-        compteApiSynchroDemarrer();
-        compteApresConnexion();
-    }).catch(function (err) {
-        window.compteRestaurationEnCours = false;
-        throw err;
-    });
-}
-
-/* Compte email : pas de Firebase, la progression part directement vers le backend. */
-function compteApiSeule() {
-    return !!(window.StudyplanApi && StudyplanApi.connecte() && window.compteSession && window.compteSession.fournisseur === 'email');
-}
-
-function compteProgressionEnvoyerApi() {
-    if (window.compteRestaurationEnCours || typeof memoireLireEtat !== 'function') return;
-    var data = null;
-    try { data = memoireLireEtat(); } catch (e) { return; }
-    if (!data || !compteUtile(data) || compteProfilIncomplet(data)) return;
-    if (typeof memoireSauvegarder === 'function') memoireSauvegarder();
-    var etat;
-    try { etat = JSON.parse(JSON.stringify(data)); } catch (e) { return; }
-    delete etat.google;
-    delete etat.utilisateurId;
-    if (Array.isArray(etat.iaDocs)) {
-        etat.iaDocs = etat.iaDocs.slice(0, 20).map(function (d) {
-            return { nom: String(d.nom || '').slice(0, 200), texte: String(d.texte || '').slice(0, 6000), quand: String(d.quand || '').slice(0, 100), type: String(d.type || '').slice(0, 100), taille: Number(d.taille) || 0 };
-        });
-    }
-    var sansDate = Object.assign({}, etat);
-    delete sansDate.savedAt;
-    var empreinte = JSON.stringify(sansDate);
-    if (empreinte === compteProgressionDerniere) return;
-    var empreinteLocale = compteEmpreinteLocale(data);
-    StudyplanApi.sauverEtat(etat).then(function (reponse) {
-        compteProgressionDerniere = empreinte;
-        /* Repère de synchronisation : la version du serveur après cet envoi, et le contenu local envoyé. */
-        compteVueEcrire(JSON.stringify(reponse || {}), empreinteLocale);
-    }).catch(function (err) { console.warn('Progression non enregistrée sur le backend', err); });
-}
-
-/* Synchronisation en direct d'un compte email : toutes les 20 s (et au retour sur l'onglet), le site lit
-   l'état du serveur. S'il a changé depuis un autre appareil et que cet appareil n'a rien en attente,
-   la copie du serveur est appliquée. Une modification locale non envoyée l'emporte (elle part dans 3 s). */
-var compteApiMinuteur = null;
-
-function compteApiSynchroTour() {
-    if (!compteApiSeule() || document.hidden || window.compteRestaurationEnCours || compteProgressionTimer) return;
-    if (typeof memoireLireEtat !== 'function') return;
-    StudyplanApi.etat().then(function (etat) {
-        if (!compteApiSeule() || compteProgressionTimer || window.compteRestaurationEnCours) return;
-        var texte = JSON.stringify(etat || {});
-        if (!compteNuageChangeAilleurs(texte)) return;
-        var locale = null;
-        try { locale = memoireLireEtat(); } catch (e) { locale = null; }
-        if (!locale || compteLocalModifie(locale)) return;
-        var data = compteProgressionFirebase({ progression: texte });
-        if (!data) return;
-        window.compteRestaurationEnCours = true;
-        try {
-            compteBasculer(data, window.compteSession);
-            compteVueEcrire(texte, compteEmpreinteLocale(memoireLireEtat()));
-            if (typeof v3Toast === 'function') v3Toast('Mis à jour depuis ton autre appareil.', 'info');
-        } catch (e) {
-            console.warn('Copie du serveur non appliquée', e);
-        } finally {
-            window.compteRestaurationEnCours = false;
-        }
-    }).catch(function () {});
-}
-
-function compteApiSynchroDemarrer() {
-    /* Plus de synchronisation automatique en continu (toutes les 20 s, ni au retour sur l'onglet) :
-       la page ne se met plus à jour toute seule. L'état du serveur n'est lu qu'une fois, à l'ouverture. */
-    compteApiSynchroTour();
-}
-
-function compteApiSynchroArreter() {
-    if (compteApiMinuteur) clearInterval(compteApiMinuteur);
-    compteApiMinuteur = null;
-}
-
 function compteChargerScript(url) {
     return new Promise(function (resolve, reject) {
         var deja = document.querySelector('script[src="' + url + '"]');
@@ -2220,10 +2040,7 @@ function compteChargerScript(url) {
 var compteFirebasePromesse = null;
 
 function compteChargerFirebase() {
-    if (window.firebase && firebase.apps && firebase.apps.length) {
-        if (window.StudyplanApi) StudyplanApi.brancherFirestore(firebase);
-        return Promise.resolve(firebase);
-    }
+    if (window.firebase && firebase.apps && firebase.apps.length) return Promise.resolve(firebase);
     /* Un seul chargement à la fois : deux appels simultanés voyaient le
        script déjà posé, le croyaient chargé, et `firebase` n'existait
        pas encore. */
@@ -2238,7 +2055,6 @@ function compteChargerFirebase() {
         .then(function () {
             if (!window.firebase) throw new Error('firebase');
             if (!firebase.apps.length) firebase.initializeApp(cfg);
-            if (window.StudyplanApi) StudyplanApi.brancherFirestore(firebase);
             return firebase;
         })
         .catch(function (err) {
@@ -2359,10 +2175,6 @@ function compteFirebaseOuvrir(session, idToken) {
         var cred = firebase.auth.GoogleAuthProvider.credential(idToken);
         return firebase.auth().signInWithCredential(cred);
     }).then(function (result) {
-        /* Le backend Studyplan ouvre sa propre session avec le même jeton Google. */
-        if (!window.StudyplanApi || !StudyplanApi.actif()) return result;
-        return StudyplanApi.connexion(idToken).catch(function (e) { console.warn('Backend Studyplan injoignable', e); }).then(function () { return result; });
-    }).then(function (result) {
         var user = result && result.user;
         if (!user) return null;
         /* Une connexion vient d'aboutir : la boîte peut vérifier si ce
@@ -2435,7 +2247,6 @@ function compteOnCredential(resp) {
             if (typeof memoireSauvegarder === 'function') memoireSauvegarder();
             compteRafraichir();
             compteEcouterNuage();
-            compteApresConnexion();
             /* À chaque connexion : vérifier la fiche de la semaine dans Firebase. */
             if (user && typeof boiteVerifierSemaine === 'function') {
                 setTimeout(function () { try { boiteVerifierSemaine(true); } catch (e) {} }, 2000);
@@ -2561,33 +2372,6 @@ function ouvrirCompte(depuisSection) {
 function fermerCompte() {
     var modal = document.getElementById('compteModal');
     if (modal) modal.classList.remove('active');
-    var accroche = document.getElementById('compteAccroche');
-    if (accroche) accroche.hidden = true;
-}
-
-/* « Commencer » sans compte : on ouvre l'inscription d'abord. */
-function compteOuvrirPourCommencer() {
-    ouvrirCompte();
-    compteChoisirMode('inscription');
-    var accroche = document.getElementById('compteAccroche');
-    if (accroche) accroche.hidden = false;
-    var nom = document.getElementById('compteEmailNom');
-    if (nom) setTimeout(function () { nom.focus(); }, 250);
-}
-
-/* Après une connexion ou une inscription réussie : profil terminé -> planning ;
-   sinon le parcours « Commencer » démarre, sans redemander le prénom. */
-function compteApresConnexion() {
-    var page = comptePageOuverte();
-    fermerCompte();
-    if (page === 'pomodoro' || page === 'seances') return;
-    var etat = typeof memoireLireEtat === 'function' ? memoireLireEtat() : null;
-    if (window.__profilComplet || (etat && etat.profilComplet)) {
-        compteOuvrirPlanning();
-        return;
-    }
-    if (page && page !== 'prenom') return;   /* déjà au milieu du parcours */
-    if (typeof demarrerOnboarding === 'function') demarrerOnboarding();
 }
 
 function compteEnregistrerClientId() {
@@ -2610,8 +2394,6 @@ function compteDeconnecter() {
         if (typeof memoireSauvegarder === 'function') memoireSauvegarder();
     }
     compteEcouterArreter();
-    compteApiSynchroArreter();
-    if (window.StudyplanApi) StudyplanApi.deconnexion();
     window.compteSession = null;
     compteCopieEnAttente = false;
     compteJeton = '';
@@ -2753,7 +2535,6 @@ if (sauve && sauve.sub) {
             sauvegardeMeilleure(sub).then(appliquer).catch(function () {});
         }
         setTimeout(function () { compteRetrouverApresChargement(0); }, 400);
-        if (window.compteSession.fournisseur === 'email') setTimeout(compteApiSynchroDemarrer, 1500);
         setTimeout(function () {
             compteChargerFirebase().then(function () {
                 firebase.auth().onAuthStateChanged(function (user) {
