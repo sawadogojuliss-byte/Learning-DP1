@@ -31,7 +31,10 @@
 
         <div id="tutorielCompose" style="display:none;background:white;border:1.5px solid #e5e7eb;border-radius:1.15rem;padding:1rem;margin-bottom:1.25rem;">
             <p style="font-weight:800;color:#111827;margin-bottom:0.35rem;" data-i18n="static.43272a8414e1">Ajouter une vidéo</p>
-            <p style="font-size:0.8rem;color:#6b7280;line-height:1.4;margin-bottom:0.85rem;" data-i18n="static.4bb82e7f8c50">Le titre d'abord. La vidéo ensuite. Elle n'apparaît pour les élèves qu'après Publier.</p>
+            <p style="font-size:0.8rem;color:#6b7280;line-height:1.4;margin-bottom:0.85rem;">Indique la section, puis le titre et la vidéo. Elle apparaît après confirmation de la publication.</p>
+            <label for="tutorielSection" style="display:block;font-size:0.8rem;font-weight:700;color:#374151;margin-bottom:0.4rem;">Section</label>
+            <input id="tutorielSection" type="text" maxlength="80" list="tutorielSections" autocomplete="off" placeholder="Ex. : Planning" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:0.9rem;padding:0.8rem 1rem;font:inherit;font-size:0.95rem;margin-bottom:0.9rem;">
+            <datalist id="tutorielSections"></datalist>
             <label for="tutorielTitre" style="display:block;font-size:0.8rem;font-weight:700;color:#374151;margin-bottom:0.4rem;" data-i18n="static.78264c6289f0">Titre de la vidéo</label>
             <input id="tutorielTitre" type="text" maxlength="80" autocomplete="off" placeholder="Écris le titre" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:0.9rem;padding:0.8rem 1rem;font:inherit;font-size:0.95rem;" data-i18n-placeholder="static.2bddb8d99587">
             <div id="tutorielInsertion" style="margin-top:0.9rem;opacity:0.45;">
