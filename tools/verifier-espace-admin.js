@@ -16,7 +16,7 @@ for (const [texte, cible] of [
     ['Tutoriel','tutoriel']
 ]) {
     assert.ok(page.includes('onclick="navigateTo(\'' + cible + '\')"'), 'carte manquante : ' + texte);
-    assert.ok(page.includes('<strong>' + texte + '</strong>'), 'titre absent : ' + texte);
+    assert.ok(new RegExp('<strong(?:\\s[^>]*)?>' + texte + '</strong>').test(page), 'titre absent : ' + texte);
 }
 assert.ok(css.includes('#panelAdmin .admin-atelier-rail') && css.includes('#164633'), 'rail Atelier absent');
 assert.ok(css.includes('@media(max-width:750px)') && css.includes('grid-template-columns:1fr'), 'vue mobile absente');

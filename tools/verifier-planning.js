@@ -34,7 +34,7 @@ ok(interfaceJs.indexOf('function v3PendantDeplacement') !== -1, 'le glisser doit
 ok(interfaceJs.indexOf('function v3TerminerDeplacement') !== -1, 'le dépôt doit être traité');
 ok(interfaceJs.indexOf('function v3DonnerHoraireCible') !== -1, 'le dépôt ne change pas l\'horaire');
 
-var sectionDeplacement = entre(interfaceJs, 'function v3DonnerHoraireCible');
+var sectionDeplacement = entre(interfaceJs, 'function v3DonnerHoraireCible', "if (typeof document !== 'undefined'");
 ok(sectionDeplacement.indexOf('var duree = timeToMinutes(voulu.endTime) - timeToMinutes(voulu.startTime);') !== -1,
     'la durée doit être mesurée avant le déplacement');
 ok(sectionDeplacement.indexOf('var debut = cible.startTime;') !== -1,
@@ -181,7 +181,7 @@ var planningHtml = lire('pages/planning.html');
 var carteLibre = entre(interfaceJs, 'function v3LibreVertical()');
 ok(carteLibre.indexOf("images/jour-libre.webp") !== -1, 'le jour libre doit afficher la carte « jour libre »');
 ok(fs.existsSync(path.join(__dirname, '..', 'images/jour-libre.webp')), 'l\'image du jour libre manque dans images/');
-ok(carteLibre.indexOf('alt="Jour libre') !== -1, 'la carte du jour libre doit avoir un texte de remplacement');
+ok(carteLibre.indexOf('Jour libre : rien de programmé') !== -1 && carteLibre.indexOf('alt="') !== -1, 'la carte du jour libre doit avoir un texte de remplacement');
 ok(carteLibre.indexOf('#be123c') === -1 && carteLibre.indexOf('#fff1f2') === -1,
     'l\'ancienne carte rose ne doit plus revenir');
 ok(carteLibre.indexOf('width="409" height="619"') !== -1,

@@ -9,8 +9,8 @@
             <!-- Header -->
             <div style="position:sticky;top:0;z-index:10;background:rgba(255,255,255,0.95);backdrop-filter:blur(8px);padding:0.875rem 0;margin-bottom:1.25rem;border-bottom:1px solid #f3f4f6;">
                 <div style="display:flex;align-items:center;gap:0.75rem;">
-                    <button onclick="navigateTo('planning')" style="width:2.25rem;height:2.25rem;background:#ecfdf5;border:1.5px solid #a7f3d0;border-radius:0.625rem;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;color:#059669;"><svg class="fleche-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-                    <div><h2 style="font-size:1.1rem;font-weight:800;color:#111827;">Devoirs et Examens</h2><p style="font-size:0.75rem;color:#6b7280;">Tes compositions et ton programme de révisions</p></div>
+                    <button onclick="navigateTo('planning')" aria-label="Retour au planning" data-i18n-aria="work.backToSchedule" style="width:2.25rem;height:2.25rem;background:#ecfdf5;border:1.5px solid #a7f3d0;border-radius:0.625rem;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;color:#059669;"><svg class="fleche-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+                    <div><h2 style="font-size:1.1rem;font-weight:800;color:#111827;" data-i18n="static.99501d185b34">Devoirs et Examens</h2><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.360fbbcaad4d">Tes compositions et ton programme de révisions</p></div>
                 </div>
             </div>
 
@@ -18,52 +18,53 @@
 
             <!-- Onglets -->
             <div style="display:flex;background:#f3f4f6;border-radius:0.875rem;padding:0.25rem;margin-bottom:1rem;">
-                <button id="ongletBtn-devoirs" onclick="devoirsBasculerOnglet('devoirs')" style="flex:1;padding:0.625rem;border-radius:0.75rem;border:none;font-weight:700;font-size:0.85rem;cursor:pointer;">📝 Devoirs</button>
-                <button id="ongletBtn-examens" onclick="devoirsBasculerOnglet('examens')" style="flex:1;padding:0.625rem;border-radius:0.75rem;border:none;font-weight:700;font-size:0.85rem;cursor:pointer;">🎓 Examens</button>
+                <button id="ongletBtn-devoirs" onclick="devoirsBasculerOnglet('devoirs')" style="flex:1;padding:0.625rem;border-radius:0.75rem;border:none;font-weight:700;font-size:0.85rem;cursor:pointer;" data-i18n="static.dc86eb2e1700">📝 Devoirs</button>
+                <button id="ongletBtn-examens" onclick="devoirsBasculerOnglet('examens')" style="flex:1;padding:0.625rem;border-radius:0.75rem;border:none;font-weight:700;font-size:0.85rem;cursor:pointer;" data-i18n="static.76ef0e9091a7">🎓 Examens</button>
             </div>
 
             <!-- Onglet Devoirs -->
             <div id="onglet-devoirs">
                 <div style="background:#ecfdf5;border:1.5px solid #a7f3d0;border-radius:1rem;padding:0.9rem 1rem;margin-bottom:1rem;font-size:0.82rem;color:#065f46;line-height:1.5;">
-                    Photographie (ou colle le texte de) l'emploi du temps de tes devoirs : les heures de composition entrent dans <strong>Mon Planning</strong>, et des heures de révision se posent dans les moments où tu n'es pas en cours.
+                    <span data-i18n="static.f4d3fe913cf9">Photographie (ou colle le texte de) l'emploi du temps de tes devoirs : les heures de composition entrent dans</span> <strong data-i18n="static.eae14daf7b70">Mon Planning</strong><span data-i18n="static.6a5f780c3016">, et des heures de révision se posent dans les moments où tu n'es pas en cours.</span>
                 </div>
 
                 <div style="background:white;border:1.5px solid #e5e7eb;border-radius:1rem;padding:1.1rem;margin-bottom:1rem;">
-                    <label style="font-size:0.85rem;font-weight:700;color:#374151;display:block;margin-bottom:0.6rem;">📷 Le document des devoirs</label>
+                    <label style="font-size:0.85rem;font-weight:700;color:#374151;display:block;margin-bottom:0.6rem;" data-i18n="static.aa7b40410ad0">📷 Le document des devoirs</label>
                     <div onclick="document.getElementById('devoirsFichier').click()" style="border:2px dashed #a7f3d0;border-radius:0.875rem;padding:1.1rem;text-align:center;cursor:pointer;background:#f8fffa;">
                         <p style="margin:0;font-size:1.5rem;">📷</p>
-                        <p style="margin:0.35rem 0 0;font-size:0.85rem;font-weight:700;color:#065f46;">Choisis une photo du document</p>
-                        <p style="margin:0.2rem 0 0;font-size:0.72rem;color:#6b7280;">JPG ou PNG — la lecture se fait dans ton navigateur</p>
+                        <p style="margin:0.35rem 0 0;font-size:0.85rem;font-weight:700;color:#065f46;" data-i18n="static.ed1a90b669ca">Choisis une photo du document</p>
+                        <p style="margin:0.2rem 0 0;font-size:0.72rem;color:#6b7280;" data-i18n="static.dbddfda878a0">JPG, PNG ou PDF — la lecture se fait dans ton navigateur</p>
+                        <p style="margin:0.35rem 0 0;font-size:0.72rem;color:#6b7280;" data-i18n="work.ocrFrenchNote">La lecture automatique prend en charge le français et l’anglais. Vérifie toujours les matières, les dates et les heures détectées.</p>
                     </div>
                     <input type="file" id="devoirsFichier" accept="image/*,application/pdf,.pdf" style="display:none;" onchange="devoirsLireDocument()">
-                    <textarea id="devoirsTexteColle" rows="3" placeholder="…ou colle ici le texte du planning (ex. : Mathématiques — lundi 23/10, 8h00 à 13h00)" style="width:100%;box-sizing:border-box;margin-top:0.6rem;border:1.5px solid #e5e7eb;border-radius:0.75rem;padding:0.6rem;font:inherit;font-size:0.82rem;resize:vertical;"></textarea>
-                    <button type="button" onclick="devoirsLireDocument()" style="width:100%;margin-top:0.6rem;padding:0.75rem;border:none;border-radius:0.8rem;background:linear-gradient(135deg,#059669,#10b981);color:white;font:inherit;font-weight:800;font-size:0.9rem;cursor:pointer;">Lire le document</button>
+                    <textarea id="devoirsTexteColle" rows="3" placeholder="…ou colle ici le texte du planning (ex. : Mathématiques — lundi 23/10, 8h00 à 13h00)" style="width:100%;box-sizing:border-box;margin-top:0.6rem;border:1.5px solid #e5e7eb;border-radius:0.75rem;padding:0.6rem;font:inherit;font-size:0.82rem;resize:vertical;" data-i18n-placeholder="static.0d8837d862eb"></textarea>
+                    <button type="button" onclick="devoirsLireDocument()" style="width:100%;margin-top:0.6rem;padding:0.75rem;border:none;border-radius:0.8rem;background:linear-gradient(135deg,#059669,#10b981);color:white;font:inherit;font-weight:800;font-size:0.9rem;cursor:pointer;" data-i18n="static.fba865f3cf52">Lire le document</button>
                     <p id="devoirsOcrStatut" role="status" aria-live="polite" aria-atomic="true" style="min-height:1.1rem;margin:0.5rem 0 0;font-size:0.78rem;font-weight:650;color:#047857;"></p>
                     <datalist id="devoirsMatiereListe"></datalist>
                 </div>
 
                 <div style="background:white;border:1.5px solid #e5e7eb;border-radius:1rem;padding:1.1rem;margin-bottom:1rem;">
-                    <label style="font-size:0.85rem;font-weight:700;color:#374151;display:block;margin-bottom:0.6rem;">✍️ Ou ajoute un devoir à la main</label>
-                    <label class="focus-sr" for="devManuelMatiere">Matière</label>
-                        <input id="devManuelMatiere" list="devoirsMatiereListe" placeholder="Matière (ex. : Mathématiques)" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:0.75rem;padding:0.6rem;font:inherit;font-size:0.85rem;margin-bottom:0.5rem;">
+                    <label style="font-size:0.85rem;font-weight:700;color:#374151;display:block;margin-bottom:0.6rem;" data-i18n="static.d082deb68aff">✍️ Ou ajoute un devoir à la main</label>
+                    <label class="focus-sr" for="devManuelMatiere" data-i18n="static.f5772f71173b">Matière</label>
+                        <input id="devManuelMatiere" list="devoirsMatiereListe" placeholder="Matière (ex. : Mathématiques)" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:0.75rem;padding:0.6rem;font:inherit;font-size:0.85rem;margin-bottom:0.5rem;" data-i18n-placeholder="static.c6e54a98d633">
                     <div class="devoirs-heures" style="display:flex;gap:0.5rem;">
-                        <label class="focus-sr" for="devManuelDate">Date</label>
+                        <label class="focus-sr" for="devManuelDate" data-i18n="static.99c40ab40592">Date</label>
                         <input id="devManuelDate" type="date" style="flex:1.4;border:1.5px solid #e5e7eb;border-radius:0.75rem;padding:0.6rem;font:inherit;font-size:0.85rem;">
-                        <label class="focus-sr" for="devManuelDebut">Début</label>
+                        <label class="focus-sr" for="devManuelDebut" data-i18n="static.3c48aa2bdf76">Début</label>
                         <input id="devManuelDebut" type="time" style="flex:1;border:1.5px solid #e5e7eb;border-radius:0.75rem;padding:0.6rem;font:inherit;font-size:0.85rem;">
-                        <label class="focus-sr" for="devManuelFin">Fin</label>
+                        <label class="focus-sr" for="devManuelFin" data-i18n="static.5a2af601e7a2">Fin</label>
                         <input id="devManuelFin" type="time" style="flex:1;border:1.5px solid #e5e7eb;border-radius:0.75rem;padding:0.6rem;font:inherit;font-size:0.85rem;">
                     </div>
-                    <button type="button" onclick="devoirsAjouterManuel()" style="width:100%;margin-top:0.6rem;padding:0.7rem;border:1.5px solid #a7f3d0;border-radius:0.8rem;background:#ecfdf5;color:#065f46;font:inherit;font-weight:800;font-size:0.88rem;cursor:pointer;">Ajouter le devoir</button>
+                    <button type="button" onclick="devoirsAjouterManuel()" style="width:100%;margin-top:0.6rem;padding:0.7rem;border:1.5px solid #a7f3d0;border-radius:0.8rem;background:#ecfdf5;color:#065f46;font:inherit;font-weight:800;font-size:0.88rem;cursor:pointer;" data-i18n="static.b18b45ec7e89">Ajouter le devoir</button>
                     <p id="devoirsAjoutStatut" role="status" aria-live="polite" aria-atomic="true" style="min-height:1.1rem;margin:0.5rem 0 0;font-size:0.78rem;font-weight:650;color:#047857;"></p>
                 </div>
 
                 <div style="background:white;border:1.5px solid #e5e7eb;border-radius:1rem;padding:1.1rem;">
-                    <label style="font-size:0.85rem;font-weight:700;color:#374151;display:block;margin-bottom:0.6rem;">📋 Mes devoirs</label>
-                    <div class="devoirs-outils"><label for="devoirsRecherche">Rechercher dans mes devoirs</label>
-                        <input id="devoirsRecherche" type="search" placeholder="Chercher une matière" oninput="devoirsRendre()">
-                        <label for="devoirsFiltre">Afficher</label><select id="devoirsFiltre" onchange="devoirsRendre()">
-                            <option value="tous">À venir et passés</option><option value="avenir">À venir</option><option value="passes">Passés</option>
+                    <label style="font-size:0.85rem;font-weight:700;color:#374151;display:block;margin-bottom:0.6rem;" data-i18n="static.2b6cbff81667">📋 Mes devoirs</label>
+                    <div class="devoirs-outils"><label for="devoirsRecherche" data-i18n="static.c1fa1bda4915">Rechercher dans mes devoirs</label>
+                        <input id="devoirsRecherche" type="search" placeholder="Chercher une matière" oninput="devoirsRendre()" data-i18n-placeholder="static.e259f5f83914">
+                        <label for="devoirsFiltre" data-i18n="static.e5adbe81e8aa">Afficher</label><select id="devoirsFiltre" onchange="devoirsRendre()">
+                            <option value="tous" data-i18n="static.5adeace51593">À venir et passés</option><option value="avenir" data-i18n="static.4b563878b404">À venir</option><option value="passes" data-i18n="static.52147fd96a6c">Passés</option>
                         </select></div>
                     <div id="devoirsListe" style="display:flex;flex-direction:column;gap:0.5rem;"></div>
                 </div>
@@ -72,44 +73,45 @@
             <!-- Onglet Examens -->
             <div id="onglet-examens" style="display:none;">
                 <div style="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:1rem;padding:0.9rem 1rem;margin-bottom:1rem;font-size:0.82rem;color:#134e4a;line-height:1.55;">
-                    Ajoute les dates et les heures de tes examens dès que tu les connais. Les révisions commencent au plus tôt <strong>14 jours avant chaque épreuve</strong>. Pendant la semaine qui précède, ton planning ne contient plus que des <strong>révisions et des exercices</strong> sur les matières à examiner — plus de CAS, ni mémoire, ni évaluation interne. La semaine des épreuves, chaque examen apparaît à son heure, avec quelques révisions pour ce qui reste à composer : <strong>une matière composée n'est plus jamais révisée</strong>. Après la dernière épreuve, ton planning redevient normal tout seul.
+                    <span data-i18n="static.a77c32aa95fc">Ajoute les dates et les heures de tes examens dès que tu les connais. Les révisions commencent au plus tôt</span> <strong data-i18n="static.e1d75879254a">14 jours avant chaque épreuve</strong><span data-i18n="static.2fd5ea871d23">. Pendant la semaine qui précède, ton planning ne contient plus que des</span> <strong data-i18n="static.e3b23fcf9e1e">révisions et des exercices</strong> <span data-i18n="static.06815c2b132b">sur les matières à examiner — plus de CAS, ni mémoire, ni évaluation interne. La semaine des épreuves, chaque examen apparaît à son heure, avec quelques révisions pour ce qui reste à composer :</span> <strong data-i18n="static.15f4ccdc343e">une matière composée n'est plus jamais révisée</strong><span data-i18n="static.0c105c372eb0">. Après la dernière épreuve, ton planning redevient normal tout seul.</span>
                 </div>
 
                 <div style="background:white;border:1.5px solid #e5e7eb;border-radius:1rem;padding:1.1rem;margin-bottom:1rem;">
-                    <label style="font-size:0.85rem;font-weight:700;color:#374151;display:block;margin-bottom:0.6rem;">📷 Le planning des examens</label>
+                    <label style="font-size:0.85rem;font-weight:700;color:#374151;display:block;margin-bottom:0.6rem;" data-i18n="static.e3ef0522dbea">📷 Le planning des examens</label>
                     <div onclick="document.getElementById('devoirsFichierExam').click()" style="border:2px dashed #99f6e4;border-radius:0.875rem;padding:1.1rem;text-align:center;cursor:pointer;background:#f8fffe;">
                         <p style="margin:0;font-size:1.5rem;">📷</p>
-                        <p style="margin:0.35rem 0 0;font-size:0.85rem;font-weight:700;color:#134e4a;">Choisis une photo du planning</p>
-                        <p style="margin:0.2rem 0 0;font-size:0.72rem;color:#6b7280;">JPG ou PNG — la lecture se fait dans ton navigateur</p>
+                        <p style="margin:0.35rem 0 0;font-size:0.85rem;font-weight:700;color:#134e4a;" data-i18n="static.67965a1a6359">Choisis une photo du planning</p>
+                        <p style="margin:0.2rem 0 0;font-size:0.72rem;color:#6b7280;" data-i18n="static.dbddfda878a0">JPG, PNG ou PDF — la lecture se fait dans ton navigateur</p>
+                        <p style="margin:0.35rem 0 0;font-size:0.72rem;color:#6b7280;" data-i18n="work.ocrFrenchNote">La lecture automatique prend en charge le français et l’anglais. Vérifie toujours les matières, les dates et les heures détectées.</p>
                     </div>
                     <input type="file" id="devoirsFichierExam" accept="image/*,application/pdf,.pdf" style="display:none;" onchange="devoirsLireDocument('examens')">
-                    <textarea id="devoirsTexteColleExam" rows="3" placeholder="…ou colle ici le texte du planning (ex. : Physique — mardi 24/10, 8h00 à 10h00)" style="width:100%;box-sizing:border-box;margin-top:0.6rem;border:1.5px solid #e5e7eb;border-radius:0.75rem;padding:0.6rem;font:inherit;font-size:0.82rem;resize:vertical;"></textarea>
-                    <button type="button" onclick="devoirsLireDocument('examens')" style="width:100%;margin-top:0.6rem;padding:0.75rem;border:none;border-radius:0.8rem;background:linear-gradient(135deg,#0d9488,#10b981);color:white;font:inherit;font-weight:800;font-size:0.9rem;cursor:pointer;">Lire le planning</button>
+                    <textarea id="devoirsTexteColleExam" rows="3" placeholder="…ou colle ici le texte du planning (ex. : Physique — mardi 24/10, 8h00 à 10h00)" style="width:100%;box-sizing:border-box;margin-top:0.6rem;border:1.5px solid #e5e7eb;border-radius:0.75rem;padding:0.6rem;font:inherit;font-size:0.82rem;resize:vertical;" data-i18n-placeholder="static.e662d30172d2"></textarea>
+                    <button type="button" onclick="devoirsLireDocument('examens')" style="width:100%;margin-top:0.6rem;padding:0.75rem;border:none;border-radius:0.8rem;background:linear-gradient(135deg,#0d9488,#10b981);color:white;font:inherit;font-weight:800;font-size:0.9rem;cursor:pointer;" data-i18n="static.972e57d8a810">Lire le planning</button>
                     <p id="exaOcrStatut" role="status" aria-live="polite" aria-atomic="true" style="min-height:1.1rem;margin:0.5rem 0 0;font-size:0.78rem;font-weight:650;color:#047857;"></p>
                 </div>
 
                 <div style="background:white;border:1.5px solid #e5e7eb;border-radius:1rem;padding:1.1rem;margin-bottom:1rem;">
-                    <label style="font-size:0.85rem;font-weight:700;color:#374151;display:block;margin-bottom:0.6rem;">✍️ Ou ajoute un examen à la main</label>
-                    <label class="focus-sr" for="exaManuelMatiere">Matière</label>
-                        <input id="exaManuelMatiere" list="devoirsMatiereListe" placeholder="Matière (ex. : Physique)" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:0.75rem;padding:0.6rem;font:inherit;font-size:0.85rem;margin-bottom:0.5rem;">
+                    <label style="font-size:0.85rem;font-weight:700;color:#374151;display:block;margin-bottom:0.6rem;" data-i18n="static.4c3f45d4629d">✍️ Ou ajoute un examen à la main</label>
+                    <label class="focus-sr" for="exaManuelMatiere" data-i18n="static.f5772f71173b">Matière</label>
+                        <input id="exaManuelMatiere" list="devoirsMatiereListe" placeholder="Matière (ex. : Physique)" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:0.75rem;padding:0.6rem;font:inherit;font-size:0.85rem;margin-bottom:0.5rem;" data-i18n-placeholder="static.d042a31a6c03">
                     <div class="devoirs-heures" style="display:flex;gap:0.5rem;">
-                        <label class="focus-sr" for="exaManuelDate">Date</label>
+                        <label class="focus-sr" for="exaManuelDate" data-i18n="static.99c40ab40592">Date</label>
                         <input id="exaManuelDate" type="date" style="flex:1.4;border:1.5px solid #e5e7eb;border-radius:0.75rem;padding:0.6rem;font:inherit;font-size:0.85rem;">
-                        <label class="focus-sr" for="exaManuelDebut">Début</label>
+                        <label class="focus-sr" for="exaManuelDebut" data-i18n="static.3c48aa2bdf76">Début</label>
                         <input id="exaManuelDebut" type="time" style="flex:1;border:1.5px solid #e5e7eb;border-radius:0.75rem;padding:0.6rem;font:inherit;font-size:0.85rem;">
-                        <label class="focus-sr" for="exaManuelFin">Fin</label>
+                        <label class="focus-sr" for="exaManuelFin" data-i18n="static.5a2af601e7a2">Fin</label>
                         <input id="exaManuelFin" type="time" style="flex:1;border:1.5px solid #e5e7eb;border-radius:0.75rem;padding:0.6rem;font:inherit;font-size:0.85rem;">
                     </div>
-                    <button type="button" onclick="devoirsAjouterManuel()" style="width:100%;margin-top:0.6rem;padding:0.7rem;border:1.5px solid #99f6e4;border-radius:0.8rem;background:#f0fdfa;color:#134e4a;font:inherit;font-weight:800;font-size:0.88rem;cursor:pointer;">Ajouter l'examen</button>
+                    <button type="button" onclick="devoirsAjouterManuel()" style="width:100%;margin-top:0.6rem;padding:0.7rem;border:1.5px solid #99f6e4;border-radius:0.8rem;background:#f0fdfa;color:#134e4a;font:inherit;font-weight:800;font-size:0.88rem;cursor:pointer;" data-i18n="static.8ac4c6df133f">Ajouter l'examen</button>
                     <p id="exaAjoutStatut" role="status" aria-live="polite" aria-atomic="true" style="min-height:1.1rem;margin:0.5rem 0 0;font-size:0.78rem;font-weight:650;color:#047857;"></p>
                 </div>
 
                 <div style="background:white;border:1.5px solid #e5e7eb;border-radius:1rem;padding:1.1rem;">
-                    <label style="font-size:0.85rem;font-weight:700;color:#374151;display:block;margin-bottom:0.6rem;">🎓 Mes examens</label>
-                    <div class="devoirs-outils"><label for="examensRecherche">Rechercher dans mes examens</label>
-                        <input id="examensRecherche" type="search" placeholder="Chercher une matière" oninput="devoirsRendre()">
-                        <label for="examensFiltre">Afficher</label><select id="examensFiltre" onchange="devoirsRendre()">
-                            <option value="tous">À venir et passés</option><option value="avenir">À venir</option><option value="passes">Passés</option>
+                    <label style="font-size:0.85rem;font-weight:700;color:#374151;display:block;margin-bottom:0.6rem;" data-i18n="static.10261329a213">🎓 Mes examens</label>
+                    <div class="devoirs-outils"><label for="examensRecherche" data-i18n="static.b1885604615c">Rechercher dans mes examens</label>
+                        <input id="examensRecherche" type="search" placeholder="Chercher une matière" oninput="devoirsRendre()" data-i18n-placeholder="static.e259f5f83914">
+                        <label for="examensFiltre" data-i18n="static.e5adbe81e8aa">Afficher</label><select id="examensFiltre" onchange="devoirsRendre()">
+                            <option value="tous" data-i18n="static.5adeace51593">À venir et passés</option><option value="avenir" data-i18n="static.4b563878b404">À venir</option><option value="passes" data-i18n="static.52147fd96a6c">Passés</option>
                         </select></div>
                     <div id="examensListe" style="display:flex;flex-direction:column;gap:0.5rem;"></div>
                 </div>

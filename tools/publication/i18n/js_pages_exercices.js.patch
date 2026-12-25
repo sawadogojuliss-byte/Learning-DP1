@@ -1,0 +1,309 @@
+--- a/js/pages/exercices.js
++++ b/js/pages/exercices.js
+@@ -17,6 +17,12 @@ let exoDuration = 60;
+ let planifyTarget = null;
+ let exoFiltre = 'tous';
+ const EXO_DRAFT_KEY = 'studyPlanIB_exoBrouillon';
++function exoTr(key, fallback, values) {
++    return typeof window !== 'undefined' && window.StudyplanI18n ? window.StudyplanI18n.t(key, values) : fallback.replace(/\{(\w+)\}/g, function (_, k) { return values && values[k] != null ? String(values[k]) : _; });
++}
++function exoTexte(fr, en) {
++    return typeof window !== 'undefined' && window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' ? en : fr;
++}
+ function exoEscape(value) {
+     return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+         .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+@@ -87,7 +93,7 @@ function exoRestants() { return exercices.filter(e => !e.done); }
+ function exoMajBadge() {
+     const restant = exoRestants().length;
+     const badge = document.getElementById('exoCountBadge');
+-    if (badge) badge.textContent = restant + ' exercice' + (restant > 1 ? 's' : '') + ' à faire';
++    if (badge) badge.textContent = exoTr(restant > 1 ? 'exo.many' : 'exo.one', restant > 1 ? '{count} exercices à faire' : '{count} exercice à faire', { count: restant });
+ }
+ 
+ /* Le filtre ne modifie jamais les exercices : on peut toujours revenir
+@@ -169,7 +175,7 @@ function buildExoSubjectGrid() {
+     if (!grid) return;
+     grid.innerHTML = allSubj.map((s, i) =>
+         '<button type="button" onclick="selectExoSubject(' + i + ')" data-exo-idx="' + i + '" aria-pressed="' + (selectedExoSubject?.name === s.name) + '" style="display:flex;align-items:center;gap:0.375rem;padding:0.5rem 0.875rem;min-height:44px;border-radius:9999px;border:2px solid ' + (selectedExoSubject?.name === s.name ? '#047857' : '#e5e7eb') + ';background:' + (selectedExoSubject?.name === s.name ? '#ecfdf5' : 'white') + ';cursor:pointer;font-size:0.8rem;font-weight:600;color:#374151;">' +
+-        '<span>' + iconeHtml(s.icon, '1.15rem') + '</span><span>' + exoEscape(s.name) + '</span></button>'
++        '<span>' + iconeHtml(s.icon, '1.15rem') + '</span><span>' + exoEscape(typeof subjectDisplayName === 'function' ? subjectDisplayName(s.name) : s.name) + '</span></button>'
+     ).join('');
+ }
+ 
+@@ -221,9 +227,9 @@ function showUploadedFile(file) {
+     el.style.display = 'flex';
+     el.replaceChildren();
+     const name = document.createElement('strong');
+-    name.textContent = '📎 ' + file.name + ' (référence, fichier non conservé)';
++    name.textContent = exoTr('exo.reference', '📎 {name} (référence, fichier non conservé)', { name: file.name });
+     const clear = document.createElement('button');
+-    clear.type = 'button'; clear.textContent = 'Retirer'; clear.setAttribute('aria-label', 'Retirer la référence du fichier');
++    clear.type = 'button'; clear.textContent = exoTr('exo.remove', 'Retirer'); clear.setAttribute('aria-label', exoTr('exo.removeReference', 'Retirer la référence du fichier'));
+     clear.style.cssText = 'margin-left:auto;background:none;border:none;cursor:pointer;color:#dc2626;min-height:44px;';
+     clear.addEventListener('click', clearUpload);
+     el.append(name, clear);
+@@ -242,9 +248,9 @@ function addExercice() {
+     const filename = fileEl.getAttribute('data-filename') || null;
+     const deadline = document.getElementById('exoDeadline').value;
+ 
+-    if (!selectedExoSubject) { exoSignalerErreur('matiere', 'Choisis une matière avant d’ajouter cet exercice.'); return; }
+-    if (!text && !filename) { exoSignalerErreur('contenu', 'Décris ton exercice ou choisis un fichier.'); return; }
+-    if (!exoLireDate(deadline) || deadline < exoDateLocale()) { exoSignalerErreur('date', 'Choisis une date limite valide, aujourd’hui ou plus tard.'); return; }
++    if (!selectedExoSubject) { exoSignalerErreur('matiere', exoTr('exo.selectSubject', 'Choisis une matière avant d’ajouter cet exercice.')); return; }
++    if (!text && !filename) { exoSignalerErreur('contenu', exoTr('exo.describe', 'Décris ton exercice ou choisis un fichier.')); return; }
++    if (!exoLireDate(deadline) || deadline < exoDateLocale()) { exoSignalerErreur('date', exoTr('exo.validDate', 'Choisis une date limite valide, aujourd’hui ou plus tard.')); return; }
+ 
+     const exo = {
+         id: exoNouveauId(),
+@@ -278,7 +284,7 @@ function addExercice() {
+ function showExoSuccess() {
+     const toast = document.createElement('div');
+     toast.style.cssText = 'position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);background:linear-gradient(to right,#10b981,#059669);color:white;padding:0.875rem 1.5rem;border-radius:0.875rem;font-weight:700;font-size:0.9rem;z-index:200;box-shadow:0 8px 20px rgba(16,185,129,0.4);animation:fadeInUp 0.3s ease-out;';
+-    toast.textContent = '✅ Exercice ajouté avec succès !';
++    toast.textContent = exoTr('exo.added', '✅ Exercice ajouté avec succès !');
+     document.body.appendChild(toast);
+     setTimeout(() => toast.remove(), 2500);
+ }
+@@ -303,7 +309,7 @@ function renderExoList() {
+     const visibles = exercices.filter(e => exoFiltre === 'tous' || (exoFiltre === 'faits' ? !!e.done : !e.done));
+     if (!visibles.length) {
+         container.innerHTML = '<p style="text-align:center;padding:2rem 1rem;color:#6b7280;">' +
+-            (exoFiltre === 'faits' ? 'Aucun exercice fait pour l’instant.' : 'Aucun exercice à faire.') + '</p>';
++            (exoFiltre === 'faits' ? exoTr('exo.noDone', 'Aucun exercice fait pour l’instant.') : exoTr('exo.noTodo', 'Aucun exercice à faire.')) + '</p>';
+         return;
+     }
+     const sorted = visibles.slice().sort((a, b) =>
+@@ -315,31 +321,31 @@ function renderExoList() {
+         const days = dl ? Math.round((dl - exoLireDate(today)) / 86400000) : NaN;
+         const urgency = days < 0 ? '#dc2626' : days <= 1 ? '#dc2626' : days <= 3 ? '#d97706' : '#059669';
+         const urgencyBg = days <= 1 ? '#fef2f2' : days <= 3 ? '#fffbeb' : '#ecfdf5';
+-        const urgencyLabel = !dl ? 'Date à vérifier' : days < 0 ? '⚠️ En retard depuis ' + (-days) + 'j' : days === 0 ? '⚠️ Aujourd’hui' : days === 1 ? '⏰ Demain' : 'Dans ' + days + 'j';
++        const urgencyLabel = !dl ? exoTr('exo.dateCheck', 'Date à vérifier') : days < 0 ? exoTr('exo.overdue', '⚠️ En retard depuis {days}j', {days: -days}) : days === 0 ? exoTr('exo.today', '⚠️ Aujourd’hui') : days === 1 ? exoTr('exo.tomorrow', '⏰ Demain') : exoTr('exo.inDays', 'Dans {days}j', {days: days});
+         const dur = exo.duration >= 60 ? Math.floor(exo.duration/60)+'h'+(exo.duration%60?exo.duration%60+'min':'') : exo.duration+'min';
+         const id = exoEscape(exo.id);
+         const legacy = !exo.done && exo.scheduledSlot && typeof customEvents !== 'undefined' &&
+             customEvents.some(e => e && e.exoId === exo.id && !e.date);
+-        const note = exo.filename ? '📎 Référence : ' + exo.filename + ' (fichier non conservé)' : String(exo.text || '').substring(0, 85);
++        const note = exo.filename ? exoTr('exo.fileNote', '📎 Référence : {name} (fichier non conservé)', {name: exo.filename}) : String(exo.text || '').substring(0, 85);
+         return '<div class="exo-liste-carte" style="margin-bottom:0.875rem;' + (exo.done ? 'background:#f0fdf4;border-color:#a7f3d0;' : '') + '">' +
+             '<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:0.75rem;gap:0.5rem;">' +
+             '<div style="display:flex;align-items:center;gap:0.625rem;min-width:0;">' +
+             '<span style="font-size:1.5rem;">' + iconeHtml(exo.subjectIcon, '1.5rem') + '</span>' +
+-            '<div style="min-width:0;"><p style="font-weight:700;color:#111827;font-size:0.9rem;overflow-wrap:anywhere;">' + exoEscape(exo.subject) + '</p>' +
++            '<div style="min-width:0;"><p style="font-weight:700;color:#111827;font-size:0.9rem;overflow-wrap:anywhere;">' + exoEscape(typeof subjectDisplayName === 'function' ? subjectDisplayName(exo.subject) : exo.subject) + '</p>' +
+             '<p style="font-size:0.75rem;color:#6b7280;overflow-wrap:anywhere;">' + exoEscape(note) + '</p></div></div>' +
+-            '<button type="button" data-exo-action="supprimer" data-exo-id="' + id + '" aria-label="Supprimer cet exercice (annulation possible)" style="background:#fef2f2;border:none;border-radius:0.5rem;min-width:44px;min-height:44px;cursor:pointer;color:#dc2626;">✕</button>' +
++            '<button type="button" data-exo-action="supprimer" data-exo-id="' + id + '" aria-label="' + exoEscape(exoTr('exo.delete', 'Supprimer cet exercice (annulation possible)')) + '" style="background:#fef2f2;border:none;border-radius:0.5rem;min-width:44px;min-height:44px;cursor:pointer;color:#dc2626;">✕</button>' +
+             '</div>' +
+             '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">' +
+             '<div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
+             '<span style="background:#f3f4f6;border-radius:9999px;padding:0.25rem 0.625rem;font-size:0.75rem;font-weight:600;color:#374151;">⏱️ ' + exoEscape(dur) + '</span>' +
+-            (exo.done ? '<span style="background:#dcfce7;color:#166534;border-radius:9999px;padding:0.25rem 0.625rem;font-size:0.75rem;font-weight:700;">✓ Fait</span>' : '<span style="background:' + urgencyBg + ';color:' + urgency + ';border-radius:9999px;padding:0.25rem 0.625rem;font-size:0.75rem;font-weight:700;">' + exoEscape(urgencyLabel) + '</span>') +
+-            (!exo.done && exo.scheduledSlot && !legacy ? '<span style="background:#ecfdf5;color:#059669;border-radius:9999px;padding:0.25rem 0.625rem;font-size:0.75rem;font-weight:600;">✓ Planifié</span>' : '') +
+-            (legacy ? '<span style="background:#fffbeb;color:#92400e;border-radius:9999px;padding:0.25rem 0.625rem;font-size:0.75rem;">Ancien créneau à dater : replanifie</span>' : '') +
++            (exo.done ? '<span style="background:#dcfce7;color:#166534;border-radius:9999px;padding:0.25rem 0.625rem;font-size:0.75rem;font-weight:700;">' + exoTr('exo.done', '✓ Fait') + '</span>' : '<span style="background:' + urgencyBg + ';color:' + urgency + ';border-radius:9999px;padding:0.25rem 0.625rem;font-size:0.75rem;font-weight:700;">' + exoEscape(urgencyLabel) + '</span>') +
++            (!exo.done && exo.scheduledSlot && !legacy ? '<span style="background:#ecfdf5;color:#059669;border-radius:9999px;padding:0.25rem 0.625rem;font-size:0.75rem;font-weight:600;">' + exoTr('exo.scheduled', '✓ Planifié') + '</span>' : '') +
++            (legacy ? '<span style="background:#fffbeb;color:#92400e;border-radius:9999px;padding:0.25rem 0.625rem;font-size:0.75rem;">' + exoTr('exo.legacy', 'Ancien créneau à dater : replanifie') + '</span>' : '') +
+             '</div>' +
+             '<div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">' +
+-            '<button type="button" data-exo-action="fait" data-exo-id="' + id + '" data-exo-fait="' + id + '" aria-pressed="' + !!exo.done + '" aria-label="' + (exo.done ? 'Remettre cet exercice à faire' : 'Marquer cet exercice comme fait') + '" style="background:' + (exo.done ? 'white' : '#ecfdf5') + ';color:#047857;border:1px solid #a7f3d0;border-radius:0.625rem;padding:0.375rem 0.75rem;min-height:44px;font-size:0.75rem;font-weight:700;cursor:pointer;">' + (exo.done ? '↩ À faire' : '✓ Fait') + '</button>' +
++            '<button type="button" data-exo-action="fait" data-exo-id="' + id + '" data-exo-fait="' + id + '" aria-pressed="' + !!exo.done + '" aria-label="' + exoEscape(exo.done ? exoTr('exo.markTodo', 'Remettre cet exercice à faire') : exoTr('exo.markDone', 'Marquer cet exercice comme fait')) + '" style="background:' + (exo.done ? 'white' : '#ecfdf5') + ';color:#047857;border:1px solid #a7f3d0;border-radius:0.625rem;padding:0.375rem 0.75rem;min-height:44px;font-size:0.75rem;font-weight:700;cursor:pointer;">' + (exo.done ? exoTr('exo.todoButton', '↩ À faire') : exoTr('exo.done', '✓ Fait')) + '</button>' +
+             (exo.done ? '' : '<button type="button" data-exo-action="planifier" data-exo-id="' + id + '" style="background:linear-gradient(to right,#10b981,#059669);color:white;border:none;border-radius:0.625rem;padding:0.375rem 0.75rem;min-height:44px;font-size:0.75rem;font-weight:700;cursor:pointer;">' +
+-            (exo.scheduledSlot ? '📅 Replanifier' : '+ Planifier') + '</button>') +
++            (exo.scheduledSlot ? exoTr('exo.reschedule', '📅 Replanifier') : exoTr('exo.schedule', '+ Planifier')) + '</button>') +
+             '</div></div></div>';
+     }).join('');
+ }
+@@ -358,7 +364,7 @@ function deleteExo(id) {
+         if (typeof renderPlanning === 'function' && document.getElementById('eventsContainer')) renderPlanning();
+     }
+     suppressionAvecAnnulation({
+-        message: 'Exercice « ' + exercice.subject + ' » supprimé · Annuler',
++        message: exoTexte('Exercice « ', 'Exercise “') + exercice.subject + exoTexte(' » supprimé · Annuler', '” deleted · Undo'),
+         retirer: function () {
+             exercices = exercices.filter(e => e.id !== id);
+             if (lies.length && typeof customEvents !== 'undefined') {
+@@ -381,10 +387,15 @@ function deleteExo(id) {
+ 
+ /* Présentation uniquement : les créneaux, leurs identifiants et leur sauvegarde
+    restent calculés par le moteur public. */
++function exoDateAffichee(part) {
++    const date = part && part.dateKey && exoLireDate(part.dateKey);
++    return date ? date.toLocaleDateString(exoTexte('fr-FR', 'en-GB'), {weekday:'short', day:'numeric', month:'long'}) : (part && part.dateStr || '');
++}
++
+ function exoCarteParties(parties) {
+     return '<span class="ed-slot-parts">' + parties.map(function (part, i) {
+         return '<span class="ed-slot-part"><span class="ed-slot-number">' + (i + 1) + '</span>' +
+-            '<span class="ed-slot-part-info"><strong>' + exoEscape(part.dateStr) + '</strong>' +
++            '<span class="ed-slot-part-info"><strong>' + exoEscape(exoDateAffichee(part)) + '</strong>' +
+             '<span>' + exoEscape(part.startTime) + ' <span aria-hidden="true">–</span> ' + exoEscape(part.endTime) + '</span></span></span>';
+     }).join('') + '</span>';
+ }
+@@ -395,17 +406,17 @@ function exoCarteProposition(slot, index, id, numero) {
+     const attrs = ' data-exo-action="creneau" data-exo-id="' + exoEscape(id) +
+         '" data-exo-slot="' + index + '" data-exo-date="' + exoEscape(slot.dateKey) +
+         '" data-exo-time="' + exoEscape(slot.startTime) + '"';
+-    const periode = nombre > 1 ? '<small class="ed-slot-range">Du ' + exoEscape(slot.parts[0].dateStr) + ' au ' + exoEscape(slot.parts[nombre - 1].dateStr) + '</small>' : '';
+-    const titre = '<span><strong>Proposition ' + numero + '</strong><small>' + nombre + ' ' +
+-        (nombre > 1 ? 'séances' : 'séance') + ' · ' + temps + ' min au total</small>' + periode + '</span>';
++    const periode = nombre > 1 ? '<small class="ed-slot-range">' + exoTexte('Du ', 'From ') + exoEscape(exoDateAffichee(slot.parts[0])) + exoTexte(' au ', ' to ') + exoEscape(exoDateAffichee(slot.parts[nombre - 1])) + '</small>' : '';
++    const titre = '<span><strong>' + exoTexte('Proposition ', 'Option ') + numero + '</strong><small>' + nombre + ' ' +
++        exoTexte(nombre > 1 ? 'séances' : 'séance', nombre > 1 ? 'sessions' : 'session') + ' · ' + temps + exoTexte(' min au total', ' min total') + '</small>' + periode + '</span>';
+     if (nombre > 1) {
+         return '<details class="ed-slot-details"><summary class="ed-slot-option-head">' + titre +
+-            '<span class="ed-slot-expand"><span class="ed-expand-closed">Voir les séances</span><span class="ed-expand-short">Détails</span><span class="ed-expand-open">Masquer</span> <span class="ed-expand-arrow" aria-hidden="true">⌄</span></span></summary>' +
++            '<span class="ed-slot-expand"><span class="ed-expand-closed">'+exoTexte("Voir les séances","View sessions")+'</span><span class="ed-expand-short">'+exoTexte("Détails","Details")+'</span><span class="ed-expand-open">'+exoTexte("Masquer","Hide")+'</span> <span class="ed-expand-arrow" aria-hidden="true">⌄</span></span></summary>' +
+             '<div class="ed-slot-details-body">' + exoCarteParties(slot.parts) +
+-            '<button type="button"' + attrs + ' class="ed-slot-confirm">Choisir ce créneau <span aria-hidden="true">→</span></button></div></details>';
++            '<button type="button"' + attrs + ' class="ed-slot-confirm">'+exoTexte("Choisir ce créneau ","Choose this time slot ")+'<span aria-hidden="true">→</span></button></div></details>';
+     }
+     return '<button type="button"' + attrs + ' class="slot-chip ed-slot-option">' +
+-        '<span class="ed-slot-option-head">' + titre + '<span class="ed-slot-choose">Choisir <span aria-hidden="true">↗</span></span></span>' +
++        '<span class="ed-slot-option-head">' + titre + '<span class="ed-slot-choose">'+exoTexte("Choisir ","Choose ")+'<span aria-hidden="true">↗</span></span></span>' +
+         exoCarteParties(slot.parts) + '</button>';
+ }
+ 
+@@ -423,14 +434,14 @@ function exoCartePlanifiee(libelle) {
+             const m = /^P\d+\s+(.+?)\s+(\d{2}:\d{2})[–-](\d{2}:\d{2})$/.exec(texte);
+             return m ? {dateStr:m[1], startTime:m[2], endTime:m[3]} : null;
+         });
+-        if (lus.every(Boolean)) { parties = lus; minutes = multi[1] === multi[2] ? multi[2] + ' min au total' : multi[1] + '/' + multi[2] + ' min'; }
++        if (lus.every(Boolean)) { parties = lus; minutes = multi[1] === multi[2] ? multi[2] + exoTexte(' min au total', ' min total') : multi[1] + '/' + multi[2] + ' min'; }
+     } else {
+         const simple = /^(.+?) · (\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})\s*\((\d+) min\)$/.exec(brut);
+         if (simple) { parties = [{dateStr:simple[1], startTime:simple[2], endTime:simple[3]}]; minutes = simple[4] + ' min'; }
+     }
+-    const detail = parties.length ? parties.length + ' ' + (parties.length > 1 ? 'séances' : 'séance') + ' · ' + minutes : 'Détails de ton créneau';
++    const detail = parties.length ? parties.length + ' ' + exoTexte(parties.length > 1 ? 'séances' : 'séance', parties.length > 1 ? 'sessions' : 'session') + ' · ' + minutes : exoTexte("Détails de ton créneau","Time slot details");
+     return '<div class="ed-scheduled"><div class="ed-scheduled-head"><span class="ed-scheduled-check" aria-hidden="true">✓</span>' +
+-        '<span><strong>Exercice planifié</strong><small>' + exoEscape(detail) + '</small></span></div>' +
++        '<span><strong>'+exoTexte("Exercice planifié","Exercise scheduled")+'</strong><small>' + exoEscape(detail) + '</small></span></div>' +
+         (parties.length ? exoCarteParties(parties) : '<p class="ed-slot-fallback">' + exoEscape(brut) + '</p>') + '</div>';
+ }
+ 
+@@ -465,8 +476,8 @@ function exoPlanRepartition(exo, nombre, minutes) {
+ function exoPlanResume(durees) {
+     if (!durees || !durees.length) return '';
+     const n=durees.length, premiere=durees[0], derniere=durees[n-1];
+-    if (premiere===derniere) return n+' séance'+(n>1?'s':'')+' de '+exoPlanDuree(premiere);
+-    return (n-1)+' séance'+(n-1>1?'s':'')+' de '+exoPlanDuree(premiere)+' et 1 séance de '+exoPlanDuree(derniere);
++    if (premiere===derniere) return n+exoTexte(' séance'+(n>1?'s':''), n>1?' sessions':' session')+exoTexte(' de ', ' of ')+exoPlanDuree(premiere);
++    return (n-1)+exoTexte(' séance'+(n-1>1?'s':''), n-1>1?' sessions':' session')+exoTexte(' de ',' of ')+exoPlanDuree(premiere)+exoTexte(' et 1 séance de ',' and 1 session of ')+exoPlanDuree(derniere);
+ }
+ function exoPlanConseil(exo) {
+     const total=exoPlanTotal(exo);
+@@ -544,7 +555,7 @@ function exoPlanSynchroniser(champ) {
+     select.disabled=!possibles.length;
+     const durees=exoPlanRepartition(exo,etat.nombre,etat.minutes);
+     const hint=document.getElementById('exoPlanRepartition');
+-    if (hint) hint.textContent=durees ? 'Total choisi : '+exoPlanDuree(total)+' · '+exoPlanResume(durees)+'.' : 'Choisis entre 1 et 8 séances d’au moins 15 minutes chacune.';
++    if (hint) hint.textContent=durees ? exoTexte("Total choisi : ","Selected total: ")+exoPlanDuree(total)+' · '+exoPlanResume(durees)+'.' : exoTexte("Choisis entre 1 et 8 séances d’au moins 15 minutes chacune.","Choose between 1 and 8 sessions of at least 15 minutes each.");
+     const erreur=document.getElementById('exoPlanErreur'); if (erreur) erreur.textContent='';
+     const resultat=document.querySelector('#planifierContent .epn-results'); if (resultat) resultat.remove();
+ }
+@@ -554,7 +565,7 @@ function exoPlanEnregistrer(exo, signature, nombre, minutes) {
+     // Les places peuvent changer pendant la consultation : tout recalculer.
+     const option = exoPlanPropositions(exo, nombre, minutes).find(p=>p.signature===signature);
+     if (!option) {
+-        exoPlanEtat.message = 'Ces horaires ne sont plus disponibles. Relance la recherche : rien n’a été modifié.';
++        exoPlanEtat.message = exoTexte("Ces horaires ne sont plus disponibles. Relance la recherche : rien n’a été modifié.","These times are no longer available. Search again; nothing has been changed.");
+         exoPlanEtat.options = null; renderPlanifier(); return false;
+     }
+     const avant = customEvents.slice(), ancien = {slot:exo.scheduledSlot, version:exo.planVersion, minutes:exo.planMinutes, etat:exo.etatAt};
+@@ -582,11 +593,11 @@ function exoPlanEnregistrer(exo, signature, nombre, minutes) {
+     } catch (e) {
+         customEvents=avant; exo.scheduledSlot=ancien.slot; exo.planVersion=ancien.version; exo.planMinutes=ancien.minutes; exo.etatAt=ancien.etat;
+         try { refreshPlanningAfterExercise(); } catch (ignore) {}
+-        exoPlanEtat.message='Ces séances ne peuvent plus être placées sans chevauchement. Rien n’a été changé : essaie une autre proposition.'; renderPlanifier(); return false;
++        exoPlanEtat.message=exoTexte("Ces séances ne peuvent plus être placées sans chevauchement. Rien n’a été changé : essaie une autre proposition.","These sessions can no longer be scheduled without overlapping. Nothing has changed; try another suggestion."); renderPlanifier(); return false;
+     }
+     exoPlanEtat={id:exo.id,termine:true}; planifyTarget=exo.id;
+     exoMajBadge(); renderPlanifier(); renderExoList();
+-    if (typeof v3Toast==='function') v3Toast('Tes séances sont ajoutées au planning.', 'success');
++    if (typeof v3Toast==='function') v3Toast(exoTexte("Tes séances sont ajoutées au planning.","Your sessions have been added to the schedule."), 'success');
+     return true;
+ }
+ function exoPlanAction(action, id, btn) {
+@@ -616,7 +627,7 @@ function exoPlanAction(action, id, btn) {
+     } else if (action==='calcul') {
+         const nombre=Number(document.getElementById('exoPlanNombre').value), minutes=Number(document.getElementById('exoPlanMinutes').value);
+         if (!exoPlanRepartition(exo,nombre,minutes)) {
+-            const erreur=document.getElementById('exoPlanErreur'); erreur.textContent='Choisis entre 1 et 8 séances d’au moins 15 minutes, pour un total de '+exoPlanDuree(exoPlanTotal(exo))+'.'; return;
++            const erreur=document.getElementById('exoPlanErreur'); erreur.textContent=exoTexte('Choisis entre 1 et 8 séances d’au moins 15 minutes, pour un total de ', 'Choose between 1 and 8 sessions of at least 15 minutes, for a total of ')+exoPlanDuree(exoPlanTotal(exo))+'.'; return;
+         }
+         exoPlanEtat.nombre=nombre; exoPlanEtat.nombreTexte=String(nombre); exoPlanEtat.minutes=minutes; exoPlanEtat.auto=false;
+     } else if (action==='modifier') { exoPlanEtat.options=null; exoPlanEtat.termine=false; exoPlanEtat.message=''; renderPlanifier(); return; }
+@@ -632,15 +643,15 @@ function renderPlanifier() {
+     const actif=document.activeElement;
+     const focusId=actif && container.contains(actif) && ['exoPlanNombre','exoPlanMinutes'].includes(actif.id) ? actif.id : '';
+     const restants=exoRestants().slice().sort((a,b)=>String(a.deadline).localeCompare(String(b.deadline)));
+-    if (!restants.length) { exoPlanEtat=null; planifyTarget=null; container.innerHTML='<div class="epn-empty"><span aria-hidden="true">✦</span><h3>Un peu de place pour avancer</h3><p>Ajoute un exercice à faire pour préparer tes prochaines séances.</p><button type="button" onclick="switchExoTab(\'ajouter\')">Ajouter un exercice</button></div>'; return; }
++    if (!restants.length) { exoPlanEtat=null; planifyTarget=null; container.innerHTML='<div class="epn-empty"><span aria-hidden="true">✦</span><h3>'+exoTexte("Un peu de place pour avancer","Make room for progress")+'</h3><p>'+exoTexte("Ajoute un exercice à faire pour préparer tes prochaines séances.","Add an exercise to prepare your next sessions.")+'</p><button type="button" onclick="switchExoTab(\'ajouter\')">'+exoTexte("Ajouter un exercice","Add an exercise")+'</button></div>'; return; }
+     if (!exoPlanEtat && planifyTarget && restants.some(e=>e.id===planifyTarget)) exoPlanEtat={id:planifyTarget};
+     const choisi=exoPlanEtat && restants.find(e=>e.id===exoPlanEtat.id);
+     if (!choisi) {
+         exoPlanEtat=null; planifyTarget=null;
+-        container.innerHTML='<div class="epn-intro"><div><span>UNE ÉTAPE À LA FOIS</span><h3>Quel exercice veux-tu planifier ?</h3><p>Choisis un exercice, puis compose tes séances à ton rythme.</p></div><span class="epn-count">'+restants.length+' à faire</span></div>' +
++        container.innerHTML='<div class="epn-intro"><div><span>'+exoTexte("UNE ÉTAPE À LA FOIS","ONE STEP AT A TIME")+'</span><h3>'+exoTexte("Quel exercice veux-tu planifier ?","Which exercise would you like to schedule?")+'</h3><p>'+exoTexte("Choisis un exercice, puis compose tes séances à ton rythme.","Choose an exercise, then plan your sessions at your own pace.")+'</p></div><span class="epn-count">'+restants.length+exoTexte(' à faire',' to do')+'</span></div>' +
+         '<div class="epn-list">'+restants.map(exo=>{
+-            const dl=exoLireDate(exo.deadline), date=dl?dl.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'date à vérifier';
+-            return '<button type="button" class="epn-exercice" data-exo-action="ouvrir" data-exo-id="'+exoEscape(exo.id)+'"><span class="epn-exo-icon" aria-hidden="true">'+iconeHtml(exo.subjectIcon || '📚','1.25rem')+'</span><span class="epn-exo-info"><strong>'+exoEscape(exo.subject)+'</strong><span>'+exoEscape(exo.filename||exo.text||'Exercice')+'</span><small>À terminer avant le '+exoEscape(date)+' · durée estimée : '+exoPlanDuree(exo.duration)+'</small></span><span class="epn-exo-right">'+(exo.scheduledSlot?'<small>Planifié</small>':'<small>À planifier</small>')+'<b aria-hidden="true">→</b></span></button>';
++            const dl=exoLireDate(exo.deadline), date=dl?dl.toLocaleDateString(exoTexte('fr-FR','en-GB'),{day:'numeric',month:'long',year:'numeric'}):exoTexte("date à vérifier","check date");
++            return '<button type="button" class="epn-exercice" data-exo-action="ouvrir" data-exo-id="'+exoEscape(exo.id)+'"><span class="epn-exo-icon" aria-hidden="true">'+iconeHtml(exo.subjectIcon || '📚','1.25rem')+'</span><span class="epn-exo-info"><strong>'+exoEscape(exo.subject)+'</strong><span>'+exoEscape(exo.filename||exo.text||exoTexte('Exercice','Exercise'))+'</span><small>'+exoTexte('À terminer avant le ', 'Due before ')+exoEscape(date)+exoTexte(' · durée estimée : ', ' · estimated time: ')+exoPlanDuree(exo.duration)+'</small></span><span class="epn-exo-right">'+(exo.scheduledSlot?'<small>'+exoTexte("Planifié","Scheduled")+'</small>':'<small>'+exoTexte("À planifier","To schedule")+'</small>')+'<b aria-hidden="true">→</b></span></button>';
+         }).join('')+'</div>'; return;
+     }
+     const exo=choisi, conseil=exoPlanConseil(exo), etat=exoPlanEtat;
+@@ -648,22 +659,22 @@ function renderPlanifier() {
+     const possibles=exoPlanDureesPossibles(exoPlanTotal(exo),Number(nombre));
+     const minutes=etat.minutes!==undefined ? etat.minutes : conseil.minutes;
+     const durees=exoPlanRepartition(exo,Number(nombre),minutes);
+-    let html=exoPlanBouton('retour',exo.id,'← Tous mes exercices','epn-back') +
+-        '<div class="epn-selected"><span class="epn-selected-icon" aria-hidden="true">'+iconeHtml(exo.subjectIcon || '📚','1.35rem')+'</span><div><small>TON EXERCICE</small><h3>'+exoEscape(exo.subject)+'</h3><p>'+exoEscape(exo.filename||exo.text||'Exercice')+'</p></div></div>';
++    let html=exoPlanBouton('retour',exo.id,exoTexte("← Tous mes exercices","← All my exercises"),'epn-back') +
++        '<div class="epn-selected"><span class="epn-selected-icon" aria-hidden="true">'+iconeHtml(exo.subjectIcon || '📚','1.35rem')+'</span><div><small>'+exoTexte("TON EXERCICE","YOUR EXERCISE")+'</small><h3>'+exoEscape(exo.subject)+'</h3><p>'+exoEscape(exo.filename||exo.text||exoTexte('Exercice','Exercise'))+'</p></div></div>';
+     if (exo.scheduledSlot && !(typeof customEvents !== 'undefined' && customEvents.some(e=>e && e.exoId===exo.id && !e.date))) html+=exoCartePlanifiee(exo.scheduledSlot);
+     if (etat.termine) {
+-        html+='<div class="epn-success"><strong>Tout est prêt !</strong><p>Tes séances sont enregistrées dans ton planning. Tu peux les retrouver ci-dessus.</p></div>' +
+-            exoPlanBouton('modifier',exo.id,'Modifier mes séances','epn-secondary');
++        html+='<div class="epn-success"><strong>'+exoTexte("Tout est prêt !","All set!")+'</strong><p>'+exoTexte("Tes séances sont enregistrées dans ton planning. Tu peux les retrouver ci-dessus.","Your sessions have been saved to your schedule. You can find them above.")+'</p></div>' +
++            exoPlanBouton('modifier',exo.id,exoTexte("Modifier mes séances","Edit my sessions"),'epn-secondary');
+     } else {
+-        html+='<div class="epn-setup"><div class="epn-setup-heading"><span>01</span><div><h3>Comment veux-tu avancer ?</h3><p>Choisis le nombre de séances et leur durée, ou laisse Studyplan te guider.</p></div></div>' +
+-            '<div class="epn-fields"><label for="exoPlanNombre">Nombre de séances<input type="number" id="exoPlanNombre" min="1" max="8" step="1" value="'+exoEscape(nombre)+'" oninput="exoPlanSynchroniser(&quot;nombre&quot;)"></label><label for="exoPlanMinutes">Durée par séance<select id="exoPlanMinutes" onchange="exoPlanSynchroniser(&quot;minutes&quot;)"'+(!possibles.length?' disabled':'')+'>'+possibles.map(m=>'<option value="'+m+'"'+(m===minutes?' selected':'')+'>'+exoPlanDuree(m)+'</option>').join('')+'</select></label></div>' +
+-            '<p id="exoPlanRepartition" class="epn-hint" aria-live="polite">'+exoEscape(durees ? 'Total choisi : '+exoPlanDuree(exoPlanTotal(exo))+' · '+exoPlanResume(durees)+'.' : 'Choisis entre 1 et 8 séances d’au moins 15 minutes chacune.')+'</p><p class="epn-hint">La dernière séance s’adapte si nécessaire pour respecter exactement la durée choisie.</p><p id="exoPlanErreur" class="epn-error" role="alert">'+exoEscape(etat.message||'')+'</p><div class="epn-setup-actions">'+
+-            exoPlanBouton('calcul',exo.id,'Voir mes propositions <span aria-hidden="true">→</span>','epn-primary') +
+-            exoPlanBouton('auto',exo.id,'✦ Laisser Studyplan décider','epn-secondary')+'</div></div>';
++        html+='<div class="epn-setup"><div class="epn-setup-heading"><span>01</span><div><h3>'+exoTexte("Comment veux-tu avancer ?","How would you like to make progress?")+'</h3><p>'+exoTexte("Choisis le nombre de séances et leur durée, ou laisse Studyplan te guider.","Choose the number and length of sessions, or let Studyplan guide you.")+'</p></div></div>' +
++            '<div class="epn-fields"><label for="exoPlanNombre">'+exoTexte("Nombre de séances","Number of sessions")+'<input type="number" id="exoPlanNombre" min="1" max="8" step="1" value="'+exoEscape(nombre)+'" oninput="exoPlanSynchroniser(&quot;nombre&quot;)"></label><label for="exoPlanMinutes">'+exoTexte("Durée par séance","Length of each session")+'<select id="exoPlanMinutes" onchange="exoPlanSynchroniser(&quot;minutes&quot;)"'+(!possibles.length?' disabled':'')+'>'+possibles.map(m=>'<option value="'+m+'"'+(m===minutes?' selected':'')+'>'+exoPlanDuree(m)+'</option>').join('')+'</select></label></div>' +
++            '<p id="exoPlanRepartition" class="epn-hint" aria-live="polite">'+exoEscape(durees ? exoTexte("Total choisi : ","Selected total: ")+exoPlanDuree(exoPlanTotal(exo))+' · '+exoPlanResume(durees)+'.' : exoTexte("Choisis entre 1 et 8 séances d’au moins 15 minutes chacune.","Choose between 1 and 8 sessions of at least 15 minutes each."))+'</p><p class="epn-hint">'+exoTexte("La dernière séance s’adapte si nécessaire pour respecter exactement la durée choisie.","The last session is adjusted if necessary to match your chosen total exactly.")+'</p><p id="exoPlanErreur" class="epn-error" role="alert">'+exoEscape(etat.message||'')+'</p><div class="epn-setup-actions">'+
++            exoPlanBouton('calcul',exo.id,exoTexte('Voir mes propositions ', 'View suggestions ')+'<span aria-hidden="true">→</span>','epn-primary') +
++            exoPlanBouton('auto',exo.id,exoTexte("✦ Laisser Studyplan décider","✦ Let Studyplan decide"),'epn-secondary')+'</div></div>';
+         if (etat.options) {
+             const total=exoPlanTotal(exo), resume=exoPlanResume(exoPlanRepartition(exo,etat.nombre,etat.minutes));
+-            html+='<div class="epn-results"><div class="epn-results-head"><span>02</span><div><h3>Voici tes propositions</h3><p>'+(etat.auto?'Suggestion Studyplan · ':'')+exoEscape(resume)+' · '+exoPlanDuree(total)+' au total</p></div></div>' +
+-                (etat.options.length ? '<p class="epn-results-note">Les séances sont placées avant la date limite, dans les créneaux libres. Rien ne change avant confirmation.</p><div class="epn-options">'+etat.options.map((option,i)=>'<div class="epn-option"><div class="epn-option-top"><span>OPTION '+(i+1)+'</span><strong>'+etat.nombre+' séance'+(etat.nombre>1?'s':'')+'</strong></div>'+exoCarteParties(option.parts)+'<button type="button" class="epn-primary" data-exo-action="choisir" data-exo-id="'+exoEscape(exo.id)+'" data-signature="'+exoEscape(option.signature)+'">Confirmer ces séances <span aria-hidden="true">→</span></button></div>').join('')+'</div>' : '<p class="epn-no-slot">Aucune proposition complète avec ces séances avant la date limite, dans les 14 prochains jours. Essaie une autre durée ou un autre nombre : rien n’a été modifié.</p>') + '</div>';
++            html+='<div class="epn-results"><div class="epn-results-head"><span>02</span><div><h3>'+exoTexte("Voici tes propositions","Here are your suggestions")+'</h3><p>'+(etat.auto?exoTexte("Suggestion Studyplan · ","Studyplan suggestion · "):'')+exoEscape(resume)+' · '+exoPlanDuree(total)+exoTexte(' au total', ' total')+'</p></div></div>' +
++                (etat.options.length ? '<p class="epn-results-note">'+exoTexte("Les séances sont placées avant la date limite, dans les créneaux libres. Rien ne change avant confirmation.","Sessions are placed in available time slots before the deadline. Nothing changes until you confirm.")+'</p><div class="epn-options">'+etat.options.map((option,i)=>'<div class="epn-option"><div class="epn-option-top"><span>OPTION '+(i+1)+'</span><strong>'+etat.nombre+exoTexte(' séance'+(etat.nombre>1?'s':''), etat.nombre>1?' sessions':' session')+'</strong></div>'+exoCarteParties(option.parts)+'<button type="button" class="epn-primary" data-exo-action="choisir" data-exo-id="'+exoEscape(exo.id)+'" data-signature="'+exoEscape(option.signature)+'">'+exoTexte("Confirmer ces séances ","Confirm these sessions ")+'<span aria-hidden="true">→</span></button></div>').join('')+'</div>' : '<p class="epn-no-slot">'+exoTexte("Aucune proposition complète avec ces séances avant la date limite, dans les 14 prochains jours. Essaie une autre durée ou un autre nombre : rien n’a été modifié.","No complete arrangement is available before the deadline in the next 14 days. Try a different duration or number of sessions; nothing has been changed.")+'</p>') + '</div>';
+         }
+     }
+     container.innerHTML=html;
+@@ -720,7 +731,7 @@ function findAvailableSlots(exo) {
+         for (const gap of getRealFreeSlots(planDay, 15, date, exo.id)) {
+             gaps.push({ dateKey, planDay, startTime: gap.startTime, endTime: gap.endTime,
+                 duration: gap.duration, startMins: gap.startMins,
+-                dateStr: date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) });
++                dateStr: date.toLocaleDateString(window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long' }) });
+         }
+     }
+     const options = [];
+@@ -808,7 +819,7 @@ function scheduleExo(exoId, slotIdx, expectedDate, expectedTime) {
+     }
+     exoMajBadge();
+     renderPlanifier(); renderExoList();
+-    if (typeof v3Toast === 'function') v3Toast('Exercice planifié sur ' + slot.parts.length + ' créneau(x), ' + exo.duration + '/' + exo.duration + ' min.', 'success', { undo: function () {
++    if (typeof v3Toast === 'function') v3Toast(exoTr(slot.parts.length > 1 ? 'exo.plannedMany' : 'exo.plannedOne', slot.parts.length > 1 ? 'Exercice planifié sur {count} créneaux, {duration}/{duration} min.' : 'Exercice planifié sur {count} créneau, {duration}/{duration} min.', {count: slot.parts.length, duration: exo.duration}), 'success', { undo: function () {
+         customEvents = avant; exo.scheduledSlot = anciennePlace; exo.planVersion = ancienPlan;
+         exo.etatAt = new Date().toISOString();
+         refreshPlanningAfterExercise(); renderPlanifier(); renderExoList();

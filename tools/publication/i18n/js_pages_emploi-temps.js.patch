@@ -1,0 +1,574 @@
+--- a/js/pages/emploi-temps.js
++++ b/js/pages/emploi-temps.js
+@@ -272,7 +272,7 @@
+    avec une plage complète juste après. Écarter les blocs du planning. */
+ function emploiNomPotentiel(t) {
+     var n = String(t || '').replace(/^dp\s*\d?\s*[-–:]?\s*/i, '').trim();
+-    return /[A-Za-zÀ-ÿ]{3}/.test(n) && n.length <= 80 && !/\d{1,2}\s*[:h.]\s*\d{2}/.test(n) &&
++    return !/^(?:classes|wake up|breakfast|lunch|dinner|travel to school|travel home|getting ready|evening routine|phone time|free time|bedtime|study|exercises|extended essay|internal assessment)\b/i.test(n) && /[A-Za-zÀ-ÿ]{3}/.test(n) && n.length <= 80 && !/\d{1,2}\s*[:h.]\s*\d{2}/.test(n) &&
+         !/^(?:cours|study plan|reveil|réveil|petit.déjeuner|déjeuner|dîner|diner|trajet|préparation|téléphone|temps libre|coucher|révisions?|exercices?|mémoire|évaluation)/i.test(n);
+ }
+ 
+@@ -446,21 +446,125 @@
+     }, essais[0]);
+ }
+ 
++// Remember exact fixed phrases only in memory so already visible status text can
++// follow a language switch without translating filenames or entered content.
++var emploiPhrases = [];
++// Refresh planning data without opening it over the timetable being edited.
++function emploiActualiserPlanning() {
++    if (typeof generatePlanning !== 'function') return;
++    var emploi=document.getElementById('emploiModal'), planning=document.getElementById('planningModal');
++    var garderFerme=!!(emploi && emploi.classList.contains('active') && planning && !planning.classList.contains('active'));
++    try { generatePlanning(); }
++    finally { if (garderFerme) planning.classList.remove('active'); }
++}
++function emploiTr(fr, en) {
++    if (typeof fr === 'string' && typeof en === 'string' && !emploiPhrases.some(function(p){return p[0]===fr && p[1]===en;})) {
++        emploiPhrases.push([fr,en]); if (emploiPhrases.length > 200) emploiPhrases.shift();
++    }
++    return typeof planningTexte === 'function' ? planningTexte(fr, en) : fr;
++}
++function emploiActualiserPropositions() {
++    var zone=document.getElementById('emploiConfirmation');
++    if (!zone || !emploiPropositions.length || !zone.querySelector('[data-eprop]')) return;
++    var titre=zone.querySelector('[data-emploi-prop-titre]'), n=emploiPropositions.length;
++    if(titre) titre.textContent=n+emploiTr(' cours détecté'+(n>1?'s':'')+' — vérifie chaque ligne (jour, nom, heures) avant d’enregistrer :',(n===1?' class detected':' classes detected')+' — check every row (day, name, times) before saving:');
++    var summary=zone.querySelector('[data-emploi-prop-summary]'); if(summary)summary.textContent=emploiTr('Remplacer certains cours déjà importés (facultatif)','Replace some previously imported classes (optional)');
++    var aide=zone.querySelector('[data-emploi-prop-aide]'); if(aide)aide.textContent=emploiTr('Aucun ancien cours ne sera retiré sans case cochée. Les cours ajoutés à la main restent inchangés.','No previous class will be removed unless checked. Classes added manually will stay unchanged.');
++    var effacer=zone.querySelector('[data-emploi-prop-annuler]');if(effacer)effacer.textContent=emploiTr('Tout effacer','Clear all');
++    var sauver=zone.querySelector('[data-emploi-prop-sauver]');if(sauver)sauver.textContent=emploiTr('Enregistrer mes cours','Save my classes');
++    var accord=zone.querySelector('#emploiConflitsAccordLabel');
++    if(accord && accord.lastChild && accord.lastChild.nodeType===3)accord.lastChild.nodeValue=' '+emploiTr('J’ai vérifié les horaires qui se chevauchent et je veux conserver ces cours en parallèle.','I have checked the overlapping times and want to keep these classes in parallel.');
++    zone.querySelectorAll('[data-eprop]').forEach(function(ligne){
++        var nom=ligne.querySelector('.ep-nom'), jour=ligne.querySelector('.ep-jour');
++        if(jour){jour.setAttribute('aria-label',emploiTr('Jour du cours ','Day of class ')+(nom ? nom.value : '')); Array.from(jour.options).forEach(function(o,i){o.textContent=emploiJours(false)[i];});}
++        if(nom){nom.setAttribute('aria-label',emploiTr('Nom du cours','Class name'));nom.placeholder=emploiTr('Cours','Class');}
++        var debut=ligne.querySelector('.ep-debut'), fin=ligne.querySelector('.ep-fin'), retirer=ligne.querySelector('button');
++        if(debut)debut.setAttribute('aria-label',emploiTr('Début du cours','Class start'));
++        if(fin)fin.setAttribute('aria-label',emploiTr('Fin du cours','Class end'));
++        if(retirer)retirer.setAttribute('aria-label',emploiTr('Retirer la proposition ','Remove suggestion ')+(nom ? nom.value : ''));
++    });
++    zone.querySelectorAll('[data-ep-ancien-jour]').forEach(function(el){
++        var noeud=el.lastChild, idx=Number(el.getAttribute('data-ep-ancien-jour'));
++        if(noeud && noeud.nodeType===3 && idx>=0 && idx<7){var texte=noeud.nodeValue, pos=texte.trimStart().indexOf(' ');if(pos>=0)noeud.nodeValue=' '+emploiJours(true)[idx]+texte.trimStart().slice(pos);}
++    });
++    emploiActualiserConflits();
++}
++
++function emploiActualiserSuppressions() {
++    var confirmation=document.getElementById('confirmationAction');
++    if(confirmation && Number.isInteger(confirmation.__emploiNombre)) {
++        var nombre=confirmation.__emploiNombre, titre=confirmation.querySelector('#confirmationActionTitre');
++        if(titre)titre.textContent=emploiTr('Effacer les ','Clear ')+nombre+emploiTr(' cours de l’emploi du temps ?',nombre === 1 ? ' class from the timetable?' : ' classes from the timetable?');
++        var detail=confirmation.querySelector('p');if(detail)detail.textContent=emploiTr('Le modèle hebdomadaire et ses révisions générées disparaîtront. Tu peux télécharger tes cours avant de confirmer.','The weekly template and its generated study sessions will be removed. You can download your classes before confirming.');
++        var boutons=confirmation.querySelectorAll('button');
++        if(boutons[0])boutons[0].textContent=emploiTr('Annuler','Cancel');
++        if(boutons[1])boutons[1].textContent=emploiTr('Télécharger mes données','Download my data');
++        if(boutons[2])boutons[2].textContent=emploiTr('Effacer les cours','Clear classes');
++    }
++    document.querySelectorAll('.suppression-toast').forEach(function(toast){
++        var donnees=toast.__emploiSuppression;if(!donnees)return;
++        var message=toast.querySelector('span'), boutons=toast.querySelectorAll('button');
++        if(message) {
++            if(message.textContent==='Révisions déplacées — tu peux encore annuler.' || message.textContent==='Study sessions moved — you can still undo.')
++                message.textContent=emploiTr('Révisions déplacées — tu peux encore annuler.','Study sessions moved — you can still undo.');
++            else message.textContent=emploiTr('Cours « ','Class “')+donnees.nom+emploiTr(' » supprimé','” deleted')+(donnees.liees ? ' · '+donnees.liees+emploiTr(' révision'+(donnees.liees>1?'s':'')+' liée'+(donnees.liees>1?'s':'')+'. Annuler pour les retrouver.',donnees.liees===1?' linked study session. Undo to restore it.':' linked study sessions. Undo to restore them.') : '.');
++        }
++        if(boutons[0])boutons[0].textContent=emploiTr('Annuler','Undo');
++        if(boutons[1])boutons[1].textContent=emploiTr('Déplacer les révisions','Move study sessions');
++    });
++}
++
++function emploiActualiserStatuts() {
++    ['emploiOcrStatut','emploiAjoutStatut','emploiErreurImport'].forEach(function(id) {
++        var el=document.getElementById(id); if (!el || !el.textContent) return;
++        var paire=emploiPhrases.find(function(p){return el.textContent===p[0] || el.textContent===p[1];});
++        if (paire) el.textContent=emploiTr(paire[0],paire[1]);
++    });
++    var ocr=document.getElementById('emploiOcrStatut');
++    if (ocr && ocr.textContent) {
++        var texte=ocr.textContent, m;
++        m=texte.match(/^(\d+)(?: cours ajouté\(s\) automatiquement\. Tu peux les modifier dans la liste ; complète les cours manquants à la main\.| class\(es\) added automatically\. You can edit them in the list; add missing classes manually\.)$/);
++        if(m) ocr.textContent=m[1]+emploiTr(' cours ajouté(s) automatiquement. Tu peux les modifier dans la liste ; complète les cours manquants à la main.',' class(es) added automatically. You can edit them in the list; add missing classes manually.');
++        m=texte.match(/^(?:Page (\d+)(?: sur | of )(\d+) — )?(?:Lecture de la photo : |Reading photo: )(\d+) %$/);
++        if(m) ocr.textContent=(m[1] ? 'Page '+m[1]+emploiTr(' sur ',' of ')+m[2]+' — ' : '')+emploiTr('Lecture de la photo : ','Reading photo: ')+m[3]+' %';
++        m=texte.match(/^(?:Lecture locale du document \(page |Reading the document locally \(page )(\d+)(?: sur | of )(\d+)\)\u2026$/);
++        if(m) ocr.textContent=emploiTr('Lecture locale du document (page ','Reading the document locally (page ')+m[1]+emploiTr(' sur ',' of ')+m[2]+')…';
++        m=texte.match(/^(?:Ce PDF contient |This PDF contains )(\d+)(?: pages\. Pour protéger ton appareil, sépare-le en documents de 20 pages maximum, puis réessaie\.| pages\. To protect your device, split it into documents of no more than 20 pages and try again\.)$/);
++        if(m) ocr.textContent=emploiTr('Ce PDF contient ','This PDF contains ')+m[1]+emploiTr(' pages. Pour protéger ton appareil, sépare-le en documents de 20 pages maximum, puis réessaie.',' pages. To protect your device, split it into documents of no more than 20 pages and try again.');
++    }
++    var raison=document.querySelector('#emploiConfirmation [data-emploi-diagnostic]');
++    if(raison && typeof raison.__emploiDiagnostic==='string') {
++        var initial=raison.__emploiDiagnostic;
++        var pair=emploiPhrases.find(function(p){return initial===p[0] || initial===p[1];});
++        raison.textContent=(pair ? emploiTr(pair[0],pair[1]) : initial)+emploiTr(' Complète les informations manquantes avec le formulaire « Ajouter un cours à la main » ci-dessous.',' Complete the missing information using the Add a class manually form below.');
++    }
++    var fichier=document.getElementById('emploiFichier'), nom=document.getElementById('emploiNomFichier');
++    if (fichier && fichier.files && fichier.files[0] && nom) {
++        var nomFichier=fichier.files[0].name;
++        if (nom.textContent==='Document sélectionné : '+nomFichier || nom.textContent==='Selected document: '+nomFichier)
++            nom.textContent=emploiTr('Document sélectionné : ','Selected document: ')+nomFichier;
++    }
++}
++function emploiJours(court) {
++    if (typeof window !== 'undefined' && window.StudyplanI18n) return window.StudyplanI18n.jours(court ? 'short' : undefined);
++    return court ? ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] : ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
++}
++
+ function emploiEstExportSite(texte) {
+     var t = String(texte || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+-    return /study\s*plan(?:\s*i[b8])?/.test(t) && /(?:reveil|petit.dejeuner|temps libre|telephone)/.test(t) && /\bcours\b/.test(t);
++    return /study\s*plan(?:\s*i[b8])?/.test(t) && /(?:reveil|petit.dejeuner|temps libre|telephone|wake up|breakfast|free time|phone time)/.test(t) && /\b(?:cours|classes)\b/.test(t);
+ }
+ 
+ function emploiDiagnosticLecture(texte) {
+     var t = String(texte || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+     if (emploiEstExportSite(t)) {
+-        return 'Ce document semble être un planning exporté par Studyplan : ses blocs « Cours » ne donnent ni les matières ni les heures de fin. Choisis l’emploi du temps fourni par l’école, avec jours, matières et horaires de début et de fin. Aucun cours n’a été ajouté.';
++        return emploiTr('Ce document semble être un planning exporté par Studyplan : ses blocs « Cours » ne donnent ni les matières ni les heures de fin. Choisis l’emploi du temps fourni par l’école, avec jours, matières et horaires de début et de fin. Aucun cours n’a été ajouté.', 'This looks like a timetable exported by Studyplan: its “Classes” blocks do not include subjects or end times. Choose the timetable provided by your school, with days, subjects and start and end times. No classes were added.');
+     }
+-    if (t.trim().length < 15) return 'Le document ne contient pas assez de texte lisible. Essaie une photo nette, bien cadrée et à l’endroit, ou un PDF de l’école. Aucun cours n’a été ajouté.';
++    if (t.trim().length < 15) return emploiTr('Le document ne contient pas assez de texte lisible. Essaie une photo nette, bien cadrée et à l’endroit, ou un PDF de l’école. Aucun cours n’a été ajouté.', 'The document does not contain enough readable text. Try a clear, correctly oriented photo or a school PDF. No classes were added.');
+     var jours = EMPLOI_JOURS.some(function (j) { return j.mots.some(function (m) { return new RegExp('\\b' + m + '\\b').test(t); }); });
+-    if (!jours) return 'Du texte a été lu, mais aucun jour de cours identifiable (lundi, mardi…) n’a été trouvé. Choisis l’emploi du temps de l’école indiquant les jours, ou renseigne chaque jour dans l’ajout manuel. Aucun cours n’a été ajouté.';
+-    if (!emploiContientPlage(t)) return 'Les jours sont lisibles, mais aucune plage complète début–fin (ex. 08:00–09:00) n’a été trouvée. Il manque les heures de fin : utilise un document qui les indique, ou saisis les horaires à la main. Aucun cours n’a été ajouté.';
+-    return 'Du texte et des horaires ont été lus, mais les matières n’ont pas pu être reliées avec certitude à leurs jours et horaires. Essaie un PDF de l’école ou une photo nette de la grille complète. Aucun cours n’a été ajouté.';
++    if (!jours) return emploiTr('Du texte a été lu, mais aucun jour de cours identifiable (lundi, mardi…) n’a été trouvé. Choisis l’emploi du temps de l’école indiquant les jours, ou renseigne chaque jour dans l’ajout manuel. Aucun cours n’a été ajouté.', 'Text was read, but no identifiable school day was found. Choose a school timetable showing the days, or enter each day manually. No classes were added.');
++    if (!emploiContientPlage(t)) return emploiTr('Les jours sont lisibles, mais aucune plage complète début–fin (ex. 08:00–09:00) n’a été trouvée. Il manque les heures de fin : utilise un document qui les indique, ou saisis les horaires à la main. Aucun cours n’a été ajouté.', 'The days are readable, but no complete start–end time range was found. Use a document that includes end times, or enter the times manually. No classes were added.');
++    return emploiTr('Du texte et des horaires ont été lus, mais les matières n’ont pas pu être reliées avec certitude à leurs jours et horaires. Essaie un PDF de l’école ou une photo nette de la grille complète. Aucun cours n’a été ajouté.', 'Text and times were read, but subjects could not be reliably matched to days and times. Try a school PDF or a clear photo of the complete timetable. No classes were added.');
+ }
+ 
+ function emploiAnalyserLecture(items) {
+@@ -506,13 +610,13 @@
+     emploiOcrEnCours = false;
+     var bouton = document.getElementById('emploiAnnulerLecture');
+     if (bouton) bouton.hidden = true;
+-    emploiDire('Lecture annulée. Aucun cours n’a été enregistré.', false);
++    emploiDire(emploiTr('Lecture annulée. Aucun cours n’a été enregistré.', 'Reading cancelled. No classes were saved.'), false);
+ }
+ 
+ function emploiProgression(info, page, total, actif) {
+     if (!actif() || !info || typeof info.progress !== 'number') return;
+     var pct = Math.round(Math.max(0, Math.min(1, info.progress)) * 100);
+-    emploiDire((page ? 'Page ' + page + ' sur ' + total + ' — ' : '') + 'Lecture de la photo : ' + pct + ' %', false);
++    emploiDire((page ? 'Page ' + page + emploiTr(' sur ', ' of ') + total + ' — ' : '') + emploiTr('Lecture de la photo : ', 'Reading photo: ') + pct + ' %', false);
+ }
+ 
+ function emploiPdfItems(fichier, dire, actif) {
+@@ -522,11 +626,11 @@
+         var pages = doc.numPages, items = [];
+         if (pages > DEVOIRS_PDF_MAX_PAGES) {
+             if (doc.destroy) doc.destroy();
+-            throw new Error('Ce PDF contient ' + pages + ' pages. Pour protéger ton appareil, sépare-le en documents de 20 pages maximum, puis réessaie.');
++            throw new Error(emploiTr('Ce PDF contient ', 'This PDF contains ') + pages + emploiTr(' pages. Pour protéger ton appareil, sépare-le en documents de 20 pages maximum, puis réessaie.', ' pages. To protect your device, split it into documents of no more than 20 pages and try again.'));
+         }
+         function pageSuivante(n) {
+             if (!actif() || n > pages) return items;
+-            if (dire) dire('Lecture locale du document (page ' + n + ' sur ' + pages + ')…');
++            if (dire) dire(emploiTr('Lecture locale du document (page ', 'Reading the document locally (page ') + n + emploiTr(' sur ', ' of ') + pages + ')…');
+             return doc.getPage(n).then(function (page) {
+                 return page.getTextContent().then(function (tc) {
+                     var coucheTexte = devoirsPdfItemsVisuels(page, tc).map(function (it) { return Object.assign({ page: n }, it); });
+@@ -560,12 +664,12 @@
+     var input = document.getElementById('emploiFichier');
+     var fichier = input && input.files && input.files[0];
+     if (!fichier) {
+-        emploiDire('Choisis le document de ton emploi du temps (PDF ou photo).', true);
++        emploiDire(emploiTr('Choisis le document de ton emploi du temps (PDF ou photo).', 'Choose your timetable document (PDF or photo).'), true);
+         return;
+     }
+     if (emploiOcrEnCours) return;
+     var nomFichier = document.getElementById('emploiNomFichier');
+-    if (nomFichier) { nomFichier.textContent = 'Document sélectionné : ' + fichier.name; nomFichier.hidden = false; }
++    if (nomFichier) { nomFichier.textContent = emploiTr('Document sélectionné : ', 'Selected document: ') + fichier.name; nomFichier.hidden = false; }
+     var numero = ++emploiLectureNumero;
+     var actif = function () { return numero === emploiLectureNumero; };
+     emploiOcrEnCours = true;
+@@ -575,7 +679,7 @@
+     if (zone) zone.innerHTML = '';
+     var annuler = document.getElementById('emploiAnnulerLecture');
+     if (annuler) annuler.hidden = false;
+-    emploiDire('Lecture du document…', false);
++    emploiDire(emploiTr('Lecture du document…', 'Reading document…'), false);
+     var promesse;
+     if (typeof devoirsEstPdf === 'function' && devoirsEstPdf(fichier)) {
+         promesse = emploiPdfItems(fichier, function (m) { if (actif()) emploiDire(m, false); }, actif)
+@@ -606,7 +710,7 @@
+         if (!actif()) return;
+         emploiOcrEnCours = false;
+         if (annuler) annuler.hidden = true;
+-        emploiDire((e && e.message) || 'La lecture a échoué. Ajoute les cours à la main ci-dessous.', true);
++        emploiDire((e && e.message) || emploiTr('La lecture a échoué. Ajoute les cours à la main ci-dessous.', 'Reading failed. Add the classes manually below.'), true);
+     });
+ }
+ 
+@@ -615,7 +719,7 @@
+     var store = emploiScolaireLire(), ajoutes = 0, doublons = 0;
+     var importId = 'doc:' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+     if (!res || res.exportSite) {
+-        emploiDire((res && res.diagnostic) || 'Aucun cours reconnu. Ajoute les cours manuellement.', true); return;
++        emploiDire((res && res.diagnostic) || emploiTr('Aucun cours reconnu. Ajoute les cours manuellement.', 'No classes recognised. Add the classes manually.'), true); return;
+     }
+     (res.jours || []).forEach(function (liste, jour) {
+         if (jour > 6 || !Array.isArray(liste)) return;
+@@ -632,14 +736,14 @@
+             ajoutes++;
+         });
+     });
+-    if (!ajoutes) { emploiDire(doublons ? 'Ces cours sont déjà enregistrés.' : ((res.diagnostic || 'Aucun cours reconnu.') + ' Ajoute les cours manquants à la main.'), !doublons); return; }
++    if (!ajoutes) { emploiDire(doublons ? emploiTr('Ces cours sont déjà enregistrés.', 'These classes are already saved.') : ((res.diagnostic || emploiTr('Aucun cours reconnu.', 'No classes recognised.')) + emploiTr(' Ajoute les cours manquants à la main.', ' Add missing classes manually.')), !doublons); return; }
+     store.jours.forEach(function (liste) { liste.sort(function (a,b) { return a.debut.localeCompare(b.debut); }); });
+     store.at = new Date().toISOString();
+-    if (!emploiScolaireEcrire(store)) { emploiDire('Enregistrement impossible sur cet appareil. Les anciens cours sont conservés.', true); return; }
++    if (!emploiScolaireEcrire(store)) { emploiDire(emploiTr('Enregistrement impossible sur cet appareil. Les anciens cours sont conservés.', 'Unable to save on this device. Existing classes have been kept.'), true); return; }
+     emploiPropositions = []; emploiImportBrut = null;
+     emploiRendre();
+-    if (typeof generatePlanning === 'function') { try { generatePlanning(); } catch (e) { console.error('Planning après import', e); } }
+-    emploiDire(ajoutes + ' cours ajouté(s) automatiquement. Tu peux les modifier dans la liste ; complète les cours manquants à la main.', false);
++    try { emploiActualiserPlanning(); } catch (e) { console.error('Planning après import', e); }
++    emploiDire(ajoutes + emploiTr(' cours ajouté(s) automatiquement. Tu peux les modifier dans la liste ; complète les cours manquants à la main.', ' class(es) added automatically. You can edit them in the list; add missing classes manually.'), false);
+ }
+ 
+ function emploiMontrerPropositions(res) {
+@@ -655,43 +759,45 @@
+         emploiPropositions = [];
+         var raison = document.createElement('div');
+         raison.style.cssText = 'background:#fffbeb;border:1.5px solid #fde68a;border-radius:1rem;padding:0.9rem 1rem;font-size:0.85rem;color:#92400e;';
+-        raison.textContent = ((res && res.diagnostic) || emploiDiagnosticLecture('')) + ' Complète les informations manquantes avec le formulaire « Ajouter un cours à la main » ci-dessous.';
++        raison.setAttribute('data-emploi-diagnostic','');
++        raison.__emploiDiagnostic = ((res && res.diagnostic) || emploiDiagnosticLecture(''));
++        raison.textContent = raison.__emploiDiagnostic + emploiTr(' Complète les informations manquantes avec le formulaire « Ajouter un cours à la main » ci-dessous.', ' Complete the missing information using the Add a class manually form below.');
+         zone.replaceChildren(raison);
+-        emploiDire('Aucun cours ajouté. La raison est indiquée ci-dessous.', true);
++        emploiDire(emploiTr('Aucun cours ajouté. La raison est indiquée ci-dessous.', 'No classes added. The reason is shown below.'), true);
+         return;
+     }
+     if (emploiImportBrut === null) emploiImportBrut = localStorage.getItem(EMPLOI_CLE);
+     emploiPropositions = propositions.map(function (p, i) { p.cle = 'ep' + i; return p; });
+     var lignes = emploiPropositions.map(function (p) {
+         return '<div data-eprop="' + p.cle + '" class="ep-ligne" style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;background:#f9fafb;border:1.5px solid #e5e7eb;border-radius:0.8rem;padding:0.55rem;">' +
+-            '<select class="ep-jour" aria-label="Jour du cours ' + emploiEchap(p.nom) + '" style="flex:1 1 5.5rem;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.4rem;font:inherit;font-size:0.8rem;">' +
+-            ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'].map(function (j, ji) {
++            '<select class="ep-jour" aria-label="' + emploiTr('Jour du cours ', 'Day of class ') + '' + emploiEchap(p.nom) + '" style="flex:1 1 5.5rem;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.4rem;font:inherit;font-size:0.8rem;">' +
++            emploiJours(false).map(function (j, ji) {
+                 return '<option value="' + ji + '"' + (ji === p.jour ? ' selected' : '') + '>' + j + '</option>';
+             }).join('') + '</select>' +
+-            '<input class="ep-nom" aria-label="Nom du cours" value="' + emploiEchap(p.nom) + '" placeholder="Cours" style="flex:2 1 9rem;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.4rem;font:inherit;font-size:0.8rem;">' +
+-            '<input class="ep-debut" aria-label="Début du cours" type="time" value="' + p.debut + '" style="flex:1 1 5rem;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.4rem;font:inherit;font-size:0.8rem;">' +
++            '<input class="ep-nom" aria-label="' + emploiTr('Nom du cours', 'Class name') + '" value="' + emploiEchap(p.nom) + '" placeholder="' + emploiTr('Cours', 'Class') + '" style="flex:2 1 9rem;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.4rem;font:inherit;font-size:0.8rem;">' +
++            '<input class="ep-debut" aria-label="' + emploiTr('Début du cours', 'Class start') + '" type="time" value="' + p.debut + '" style="flex:1 1 5rem;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.4rem;font:inherit;font-size:0.8rem;">' +
+             '<span style="color:#56665e;">→</span>' +
+-            '<input class="ep-fin" aria-label="Fin du cours" type="time" value="' + p.fin + '" style="flex:1 1 5rem;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.4rem;font:inherit;font-size:0.8rem;">' +
+-            '<button type="button" aria-label="Retirer la proposition ' + emploiEchap(p.nom) + '" onclick="emploiRetirerProposition(\'' + p.cle + '\')" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:0.95rem;">✕</button>' +
++            '<input class="ep-fin" aria-label="' + emploiTr('Fin du cours', 'Class end') + '" type="time" value="' + p.fin + '" style="flex:1 1 5rem;border:1px solid #e5e7eb;border-radius:0.55rem;padding:0.4rem;font:inherit;font-size:0.8rem;">' +
++            '<button type="button" aria-label="' + emploiTr('Retirer la proposition ', 'Remove suggestion ') + '' + emploiEchap(p.nom) + '" onclick="emploiRetirerProposition(\'' + p.cle + '\')" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:0.95rem;">✕</button>' +
+             '</div>';
+     }).join('');
+     var anciens = emploiScolaireLire().jours.flatMap(function (liste, jour) {
+         return liste.filter(function (c) { return c.src === 'doc'; }).map(function (c) {
+-            return '<label style="display:block;padding:0.4rem 0;cursor:pointer;"><input type="checkbox" class="ep-remplacer" value="' + emploiEchap(c.id) + '"> ' +
+-                ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][jour] + ' ' + c.debut + '–' + c.fin + ' · ' + emploiEchap(c.nom) + '</label>';
++            return '<label data-ep-ancien-jour="' + jour + '" style="display:block;padding:0.4rem 0;cursor:pointer;"><input type="checkbox" class="ep-remplacer" value="' + emploiEchap(c.id) + '"> ' +
++                emploiJours(true)[jour] + ' ' + c.debut + '–' + c.fin + ' · ' + emploiEchap(c.nom) + '</label>';
+         });
+     }).join('');
+     zone.innerHTML =
+         '<div style="background:#f0fdf4;border:1.5px solid #a7f3d0;border-radius:1rem;padding:0.9rem 1rem;">' +
+-        '<p style="margin:0 0 0.6rem;font-size:0.85rem;font-weight:700;color:#065f46;">' + emploiPropositions.length + ' cours détecté' + (emploiPropositions.length > 1 ? 's' : '') + ' — vérifie chaque ligne (jour, nom, heures) avant d\u2019enregistrer :</p>' +
++        '<p data-emploi-prop-titre style="margin:0 0 0.6rem;font-size:0.85rem;font-weight:700;color:#065f46;">' + emploiPropositions.length + emploiTr(' cours détecté' + (emploiPropositions.length > 1 ? 's' : '') + ' — vérifie chaque ligne (jour, nom, heures) avant d’enregistrer :', (emploiPropositions.length === 1 ? ' class detected' : ' classes detected') + ' — check every row (day, name, times) before saving:') + '</p>' +
+         '<p id="emploiConflitsImport" role="status" style="margin:0.4rem 0;font-weight:800;color:#9a3412;"></p>' +
+         '<div style="display:flex;flex-direction:column;gap:0.45rem;">' + lignes + '</div>' +
+-        (anciens ? '<details style="margin-top:0.8rem;padding:0.7rem;background:#fff;border-radius:0.7rem;"><summary>Remplacer certains cours déjà importés (facultatif)</summary><p style="font-size:0.78rem;">Aucun ancien cours ne sera retiré sans case cochée. Les cours ajoutés à la main restent inchangés.</p>' + anciens + '</details>' : '') +
+-        '<label id="emploiConflitsAccordLabel" hidden style="display:block;margin-top:0.7rem;font-size:0.83rem;"><input type="checkbox" id="emploiConflitsAccord"> J’ai vérifié les horaires qui se chevauchent et je veux conserver ces cours en parallèle.</label>' +
++        (anciens ? '<details style="margin-top:0.8rem;padding:0.7rem;background:#fff;border-radius:0.7rem;"><summary data-emploi-prop-summary>' + emploiTr('Remplacer certains cours déjà importés (facultatif)', 'Replace some previously imported classes (optional)') + '</summary><p data-emploi-prop-aide style="font-size:0.78rem;">' + emploiTr('Aucun ancien cours ne sera retiré sans case cochée. Les cours ajoutés à la main restent inchangés.', 'No previous class will be removed unless checked. Classes added manually will stay unchanged.') + '</p>' + anciens + '</details>' : '') +
++        '<label id="emploiConflitsAccordLabel" hidden style="display:block;margin-top:0.7rem;font-size:0.83rem;"><input type="checkbox" id="emploiConflitsAccord"> ' + emploiTr('J’ai vérifié les horaires qui se chevauchent et je veux conserver ces cours en parallèle.', 'I have checked the overlapping times and want to keep these classes in parallel.') + '</label>' +
+         '<p id="emploiErreurImport" role="status" style="color:#9a3412;font-size:0.83rem;"></p>' +
+         '<div style="display:flex;gap:0.6rem;margin-top:0.7rem;">' +
+-        '<button type="button" onclick="emploiViderPropositions()" style="flex:1;padding:0.65rem;border:1.5px solid #e5e7eb;border-radius:0.75rem;background:white;color:#374151;font:inherit;font-weight:700;cursor:pointer;">Tout effacer</button>' +
+-        '<button type="button" onclick="emploiConfirmerPropositions()" style="flex:2;padding:0.65rem;border:none;border-radius:0.75rem;background:linear-gradient(135deg,#059669,#10b981);color:white;font:inherit;font-weight:800;cursor:pointer;">Enregistrer mes cours</button>' +
++        '<button type="button" onclick="emploiViderPropositions()" data-emploi-prop-annuler style="flex:1;padding:0.65rem;border:1.5px solid #e5e7eb;border-radius:0.75rem;background:white;color:#374151;font:inherit;font-weight:700;cursor:pointer;">' + emploiTr('Tout effacer', 'Clear all') + '</button>' +
++        '<button type="button" onclick="emploiConfirmerPropositions()" data-emploi-prop-sauver style="flex:2;padding:0.65rem;border:none;border-radius:0.75rem;background:linear-gradient(135deg,#059669,#10b981);color:white;font:inherit;font-weight:800;cursor:pointer;">' + emploiTr('Enregistrer mes cours', 'Save my classes') + '</button>' +
+         '</div></div>';
+     if (zone.addEventListener && !zone.emploiEcoute) {
+         zone.addEventListener('input', emploiChangementPropositions);
+@@ -699,7 +805,7 @@
+         zone.emploiEcoute = true;
+     }
+     emploiActualiserConflits();
+-    if (typeof window.annoncer === 'function') window.annoncer(emploiPropositions.length + ' cours détectés. Vérifie les jours et les heures avant d’enregistrer.');
++    if (typeof window.annoncer === 'function') window.annoncer(emploiPropositions.length + emploiTr(' cours détectés. Vérifie les jours et les heures avant d’enregistrer.', ' classes detected. Check the days and times before saving.'));
+     emploiDire('', false);
+ }
+ 
+@@ -760,7 +866,7 @@
+         el.style.borderColor = resultat.lignes[p.cle] ? '#ea580c' : '#e5e7eb';
+     });
+     var message = document.getElementById('emploiConflitsImport');
+-    if (message) message.textContent = resultat.total ? resultat.total + ' conflit' + (resultat.total > 1 ? 's' : '') + ' horaire' + (resultat.total > 1 ? 's' : '') + ' — les vérifier avant d’enregistrer.' : 'Aucun conflit horaire détecté.';
++    if (message) message.textContent = resultat.total ? resultat.total + emploiTr(' conflit' + (resultat.total > 1 ? 's' : '') + ' horaire' + (resultat.total > 1 ? 's' : '') + ' — les vérifier avant d’enregistrer.', resultat.total === 1 ? ' scheduling conflict — check it before saving.' : ' scheduling conflicts — check them before saving.') : emploiTr('Aucun conflit horaire détecté.', 'No scheduling conflicts detected.');
+     var label = document.getElementById('emploiConflitsAccordLabel');
+     if (label) label.hidden = !resultat.total;
+     return resultat;
+@@ -786,9 +892,9 @@
+ function emploiConfirmerPropositions() {
+     var erreur = document.getElementById('emploiErreurImport');
+     function refuser(message) { if (erreur) erreur.textContent = message; emploiDire(message, true); }
+-    if (!emploiPropositions.length) return refuser('Aucun cours à enregistrer.');
++    if (!emploiPropositions.length) return refuser(emploiTr('Aucun cours à enregistrer.', 'No classes to save.'));
+     if (localStorage.getItem(EMPLOI_CLE) !== emploiImportBrut) {
+-        return refuser('Ton emploi du temps a changé pendant la lecture. Relis le document avant de confirmer. Rien n’a été effacé.');
++        return refuser(emploiTr('Ton emploi du temps a changé pendant la lecture. Relis le document avant de confirmer. Rien n’a été effacé.', 'Your timetable changed while reading. Read the document again before confirming. Nothing was deleted.'));
+     }
+     var propositions = emploiLirePropositionsCorrigees();
+     var vues = {}, invalides = false;
+@@ -802,13 +908,13 @@
+         vues[cle] = true;
+         return true;
+     });
+-    if (invalides) return refuser('Corrige les lignes incomplètes ou les horaires invalides avant d’enregistrer. Rien n’a changé.');
+-    if (!propositions.length) return refuser('Aucun cours valide à enregistrer. Rien n’a changé.');
++    if (invalides) return refuser(emploiTr('Corrige les lignes incomplètes ou les horaires invalides avant d’enregistrer. Rien n’a changé.', 'Correct incomplete rows or invalid times before saving. Nothing has changed.'));
++    if (!propositions.length) return refuser(emploiTr('Aucun cours valide à enregistrer. Rien n’a changé.', 'No valid classes to save. Nothing has changed.'));
+     var store = emploiScolaireLire();
+     var conflits = emploiConflitsPropositions(propositions, store);
+     var accord = document.getElementById('emploiConflitsAccord');
+     if (conflits.total && (!accord || !accord.checked)) {
+-        return refuser(conflits.total + ' conflit(s) horaire(s) : vérifie les lignes orange et confirme explicitement si ces cours sont parallèles. Rien n’a changé.');
++        return refuser(conflits.total + emploiTr(' conflit(s) horaire(s) : vérifie les lignes orange et confirme explicitement si ces cours sont parallèles. Rien n’a changé.', ' scheduling conflict(s): check the orange rows and explicitly confirm if these classes are simultaneous. Nothing has changed.'));
+     }
+     /* Ancien import sans empreinte : aucun retrait automatique. Seules les
+        cases cochées par l'élève peuvent retirer des cours src=doc. */
+@@ -835,14 +941,14 @@
+             debut: p.debut, fin: p.fin, src: 'doc', importId: importId, parallele: !!conflits.lignes[p.cle] });
+         ajoutes++;
+     });
+-    if (!ajoutes && !retires) return refuser('Ces cours sont déjà enregistrés. Rien n’a changé.');
++    if (!ajoutes && !retires) return refuser(emploiTr('Ces cours sont déjà enregistrés. Rien n’a changé.', 'These classes are already saved. Nothing has changed.'));
+     store.jours.forEach(function (liste) { liste.sort(function (a, b) { return a.debut.localeCompare(b.debut); }); });
+     store.at = new Date().toISOString();
+-    if (!emploiScolaireEcrire(store)) return refuser('Enregistrement impossible sur cet appareil. Les anciens cours sont conservés.');
++    if (!emploiScolaireEcrire(store)) return refuser(emploiTr('Enregistrement impossible sur cet appareil. Les anciens cours sont conservés.', 'Unable to save on this device. Existing classes have been kept.'));
+     emploiViderPropositions();
+     emploiRendre();
+-    if (typeof generatePlanning === 'function') { try { generatePlanning(); } catch (e) { console.error('Planning après import', e); } }
+-    emploiDire(ajoutes + ' cours ajouté' + (ajoutes > 1 ? 's' : '') + (retires ? ', ' + retires + ' ancien(s) cours remplacé(s) après ton choix' : '') + '.', false);
++    try { emploiActualiserPlanning(); } catch (e) { console.error('Planning après import', e); }
++    emploiDire(ajoutes + emploiTr(' cours ajouté' + (ajoutes > 1 ? 's' : ''), ajoutes === 1 ? ' class added' : ' classes added') + (retires ? ', ' + retires + emploiTr(' ancien(s) cours remplacé(s) après ton choix', ' previous class(es) replaced as selected') : '') + '.', false);
+ }
+ 
+ /* ── Ajout manuel, liste, effacement ──────────────────────────────── */
+@@ -852,7 +958,7 @@
+ function emploiEditionFinir() {
+     emploiEditionId = '';
+     var bouton = document.getElementById('emploiAjouterBouton');
+-    if (bouton) bouton.textContent = 'Ajouter le cours';
++    if (bouton) bouton.textContent = emploiTr('Ajouter le cours', 'Add class');
+     var annuler = document.getElementById('emploiAnnulerEdition');
+     if (annuler) annuler.hidden = true;
+ }
+@@ -868,7 +974,7 @@
+             if (el) el.value = champ === 'Jour' ? String(jour) : cours[champ.toLowerCase()];
+         });
+         var bouton = document.getElementById('emploiAjouterBouton');
+-        if (bouton) bouton.textContent = 'Enregistrer le cours';
++        if (bouton) bouton.textContent = emploiTr('Enregistrer le cours', 'Save class');
+         var annuler = document.getElementById('emploiAnnulerEdition');
+         if (annuler) annuler.hidden = false;
+         var nom = document.getElementById('emploiManuelNom');
+@@ -881,7 +987,7 @@
+     var zone = document.getElementById('emploiConflit');
+     var texte = document.getElementById('emploiConflitTexte');
+     if (!zone || !texte) return; /* Jamais de remplacement implicite. */
+-    texte.textContent = 'Ce créneau chevauche : ' + conflits.map(function (c) {
++    texte.textContent = emploiTr('Ce créneau chevauche : ', 'This time slot overlaps: ') + conflits.map(function (c) {
+         return '« ' + c.nom + ' » (' + c.debut + '–' + c.fin + ')';
+     }).join(', ') + '.';
+     zone.hidden = false;
+@@ -907,7 +1013,7 @@
+     var zone = document.getElementById('emploiAjoutStatut');
+     function dire(t, err) { if (zone) { zone.textContent = t; zone.style.color = err ? '#b45309' : '#047857'; } }
+     if (!Number.isInteger(jour) || jour < 0 || jour > 6 || !nom || !/^\d{2}:\d{2}$/.test(debut) || !/^\d{2}:\d{2}$/.test(fin) || fin <= debut) {
+-        dire('Jour, nom et heures (fin après le début) sont nécessaires.', true);
++        dire(emploiTr('Jour, nom et heures (fin après le début) sont nécessaires.', 'A day, name and times (end after start) are required.'), true);
+         return;
+     }
+     var brutAvant = localStorage.getItem(EMPLOI_CLE);
+@@ -918,7 +1024,7 @@
+         ancien = store.jours[j].find(function (c) { return c.id === emploiEditionId; });
+         if (ancien) { ancienJour = j; break; }
+     }
+-    if (emploiEditionId && !ancien) { emploiEditionFinir(); dire('Ce cours n’existe plus. Réessaie.', true); return; }
++    if (emploiEditionId && !ancien) { emploiEditionFinir(); dire(emploiTr('Ce cours n’existe plus. Réessaie.', 'This class no longer exists. Try again.'), true); return; }
+     var conflits = store.jours[jour].filter(function (c) {
+         return c.id !== emploiEditionId && debut < c.fin && fin > c.debut;
+     });
+@@ -929,9 +1035,9 @@
+     appliquer('aucun');
+ 
+     function appliquer(choix) {
+-    if (choix === 'annuler') { dire('Modification annulée.', true); return; }
++    if (choix === 'annuler') { dire(emploiTr('Modification annulée.', 'Change cancelled.'), true); return; }
+     if (localStorage.getItem(EMPLOI_CLE) !== brutAvant) {
+-        dire('L’emploi du temps a changé. Réessaie sans perdre les nouveaux cours.', true); return;
++        dire(emploiTr('L’emploi du temps a changé. Réessaie sans perdre les nouveaux cours.', 'The timetable has changed. Try again without losing the new classes.'), true); return;
+     }
+     var parallele = ancien ? !!ancien.parallele : false;
+     if (choix === 'remplacer') {
+@@ -948,15 +1054,18 @@
+         importId: ancien ? ancien.importId : undefined, parallele: parallele });
+     store.jours[jour].sort(function (a, b) { return a.debut.localeCompare(b.debut); });
+     store.at = new Date().toISOString();
+-    emploiScolaireEcrire(store);
++    if (!emploiScolaireEcrire(store)) {
++        dire(emploiTr('Enregistrement impossible sur cet appareil. Tes modifications sont conservées dans le formulaire.', 'Unable to save on this device. Your changes remain in the form.'), true);
++        return;
++    }
+     ['emploiManuelNom', 'emploiManuelDebut', 'emploiManuelFin'].forEach(function (id) {
+         var el = document.getElementById(id);
+         if (el) el.value = '';
+     });
+-    dire(ancien ? 'Cours modifié ✓' : 'Cours ajouté ✓', false);
++    dire(ancien ? emploiTr('Cours modifié ✓', 'Class updated ✓') : emploiTr('Cours ajouté ✓', 'Class added ✓'), false);
+     emploiEditionFinir();
+     emploiRendre();
+-    if (typeof generatePlanning === 'function') { try { generatePlanning(); } catch (e) {} }
++    try { emploiActualiserPlanning(); } catch (e) {}
+     }
+ }
+ 
+@@ -981,10 +1090,10 @@
+     var deplaces = [];
+     function actualiser() {
+         emploiRendre();
+-        if (typeof generatePlanning === 'function') { try { generatePlanning(); } catch (e) {} }
++        try { emploiActualiserPlanning(); } catch (e) {}
+     }
+     suppressionAvecAnnulation({
+-        message: 'Cours « ' + cours.nom + ' » supprimé' + (liees.length ? ' · ' + liees.length + ' révision' + (liees.length > 1 ? 's' : '') + ' liée' + (liees.length > 1 ? 's' : '') + '. Annuler pour les retrouver.' : '.'),
++        message: emploiTr('Cours « ', 'Class “') + cours.nom + emploiTr(' » supprimé', '” deleted') + (liees.length ? ' · ' + liees.length + emploiTr(' révision' + (liees.length > 1 ? 's' : '') + ' liée' + (liees.length > 1 ? 's' : '') + '. Annuler pour les retrouver.', liees.length === 1 ? ' linked study session. Undo to restore it.' : ' linked study sessions. Undo to restore them.') : '.'),
+         retirer: function () {
+             var courant = emploiScolaireLire();
+             courant.jours[jour] = courant.jours[jour].filter(function (c) { return c.id !== id; });
+@@ -1021,13 +1130,16 @@
+         } : null,
+         actualiser: actualiser
+     });
++    var toasts = document.querySelectorAll('.suppression-toast');
++    var dernierToast = toasts[toasts.length - 1];
++    if (dernierToast) dernierToast.__emploiSuppression = {nom:cours.nom, liees:liees.length};
+ }
+ 
+ function emploiRendre() {
+     var zone = document.getElementById('emploiListe');
+     if (!zone) return;
+     var store = emploiScolaireLire();
+-    var nomsJours = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
++    var nomsJours = emploiJours(false);
+     var total = 0;
+     var html = nomsJours.map(function (nom, idx) {
+         var liste = store.jours[idx];
+@@ -1039,15 +1151,33 @@
+                     '<span style="font-size:0.95rem;">🏫</span>' +
+                     '<div style="flex:1;min-width:0;"><p style="margin:0;font-weight:700;color:#111827;font-size:0.82rem;">' + emploiEchap(c.nom) + (c.matiere && c.matiere !== c.nom ? ' <span style="font-weight:600;color:#059669;font-size:0.72rem;">· ' + emploiEchap(c.matiere) + '</span>' : '') + '</p>' +
+                     '<p style="margin:0;font-size:0.72rem;color:#6b7280;">' + c.debut + ' → ' + c.fin + '</p></div>' +
+-                    '<button type="button" aria-label="Modifier ' + emploiEchap(c.nom) + '" onclick="emploiEditer(' + emploiEchap(JSON.stringify(c.id)) + ')" style="border:none;background:none;color:#047857;cursor:pointer;font-size:0.9rem;">✏️</button>' +
+-                    '<button type="button" aria-label="Supprimer ' + emploiEchap(c.nom) + '" onclick="emploiSupprimer(' + emploiEchap(JSON.stringify(c.id)) + ')" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:0.9rem;">🗑️</button></div>';
++                    '<button type="button" aria-label="' + emploiTr('Modifier ', 'Edit ') + '' + emploiEchap(c.nom) + '" onclick="emploiEditer(' + emploiEchap(JSON.stringify(c.id)) + ')" style="border:none;background:none;color:#047857;cursor:pointer;font-size:0.9rem;">✏️</button>' +
++                    '<button type="button" aria-label="' + emploiTr('Supprimer ', 'Delete ') + '' + emploiEchap(c.nom) + '" onclick="emploiSupprimer(' + emploiEchap(JSON.stringify(c.id)) + ')" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:0.9rem;">🗑️</button></div>';
+             }).join('') + '</div>';
+     }).join('');
+-    zone.innerHTML = total
++    var contenu = total
+         ? '<div class="emploi-resume" style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.6rem;">' +
+-            '<p style="margin:0;font-size:0.82rem;font-weight:700;color:#065f46;">' + total + ' cours enregistré' + (total > 1 ? 's' : '') + ' — modèle appliqué chaque semaine</p>' +
+-            '<button type="button" onclick="emploiToutEffacer()" style="border:1px solid #fca5a5;background:#fff;color:#b91c1c;border-radius:0.5rem;padding:0.4rem;font:inherit;font-weight:700;font-size:0.78rem;cursor:pointer;white-space:nowrap;">Tout effacer</button></div>' + html
+-        : '<p class="emploi-vide" style="margin:0;font-size:0.82rem;color:#56665e;">Aucun cours pour l\u2019instant : sans emploi du temps, le planning garde des créneaux « Cours » génériques.</p>';
++            '<p style="margin:0;font-size:0.82rem;font-weight:700;color:#065f46;">' + total + emploiTr(' cours enregistré' + (total > 1 ? 's' : '') + ' — modèle appliqué chaque semaine', (total === 1 ? ' class saved' : ' classes saved') + ' — template applied every week') + '</p>' +
++            '<button type="button" onclick="emploiToutEffacer()" style="border:1px solid #fca5a5;background:#fff;color:#b91c1c;border-radius:0.5rem;padding:0.4rem;font:inherit;font-weight:700;font-size:0.78rem;cursor:pointer;white-space:nowrap;">' + emploiTr('Tout effacer', 'Clear all') + '</button></div>' + html
++        : '<p class="emploi-vide" style="margin:0;font-size:0.82rem;color:#56665e;">' + emploiTr('Aucun cours pour l’instant : sans emploi du temps, le planning garde des créneaux « Cours » génériques.', 'No classes yet: without a timetable, the schedule keeps generic “Classes” time slots.') + '</p>';
++    // When only labels change, update existing nodes instead of losing keyboard focus.
++    var copie = document.createElement('div'); copie.innerHTML = contenu;
++    function compatible(a,b) {
++        if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName || a.childNodes.length !== b.childNodes.length) return false;
++        if (a.nodeType === 1) {
++            var aa=Array.from(a.attributes).filter(function(x){return x.name !== 'aria-label';});
++            var bb=Array.from(b.attributes).filter(function(x){return x.name !== 'aria-label';});
++            if (aa.length !== bb.length || aa.some(function(x){return b.getAttribute(x.name) !== x.value;})) return false;
++        }
++        for (var i=0;i<a.childNodes.length;i++) if (!compatible(a.childNodes[i],b.childNodes[i])) return false;
++        return true;
++    }
++    function mettreAJour(a,b) {
++        if (a.nodeType===3) { a.nodeValue=b.nodeValue; return; }
++        if (a.nodeType===1 && b.hasAttribute('aria-label')) a.setAttribute('aria-label',b.getAttribute('aria-label'));
++        for(var i=0;i<a.childNodes.length;i++) mettreAJour(a.childNodes[i],b.childNodes[i]);
++    }
++    if (zone.childNodes.length === copie.childNodes.length && Array.from(zone.childNodes).every(function(n,i){return compatible(n,copie.childNodes[i]);})) { Array.from(zone.childNodes).forEach(function(n,i){mettreAJour(n,copie.childNodes[i]);}); } else zone.innerHTML=contenu;
+ }
+ 
+ function emploiExporterAvantEffacement() {
+@@ -1066,22 +1196,25 @@
+     var nombre = emploiScolaireLire().jours.reduce(function (n, liste) { return n + liste.length; }, 0);
+     if (!nombre) return;
+     confirmerAction({
+-        titre: 'Effacer les ' + nombre + ' cours de l’emploi du temps ?',
+-        detail: 'Le modèle hebdomadaire et ses révisions générées disparaîtront. Tu peux télécharger tes cours avant de confirmer.',
+-        action: 'Effacer les cours',
++        titre: emploiTr('Effacer les ', 'Clear ') + nombre + emploiTr(' cours de l’emploi du temps ?', nombre === 1 ? ' class from the timetable?' : ' classes from the timetable?'),
++        detail: emploiTr('Le modèle hebdomadaire et ses révisions générées disparaîtront. Tu peux télécharger tes cours avant de confirmer.', 'The weekly template and its generated study sessions will be removed. You can download your classes before confirming.'),
++        action: emploiTr('Effacer les cours', 'Clear classes'),
+         exporter: emploiExporterAvantEffacement,
+         confirmer: function () {
+             emploiScolaireVider();
+             emploiEditionFinir();
+             emploiRendre();
+-            if (typeof generatePlanning === 'function') { try { generatePlanning(); } catch (e) {} }
++            try { emploiActualiserPlanning(); } catch (e) {}
+         }
+     });
++    var confirmation = document.getElementById('confirmationAction');
++    if (confirmation) confirmation.__emploiNombre = nombre;
+ }
+ 
+ /* ── Navigation dans le parcours ──────────────────────────────────── */
+ 
+ function showEmploiPage(mode) {
++    emploiAccessibiliteLangue();
+     /* Le parcours de profil reste blanc même si le compte est déjà complet. */
+     var libre = document.getElementById('freeTimeModal');
+     if (mode !== 'profil' && mode !== 'section') {
+@@ -1134,6 +1267,32 @@
+     versLePlanning();
+ }
+ 
++function emploiAccessibiliteLangue() {
++    var modal = document.getElementById('emploiModal');
++    var retour = modal && modal.querySelector('.study-back');
++    if (retour) retour.setAttribute('aria-label', emploiTr('Revenir à la page précédente','Return to the previous page'));
++    var bouton = document.getElementById('emploiAjouterBouton');
++    if (bouton) bouton.textContent = emploiEditionId ? emploiTr('Enregistrer le cours', 'Save class') : emploiTr('Ajouter le cours', 'Add class');
++}
+ function initEmploiTemps() {
++    emploiAccessibiliteLangue();
+     emploiRendre();
+ }
++
++// Refresh the saved list, not the import form: it may contain unsaved corrections.
++if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('studyplan:langue', function () {
++    var modal = document.getElementById('emploiModal');
++    if (!modal || !modal.classList.contains('active')) return;
++    emploiAccessibiliteLangue();
++    emploiActualiserStatuts();
++    emploiActualiserPropositions();
++    emploiActualiserSuppressions();
++    var conflit=document.getElementById('emploiConflitTexte');
++    if(conflit) {
++        var texte=conflit.textContent, fr='Ce créneau chevauche : ', en='This time slot overlaps: ';
++        if(texte.indexOf(fr)===0 || texte.indexOf(en)===0)conflit.textContent=emploiTr(fr,en)+texte.slice(texte.indexOf(fr)===0 ? fr.length : en.length);
++    }
++    emploiRendre();
++    var bouton = document.getElementById('emploiAjouterBouton');
++    if (bouton) bouton.textContent = emploiEditionId ? emploiTr('Enregistrer le cours', 'Save class') : emploiTr('Ajouter le cours', 'Add class');
++});

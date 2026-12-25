@@ -6,48 +6,48 @@
      ============================================================ -->
 <div class="app-panel annonce-public" id="panelAnnonce">
     <div class="admin-page">
-        <aside class="admin-nav" aria-label="Navigation de l’espace admin">
+        <aside class="admin-nav" aria-label="Navigation de l’espace admin" data-i18n-aria="static.0515ce82c4ff">
             <span class="admin-nav-marque" aria-hidden="true">S</span>
-            <button type="button" class="admin-nav-retour" onclick="navigateTo('planning')" aria-label="Retour au planning" title="Retour au planning"><svg class="fleche-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-            <nav class="admin-nav-liens" aria-label="Sections administrateur">
-                <button type="button" class="admin-nav-lien admin-nav-prive" onclick="navigateTo('admin')" aria-label="Espace admin" title="Espace admin">🗂️</button>
+            <button type="button" class="admin-nav-retour" onclick="navigateTo('planning')" aria-label="Retour au planning" title="Retour au planning" data-i18n-aria="static.2f3a2bf294d4" data-i18n-title="static.2f3a2bf294d4"><svg class="fleche-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+            <nav class="admin-nav-liens" aria-label="Sections administrateur" data-i18n-aria="static.8696145736c0">
+                <button type="button" class="admin-nav-lien admin-nav-prive" onclick="navigateTo('admin')" aria-label="Espace admin" title="Espace admin" data-i18n-aria="static.bc2b8e2bd6f4" data-i18n-title="static.bc2b8e2bd6f4">🗂️</button>
                 <span class="admin-nav-separation" aria-hidden="true"></span>
-                <button type="button" class="admin-nav-lien admin-nav-prive admin-nav-actif" onclick="navigateTo('annonce')" aria-label="Annonce" title="Annonce" aria-current="page">📣</button>
-                <button type="button" class="admin-nav-lien admin-nav-prive" onclick="navigateTo('retours')" aria-label="Retour des feedbacks" title="Retour des feedbacks">📬</button>
-                <button type="button" class="admin-nav-lien admin-nav-prive" onclick="navigateTo('questions')" aria-label="Questions des utilisateurs" title="Questions des utilisateurs">❓</button>
-                <button type="button" class="admin-nav-lien admin-nav-prive" onclick="navigateTo('emplois')" aria-label="Emplois du temps" title="Emplois du temps">📅</button>
-                <button type="button" class="admin-nav-lien admin-nav-prive" onclick="navigateTo('tutoriel')" aria-label="Tutoriel" title="Tutoriel">▶</button>
+                <button type="button" class="admin-nav-lien admin-nav-prive admin-nav-actif" onclick="navigateTo('annonce')" aria-label="Annonce" title="Annonce" aria-current="page" data-i18n-aria="static.8c9a486a17e7" data-i18n-title="static.8c9a486a17e7">📣</button>
+                <button type="button" class="admin-nav-lien admin-nav-prive" onclick="navigateTo('retours')" aria-label="Retour des feedbacks" title="Retour des feedbacks" data-i18n-aria="static.067ad83bb596" data-i18n-title="static.067ad83bb596">📬</button>
+                <button type="button" class="admin-nav-lien admin-nav-prive" onclick="navigateTo('questions')" aria-label="Questions des utilisateurs" title="Questions des utilisateurs" data-i18n-aria="static.8338de4605ac" data-i18n-title="static.8338de4605ac">❓</button>
+                <button type="button" class="admin-nav-lien admin-nav-prive" onclick="navigateTo('emplois')" aria-label="Emplois du temps" title="Emplois du temps" data-i18n-aria="static.7204e3ba13ed" data-i18n-title="static.7204e3ba13ed">📅</button>
+                <button type="button" class="admin-nav-lien admin-nav-prive" onclick="navigateTo('tutoriel')" aria-label="Tutoriel" title="Tutoriel" data-i18n-aria="static.932d334e2e7b" data-i18n-title="static.932d334e2e7b">▶</button>
             </nav>
         </aside>
         <main class="admin-page-main">
             <header class="admin-page-entete">
                 <div>
-                    <p class="admin-page-chemin"><span class="admin-page-chemin-admin">ADMINISTRATION / ANNONCE</span><span class="admin-page-chemin-public">STUDYPLAN / ANNONCES</span></p>
-                    <p class="admin-page-surtitre">LE JOURNAL</p>
-                    <h2>Des nouvelles, <em>au bon moment.</em></h2>
-                    <p class="admin-page-sous-titre">Les messages publiés arrivent dans la boîte mail.</p>
+                    <p class="admin-page-chemin"><span class="admin-page-chemin-admin" data-i18n="static.fdce83bbb295">ADMINISTRATION / ANNONCE</span><span class="admin-page-chemin-public" data-i18n="static.30039a05819f">STUDYPLAN / ANNONCES</span></p>
+                    <p class="admin-page-surtitre" data-i18n="static.da87eb35f83e">LE JOURNAL</p>
+                    <h2><span data-i18n="static.43253f1bd270">Des nouvelles,</span> <em><span data-i18n="static.2de8d265eb3c">au bon moment.</span></em></h2>
+                    <p class="admin-page-sous-titre" data-i18n="static.38f930cd2a7a">Les messages publiés arrivent dans la boîte mail.</p>
                 </div>
                 <span id="annonceBadgePage" class="admin-page-badge" hidden>0</span>
             </header>
             <div class="admin-page-annonce">
                 <section id="annonceComposer" class="admin-page-carte" style="display:none;">
-                    <p class="admin-page-surtitre">RÉDIGER</p>
-                    <h3>Nouvelle annonce</h3>
-                    <p style="font-size:0.78rem;color:#6b7280;line-height:1.45;margin:0 0 0.85rem;">Un des quatre administrateurs personnels rédige. Les trois autres lisent et valident avant la publication. Le troisième accord déclenche la publication ou attend l’heure programmée. La distribution des e-mails dépend des adresses connues du site.</p>
-                    <label for="annonceTitre">Titre</label>
-                    <input id="annonceTitre" type="text" maxlength="80" placeholder="Titre de l'annonce">
-                    <label for="annonceTexte">Message</label>
-                    <textarea id="annonceTexte" maxlength="1500" rows="6" placeholder="Écris l'annonce…"></textarea>
-                    <label for="annonceProgramme">Programmer l'envoi (facultatif)</label>
+                    <p class="admin-page-surtitre" data-i18n="static.487ac12768bf">RÉDIGER</p>
+                    <h3 data-i18n="static.d2fa8e6a1716">Nouvelle annonce</h3>
+                    <p style="font-size:0.78rem;color:#6b7280;line-height:1.45;margin:0 0 0.85rem;" data-i18n="static.92a8d312dce8">Un des quatre administrateurs personnels rédige. Les trois autres lisent et valident avant la publication. Le troisième accord déclenche la publication ou attend l’heure programmée. La distribution des e-mails dépend des adresses connues du site.</p>
+                    <label for="annonceTitre" data-i18n="static.78e7920010aa">Titre</label>
+                    <input id="annonceTitre" type="text" maxlength="80" placeholder="Titre de l'annonce" data-i18n-placeholder="static.25f7d886ba4b">
+                    <label for="annonceTexte" data-i18n="static.2f77668a9dfb">Message</label>
+                    <textarea id="annonceTexte" maxlength="1500" rows="6" placeholder="Écris l'annonce…" data-i18n-placeholder="static.9d4a102cd9c4"></textarea>
+                    <label for="annonceProgramme" data-i18n="static.89b7cc23f017">Programmer l'envoi (facultatif)</label>
                     <input id="annonceProgramme" type="datetime-local">
-                    <p class="admin-page-note">Sans date, la publication part après le troisième accord. Avec une date, elle attend cette heure et un passage sur le site. Un brouillon privé ne demande aucun accord.</p>
-                    <div class="annonce-composer-actions"><button type="button" id="annonceNouveau" class="admin-page-actualiser">Nouvelle annonce</button><button type="button" id="annonceGarderBrouillon" class="admin-page-actualiser">Enregistrer un brouillon privé</button><button type="button" id="annonceEnvoi" class="admin-page-actualiser admin-page-primaire">Soumettre aux autres comptes</button></div>
+                    <p class="admin-page-note" data-i18n="static.9061516b153a">Sans date, la publication part après le troisième accord. Avec une date, elle attend cette heure et un passage sur le site. Un brouillon privé ne demande aucun accord.</p>
+                    <div class="annonce-composer-actions"><button type="button" id="annonceNouveau" class="admin-page-actualiser" data-i18n="static.d2fa8e6a1716">Nouvelle annonce</button><button type="button" id="annonceGarderBrouillon" class="admin-page-actualiser" data-i18n="static.f38adfe11bd2">Enregistrer un brouillon privé</button><button type="button" id="annonceEnvoi" class="admin-page-actualiser admin-page-primaire" data-i18n="static.e7c90aa98bba">Soumettre aux autres comptes</button></div>
                     <div id="annonceAnalyse"></div>
                     <p id="annonceStatut" class="admin-page-statut" role="status" aria-live="polite"></p>
                 </section>
-                <section class="admin-page-carte admin-page-annonces" aria-label="Annonces">
-                    <p class="admin-page-surtitre">HISTORIQUE</p>
-                    <h3>Annonces</h3>
+                <section class="admin-page-carte admin-page-annonces" aria-label="Annonces" data-i18n-aria="static.78e6227b3c85">
+                    <p class="admin-page-surtitre" data-i18n="static.ebfd62f3779c">HISTORIQUE</p>
+                    <h3 data-i18n="static.78e6227b3c85">Annonces</h3>
                     <div id="annonceListe" class="admin-page-liste"></div>
                 </section>
             </div>

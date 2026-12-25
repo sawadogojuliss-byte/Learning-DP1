@@ -37,6 +37,7 @@ window.STUDYPLAN_HTML = [
 ];
 
 window.STUDYPLAN_SCRIPTS = [
+    'js/pages/i18n.js',
     'js/config.js',
     'js/pages/accueil.js',
     'js/pages/onboarding-prenom.js',
@@ -55,6 +56,7 @@ window.STUDYPLAN_SCRIPTS = [
     'js/pages/navigation.js',
     'js/pages/planning-edition.js',
     'js/pages/suppressions.js',
+    'js/pages/soutien-en.js',
     'js/pages/soutien.js',
     'js/pages/exercices.js',
     'js/pages/devoirs.js',
@@ -77,5 +79,6 @@ window.STUDYPLAN_SCRIPTS = [
     'js/pages/statistiques.js',
     'js/pages/minuteur-compteurs.js',
     'js/pages/pomodoro-page.js',
-    'js/pages/pomodoro-parametres.js'
+    'js/pages/pomodoro-parametres.js',
+    'js/pages/parametres.js'
 ];

@@ -17,6 +17,9 @@ let exoDuration = 60;
 let planifyTarget = null;
 let exoFiltre = 'tous';
 const EXO_DRAFT_KEY = 'studyPlanIB_exoBrouillon';
+function exoTr(key, fallback, values) {
+    return typeof window !== 'undefined' && window.StudyplanI18n ? window.StudyplanI18n.t(key, values) : fallback.replace(/\{(\w+)\}/g, function (_, k) { return values && values[k] != null ? String(values[k]) : _; });
+}
 function exoEscape(value) {
     return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -85,7 +88,7 @@ function exoRestants() { return exercices.filter(e => !e.done); }
 function exoMajBadge() {
     const restant = exoRestants().length;
     const badge = document.getElementById('exoCountBadge');
-    if (badge) badge.textContent = restant + ' exercice' + (restant > 1 ? 's' : '') + ' à faire';
+    if (badge) badge.textContent = exoTr(restant > 1 ? 'exo.many' : 'exo.one', restant > 1 ? '{count} exercices à faire' : '{count} exercice à faire', { count: restant });
 }
 
 /* Le filtre ne modifie jamais les exercices : on peut toujours revenir
@@ -167,7 +170,7 @@ function buildExoSubjectGrid() {
     if (!grid) return;
     grid.innerHTML = allSubj.map((s, i) =>
         '<button type="button" onclick="selectExoSubject(' + i + ')" data-exo-idx="' + i + '" aria-pressed="' + (selectedExoSubject?.name === s.name) + '" style="display:flex;align-items:center;gap:0.375rem;padding:0.5rem 0.875rem;min-height:44px;border-radius:9999px;border:2px solid ' + (selectedExoSubject?.name === s.name ? '#047857' : '#e5e7eb') + ';background:' + (selectedExoSubject?.name === s.name ? '#ecfdf5' : 'white') + ';cursor:pointer;font-size:0.8rem;font-weight:600;color:#374151;">' +
-        '<span>' + iconeHtml(s.icon, '1.15rem') + '</span><span>' + exoEscape(s.name) + '</span></button>'
+        '<span>' + iconeHtml(s.icon, '1.15rem') + '</span><span>' + exoEscape(typeof subjectDisplayName === 'function' ? subjectDisplayName(s.name) : s.name) + '</span></button>'
     ).join('');
 }
 
@@ -219,9 +222,9 @@ function showUploadedFile(file) {
     el.style.display = 'flex';
     el.replaceChildren();
     const name = document.createElement('strong');
-    name.textContent = '📎 ' + file.name + ' (référence, fichier non conservé)';
+    name.textContent = exoTr('exo.reference', '📎 {name} (référence, fichier non conservé)', { name: file.name });
     const clear = document.createElement('button');
-    clear.type = 'button'; clear.textContent = 'Retirer'; clear.setAttribute('aria-label', 'Retirer la référence du fichier');
+    clear.type = 'button'; clear.textContent = exoTr('exo.remove', 'Retirer'); clear.setAttribute('aria-label', exoTr('exo.removeReference', 'Retirer la référence du fichier'));
     clear.style.cssText = 'margin-left:auto;background:none;border:none;cursor:pointer;color:#dc2626;min-height:44px;';
     clear.addEventListener('click', clearUpload);
     el.append(name, clear);
@@ -240,9 +243,9 @@ function addExercice() {
     const filename = fileEl.getAttribute('data-filename') || null;
     const deadline = document.getElementById('exoDeadline').value;
 
-    if (!selectedExoSubject) { exoSignalerErreur('matiere', 'Choisis une matière avant d’ajouter cet exercice.'); return; }
-    if (!text && !filename) { exoSignalerErreur('contenu', 'Décris ton exercice ou choisis un fichier.'); return; }
-    if (!exoLireDate(deadline) || deadline < exoDateLocale()) { exoSignalerErreur('date', 'Choisis une date limite valide, aujourd’hui ou plus tard.'); return; }
+    if (!selectedExoSubject) { exoSignalerErreur('matiere', exoTr('exo.selectSubject', 'Choisis une matière avant d’ajouter cet exercice.')); return; }
+    if (!text && !filename) { exoSignalerErreur('contenu', exoTr('exo.describe', 'Décris ton exercice ou choisis un fichier.')); return; }
+    if (!exoLireDate(deadline) || deadline < exoDateLocale()) { exoSignalerErreur('date', exoTr('exo.validDate', 'Choisis une date limite valide, aujourd’hui ou plus tard.')); return; }
 
     const exo = {
         id: exoNouveauId(),
@@ -276,7 +279,7 @@ function addExercice() {
 function showExoSuccess() {
     const toast = document.createElement('div');
     toast.style.cssText = 'position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);background:linear-gradient(to right,#10b981,#059669);color:white;padding:0.875rem 1.5rem;border-radius:0.875rem;font-weight:700;font-size:0.9rem;z-index:200;box-shadow:0 8px 20px rgba(16,185,129,0.4);animation:fadeInUp 0.3s ease-out;';
-    toast.textContent = '✅ Exercice ajouté avec succès !';
+    toast.textContent = exoTr('exo.added', '✅ Exercice ajouté avec succès !');
     document.body.appendChild(toast);
     setTimeout(() => toast.remove(), 2500);
 }
@@ -301,7 +304,7 @@ function renderExoList() {
     const visibles = exercices.filter(e => exoFiltre === 'tous' || (exoFiltre === 'faits' ? !!e.done : !e.done));
     if (!visibles.length) {
         container.innerHTML = '<p style="text-align:center;padding:2rem 1rem;color:#6b7280;">' +
-            (exoFiltre === 'faits' ? 'Aucun exercice fait pour l’instant.' : 'Aucun exercice à faire.') + '</p>';
+            (exoFiltre === 'faits' ? exoTr('exo.noDone', 'Aucun exercice fait pour l’instant.') : exoTr('exo.noTodo', 'Aucun exercice à faire.')) + '</p>';
         return;
     }
     const sorted = visibles.slice().sort((a, b) =>
@@ -313,31 +316,31 @@ function renderExoList() {
         const days = dl ? Math.round((dl - exoLireDate(today)) / 86400000) : NaN;
         const urgency = days < 0 ? '#dc2626' : days <= 1 ? '#dc2626' : days <= 3 ? '#d97706' : '#059669';
         const urgencyBg = days <= 1 ? '#fef2f2' : days <= 3 ? '#fffbeb' : '#ecfdf5';
-        const urgencyLabel = !dl ? 'Date à vérifier' : days < 0 ? '⚠️ En retard depuis ' + (-days) + 'j' : days === 0 ? '⚠️ Aujourd’hui' : days === 1 ? '⏰ Demain' : 'Dans ' + days + 'j';
+        const urgencyLabel = !dl ? exoTr('exo.dateCheck', 'Date à vérifier') : days < 0 ? exoTr('exo.overdue', '⚠️ En retard depuis {days}j', {days: -days}) : days === 0 ? exoTr('exo.today', '⚠️ Aujourd’hui') : days === 1 ? exoTr('exo.tomorrow', '⏰ Demain') : exoTr('exo.inDays', 'Dans {days}j', {days: days});
         const dur = exo.duration >= 60 ? Math.floor(exo.duration/60)+'h'+(exo.duration%60?exo.duration%60+'min':'') : exo.duration+'min';
         const id = exoEscape(exo.id);
         const legacy = !exo.done && exo.scheduledSlot && typeof customEvents !== 'undefined' &&
             customEvents.some(e => e && e.exoId === exo.id && !e.date);
-        const note = exo.filename ? '📎 Référence : ' + exo.filename + ' (fichier non conservé)' : String(exo.text || '').substring(0, 85);
+        const note = exo.filename ? exoTr('exo.fileNote', '📎 Référence : {name} (fichier non conservé)', {name: exo.filename}) : String(exo.text || '').substring(0, 85);
         return '<div class="exo-card" style="margin-bottom:0.875rem;' + (exo.done ? 'background:#f0fdf4;border-color:#a7f3d0;' : '') + '">' +
             '<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:0.75rem;gap:0.5rem;">' +
             '<div style="display:flex;align-items:center;gap:0.625rem;min-width:0;">' +
             '<span style="font-size:1.5rem;">' + iconeHtml(exo.subjectIcon, '1.5rem') + '</span>' +
-            '<div style="min-width:0;"><p style="font-weight:700;color:#111827;font-size:0.9rem;overflow-wrap:anywhere;">' + exoEscape(exo.subject) + '</p>' +
+            '<div style="min-width:0;"><p style="font-weight:700;color:#111827;font-size:0.9rem;overflow-wrap:anywhere;">' + exoEscape(typeof subjectDisplayName === 'function' ? subjectDisplayName(exo.subject) : exo.subject) + '</p>' +
             '<p style="font-size:0.75rem;color:#6b7280;overflow-wrap:anywhere;">' + exoEscape(note) + '</p></div></div>' +
-            '<button type="button" data-exo-action="supprimer" data-exo-id="' + id + '" aria-label="Supprimer cet exercice (annulation possible)" style="background:#fef2f2;border:none;border-radius:0.5rem;min-width:44px;min-height:44px;cursor:pointer;color:#dc2626;">✕</button>' +
+            '<button type="button" data-exo-action="supprimer" data-exo-id="' + id + '" aria-label="' + exoEscape(exoTr('exo.delete', 'Supprimer cet exercice (annulation possible)')) + '" style="background:#fef2f2;border:none;border-radius:0.5rem;min-width:44px;min-height:44px;cursor:pointer;color:#dc2626;">✕</button>' +
             '</div>' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">' +
             '<div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
             '<span style="background:#f3f4f6;border-radius:9999px;padding:0.25rem 0.625rem;font-size:0.75rem;font-weight:600;color:#374151;">⏱️ ' + exoEscape(dur) + '</span>' +
-            (exo.done ? '<span style="background:#dcfce7;color:#166534;border-radius:9999px;padding:0.25rem 0.625rem;font-size:0.75rem;font-weight:700;">✓ Fait</span>' : '<span style="background:' + urgencyBg + ';color:' + urgency + ';border-radius:9999px;padding:0.25rem 0.625rem;font-size:0.75rem;font-weight:700;">' + exoEscape(urgencyLabel) + '</span>') +
-            (!exo.done && exo.scheduledSlot && !legacy ? '<span style="background:#ecfdf5;color:#059669;border-radius:9999px;padding:0.25rem 0.625rem;font-size:0.75rem;font-weight:600;">✓ Planifié</span>' : '') +
-            (legacy ? '<span style="background:#fffbeb;color:#92400e;border-radius:9999px;padding:0.25rem 0.625rem;font-size:0.75rem;">Ancien créneau à dater : replanifie</span>' : '') +
+            (exo.done ? '<span style="background:#dcfce7;color:#166534;border-radius:9999px;padding:0.25rem 0.625rem;font-size:0.75rem;font-weight:700;">' + exoTr('exo.done', '✓ Fait') + '</span>' : '<span style="background:' + urgencyBg + ';color:' + urgency + ';border-radius:9999px;padding:0.25rem 0.625rem;font-size:0.75rem;font-weight:700;">' + exoEscape(urgencyLabel) + '</span>') +
+            (!exo.done && exo.scheduledSlot && !legacy ? '<span style="background:#ecfdf5;color:#059669;border-radius:9999px;padding:0.25rem 0.625rem;font-size:0.75rem;font-weight:600;">' + exoTr('exo.scheduled', '✓ Planifié') + '</span>' : '') +
+            (legacy ? '<span style="background:#fffbeb;color:#92400e;border-radius:9999px;padding:0.25rem 0.625rem;font-size:0.75rem;">' + exoTr('exo.legacy', 'Ancien créneau à dater : replanifie') + '</span>' : '') +
             '</div>' +
             '<div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">' +
-            '<button type="button" data-exo-action="fait" data-exo-id="' + id + '" data-exo-fait="' + id + '" aria-pressed="' + !!exo.done + '" aria-label="' + (exo.done ? 'Remettre cet exercice à faire' : 'Marquer cet exercice comme fait') + '" style="background:' + (exo.done ? 'white' : '#ecfdf5') + ';color:#047857;border:1px solid #a7f3d0;border-radius:0.625rem;padding:0.375rem 0.75rem;min-height:44px;font-size:0.75rem;font-weight:700;cursor:pointer;">' + (exo.done ? '↩ À faire' : '✓ Fait') + '</button>' +
+            '<button type="button" data-exo-action="fait" data-exo-id="' + id + '" data-exo-fait="' + id + '" aria-pressed="' + !!exo.done + '" aria-label="' + exoEscape(exo.done ? exoTr('exo.markTodo', 'Remettre cet exercice à faire') : exoTr('exo.markDone', 'Marquer cet exercice comme fait')) + '" style="background:' + (exo.done ? 'white' : '#ecfdf5') + ';color:#047857;border:1px solid #a7f3d0;border-radius:0.625rem;padding:0.375rem 0.75rem;min-height:44px;font-size:0.75rem;font-weight:700;cursor:pointer;">' + (exo.done ? exoTr('exo.todoButton', '↩ À faire') : exoTr('exo.done', '✓ Fait')) + '</button>' +
             (exo.done ? '' : '<button type="button" data-exo-action="planifier" data-exo-id="' + id + '" style="background:linear-gradient(to right,#10b981,#059669);color:white;border:none;border-radius:0.625rem;padding:0.375rem 0.75rem;min-height:44px;font-size:0.75rem;font-weight:700;cursor:pointer;">' +
-            (exo.scheduledSlot ? '📅 Replanifier' : '+ Planifier') + '</button>') +
+            (exo.scheduledSlot ? exoTr('exo.reschedule', '📅 Replanifier') : exoTr('exo.schedule', '+ Planifier')) + '</button>') +
             '</div></div></div>';
     }).join('');
 }
@@ -393,16 +396,16 @@ function renderPlanifier() {
 
     let html = '<div style="background:linear-gradient(135deg,#ecfdf5,#f0fdf4);border:1.5px solid #a7f3d0;border-radius:1rem;padding:1.25rem;margin-bottom:1.25rem;">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;">' +
-        '<h4 style="font-weight:700;color:#064e3b;font-size:0.9rem;">📊 Résumé global</h4>' +
+        '<h4 style="font-weight:700;color:#064e3b;font-size:0.9rem;">' + exoEscape(exoTr('exo.summary', '📊 Résumé global')) + '</h4>' +
         '</div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">' +
-        '<div style="background:white;border-radius:0.75rem;padding:0.75rem;text-align:center;"><p style="font-size:1.25rem;font-weight:800;color:#059669;">' + totalLabel + '</p><p style="font-size:0.7rem;color:#6b7280;">temps minimum total</p></div>' +
-        '<div style="background:white;border-radius:0.75rem;padding:0.75rem;text-align:center;"><p style="font-size:1.25rem;font-weight:800;color:#3b82f6;">' + restants.length + '</p><p style="font-size:0.7rem;color:#6b7280;">exercice(s) restant(s)</p></div>' +
+        '<div style="background:white;border-radius:0.75rem;padding:0.75rem;text-align:center;"><p style="font-size:1.25rem;font-weight:800;color:#059669;">' + totalLabel + '</p><p style="font-size:0.7rem;color:#6b7280;">' + exoEscape(exoTr('exo.minimumTime', 'temps minimum total')) + '</p></div>' +
+        '<div style="background:white;border-radius:0.75rem;padding:0.75rem;text-align:center;"><p style="font-size:1.25rem;font-weight:800;color:#3b82f6;">' + restants.length + '</p><p style="font-size:0.7rem;color:#6b7280;">' + exoEscape(exoTr('exo.remainingCount', 'exercice(s) restant(s)')) + '</p></div>' +
         '</div></div>';
 
     // Individual planifier
     const today = new Date(); today.setHours(0,0,0,0);
-    if (!restants.length) html += '<p style="text-align:center;color:#047857;font-weight:700;">Tous les exercices sont faits !</p>';
+    if (!restants.length) html += '<p style="text-align:center;color:#047857;font-weight:700;">' + exoEscape(exoTr('exo.allDone', 'Tous les exercices sont faits !')) + '</p>';
     restants.slice().sort((a,b) => new Date(a.deadline)-new Date(b.deadline)).forEach(exo => {
         const dl = exoLireDate(exo.deadline);
         const diffDays = dl ? Math.round((dl - today) / 86400000) : NaN;
@@ -414,14 +417,14 @@ function renderPlanifier() {
             '<div style="display:flex;align-items:center;gap:0.625rem;margin-bottom:1rem;">' +
             '<span style="font-size:1.25rem;">' + iconeHtml(exo.subjectIcon, '1.25rem') + '</span>' +
             '<div><p style="font-weight:700;color:#111827;font-size:0.875rem;">' + exoEscape(exo.subject) + ' · ' + exoEscape(exo.filename || String(exo.text || '').substring(0,30)) + '</p>' +
-            '<p style="font-size:0.75rem;color:' + urgency + ';font-weight:600;">⏱️ ' + dur + ' · Deadline : ' + (dl ? dl.toLocaleDateString('fr-FR', {day:'numeric',month:'long'}) : 'date à vérifier') + '</p></div></div>' +
-            '<p style="font-size:0.8rem;font-weight:600;color:#374151;margin-bottom:0.625rem;">Créneaux disponibles :</p>';
+            '<p style="font-size:0.75rem;color:' + urgency + ';font-weight:600;">⏱️ ' + dur + ' · ' + exoEscape(exoTr('exo.deadline', 'Deadline : ')) + (dl ? dl.toLocaleDateString(window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' ? 'en-GB' : 'fr-FR', {day:'numeric',month:'long'}) : exoEscape(exoTr('exo.checkDate', 'date à vérifier'))) + '</p></div></div>' +
+            '<p style="font-size:0.8rem;font-weight:600;color:#374151;margin-bottom:0.625rem;">' + exoEscape(exoTr('exo.available', 'Créneaux disponibles :')) + '</p>';
 
         if (slots.length === 0) {
-            html += '<div style="background:#fef2f2;border-radius:0.75rem;padding:0.875rem;font-size:0.8rem;color:#dc2626;text-align:center;">⚠️ Aucun créneau complet disponible avant la date limite (recherche sur 14 jours). Modifie ton planning ou la date limite : rien n’a été changé.</div>';
+            html += '<div style="background:#fef2f2;border-radius:0.75rem;padding:0.875rem;font-size:0.8rem;color:#dc2626;text-align:center;">' + exoEscape(exoTr('exo.noCompleteSlot', '⚠️ Aucun créneau complet disponible avant la date limite (recherche sur 14 jours). Modifie ton planning ou la date limite : rien n’a été changé.')) + '</div>';
         } else {
             if (slots.some(s => s.parts.length > 1)) {
-                html += '<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:0.75rem;padding:0.625rem 0.875rem;margin-bottom:0.625rem;font-size:0.78rem;color:#92400e;">✂️ Durée complète répartie sur plusieurs créneaux, avant la date limite.</div>';
+                html += '<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:0.75rem;padding:0.625rem 0.875rem;margin-bottom:0.625rem;font-size:0.78rem;color:#92400e;">' + exoEscape(exoTr('exo.split', '✂️ Durée complète répartie sur plusieurs créneaux, avant la date limite.')) + '</div>';
             }
             html += '<div style="display:flex;flex-direction:column;gap:0.5rem;">' +
                 slots.map((slot, si) =>
@@ -429,7 +432,7 @@ function renderPlanifier() {
                 ).join('') + '</div>';
         }
         if (exo.scheduledSlot && !(typeof customEvents !== 'undefined' && customEvents.some(e => e && e.exoId === exo.id && !e.date))) {
-            html += '<div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:0.75rem;padding:0.625rem 0.875rem;margin-top:0.75rem;font-size:0.8rem;color:#059669;font-weight:600;">✓ Planifié : ' + exoEscape(exo.scheduledSlot) + '</div>';
+            html += '<div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:0.75rem;padding:0.625rem 0.875rem;margin-top:0.75rem;font-size:0.8rem;color:#059669;font-weight:600;">' + exoEscape(exoTr('exo.scheduledLabel', '✓ Planifié : ')) + exoEscape(exo.scheduledSlot) + '</div>';
         }
         html += '</div>';
     });
@@ -486,7 +489,7 @@ function findAvailableSlots(exo) {
         for (const gap of getRealFreeSlots(planDay, 15, date, exo.id)) {
             gaps.push({ dateKey, planDay, startTime: gap.startTime, endTime: gap.endTime,
                 duration: gap.duration, startMins: gap.startMins,
-                dateStr: date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) });
+                dateStr: date.toLocaleDateString(window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long' }) });
         }
     }
     const options = [];
@@ -572,7 +575,7 @@ function scheduleExo(exoId, slotIdx, expectedDate, expectedTime) {
     }
     exoMajBadge();
     renderPlanifier(); renderExoList();
-    if (typeof v3Toast === 'function') v3Toast('Exercice planifié sur ' + slot.parts.length + ' créneau(x), ' + exo.duration + '/' + exo.duration + ' min.', 'success', { undo: function () {
+    if (typeof v3Toast === 'function') v3Toast(exoTr(slot.parts.length > 1 ? 'exo.plannedMany' : 'exo.plannedOne', slot.parts.length > 1 ? 'Exercice planifié sur {count} créneaux, {duration}/{duration} min.' : 'Exercice planifié sur {count} créneau, {duration}/{duration} min.', {count: slot.parts.length, duration: exo.duration}), 'success', { undo: function () {
         customEvents = avant; exo.scheduledSlot = anciennePlace; exo.planVersion = ancienPlan;
         exo.etatAt = new Date().toISOString();
         refreshPlanningAfterExercise(); renderPlanifier(); renderExoList();

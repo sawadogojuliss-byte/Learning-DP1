@@ -1,0 +1,24 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const elements = Object.fromEntries(['tutorielSection','tutorielTitre','tutorielLien','tutorielChoisir','tutorielPublier','tutorielInsertion','tutorielManque','tutorielStatut','tutorielListe','tutorielVide','tutorielSections','tutorielCompose','panelTutoriel','menuTutoriel','tutorielFichierNom','tutorielApercu'].map(id => [id, {value:'',style:{},textContent:'',innerHTML:'',classList:{toggle(){}},querySelectorAll(){return []}}]));
+let sauvegarde = {}; let admin = true; let ecrire = () => Promise.resolve(true); const demandes = [];
+const c = {console, Promise, Date, URL, setTimeout(){}, window:{requestIdleCallback(){}}, document:{getElementById(id){return elements[id] || null}}, localStorage:{getItem(k){return sauvegarde[k] || null},setItem(k,v){sauvegarde[k]=v}}, boiteEstAdmin(){return admin},boiteEcrireBoite(r){demandes.push(r);return ecrire(r)},boiteListesCache:null};
+vm.createContext(c); vm.runInContext(fs.readFileSync('js/pages/tutoriel.js','utf8'),c);
+const flush = () => new Promise(resolve => setImmediate(resolve));
+(async()=>{
+ elements.tutorielTitre.value='Présentation'; elements.tutorielLien.value='https://youtu.be/abc123XYZ';
+ c.tutorielActiverInsertion(); assert.equal(elements.tutorielPublier.disabled,true,'section obligatoire');
+ elements.tutorielSection.value='Planning'; c.tutorielActiverInsertion(); assert.equal(elements.tutorielPublier.disabled,false);
+ c.tutorielPublier(); await flush(); assert.equal(demandes.length,1); assert.equal(demandes[0].section,'Planning'); assert.equal(elements.tutorielStatut.textContent,'Vidéo publiée.');
+ assert.match(elements.tutorielListe.innerHTML,/<h2[^>]*>Planning<\/h2>.*Présentation/);
+ c.tutorielMemoriser([{type:'tutoriel',id:'ancien',at:'2020',titre:'Ancienne vidéo',url:'https://youtu.be/abc123XYZ',publie:1},{type:'tutoriel',id:'autre',at:'2021',titre:'Deuxième',section:'planning',url:'https://youtu.be/abc123XYZ',publie:1}]);
+ assert.match(elements.tutorielListe.innerHTML,/Autres tutoriels/); assert.equal((elements.tutorielListe.innerHTML.match(/<section /g)||[]).length,2);
+ admin=false; c.tutorielRendre(); assert.equal(elements.tutorielCompose.style.display,'none'); assert(!elements.tutorielListe.innerHTML.includes('data-tutoriel-retirer')); admin=true;
+ elements.tutorielTitre.value='Échec'; elements.tutorielLien.value='https://youtu.be/abc123XYZ'; ecrire=()=>Promise.reject(new Error('refus'));
+ c.tutorielPublier(); await flush(); assert.match(elements.tutorielStatut.textContent,/pas pu/); assert(!c.tutorielListe.some(x=>x.titre==='Échec')); assert.equal(elements.tutorielTitre.value,'Échec');
+ ecrire=()=>Promise.resolve(false); c.tutorielPublier(); await flush(); assert.match(elements.tutorielStatut.textContent,/pas pu/);
+ let resolve; ecrire=()=>new Promise(r=>{resolve=r}); c.tutorielPublier(); c.tutorielPublier(); await flush(); assert.equal(demandes.length,4,'double clic ignoré'); resolve(true); await flush();
+ ecrire=()=>Promise.reject(new Error('refus')); const before=c.tutorielListe.length; c.tutorielRetirer(demandes[0].id); await flush(); assert.equal(c.tutorielListe.length,before); assert.match(elements.tutorielStatut.textContent,/retrait/);
+ console.log('Publication, échec distant, double clic, sections, anciennes vidéos et retrait : OK (services simulés).');
+})().catch(e=>{console.error(e);process.exitCode=1});

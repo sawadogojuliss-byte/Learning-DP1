@@ -1,0 +1,132 @@
+--- a/js/pages/salons-planifies.js
++++ b/js/pages/salons-planifies.js
+@@ -34,7 +34,13 @@
+     }
+     function $(id) { return document.getElementById(id); }
+     function el(tag, classe, texte) { var e=document.createElement(tag);if(classe)e.className=classe;if(texte!==undefined)e.textContent=texte;return e; }
+-    function statut(texte, erreur) { var e=$('salonsPlanifiesStatut');if(e){e.textContent=texte;e.classList.toggle('erreur',!!erreur);} }
++    var statutCourant = null;
++    function statut(texte, erreur) {
++        statutCourant = typeof texte === 'function' ? texte : null;
++        var e=$('salonsPlanifiesStatut');
++        if(e){e.textContent=statutCourant ? statutCourant() : texte;e.classList.toggle('erreur',!!erreur);}
++    }
++    function traduireStatut() { var e=$('salonsPlanifiesStatut');if(e && statutCourant)e.textContent=statutCourant(); }
+     function idDemande() { var a=new Uint8Array(16);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return x.toString(16).padStart(2,'0');}).join(''); }
+     function message(code) {
+         return ({'auth-requise':tr("Connecte-toi avec Google pour utiliser les salons planifiés.","Sign in with Google to use scheduled sessions."), 'google-requis':tr("Connecte-toi avec ton compte Google.","Sign in with your Google account."), 'classe-requise':tr("Choisis d’abord ton année DP1 ou DP2 dans ton profil.","First choose DP1 or DP2 in your profile."), 'date-invalide':tr("Choisis une date comprise entre 15 minutes et 30 jours à partir de maintenant.","Choose a date between 15 minutes and 30 days from now."), 'fin-invalide':tr("Choisis une heure de fin après le début, dans une limite de 12 heures.","Choose an end time after the start, within 12 hours."), 'inscription-requise':tr("Inscris-toi dans la liste des camarades pour accepter.","Join the classmates list to accept."), 'invitation-terminee':tr("Cette demande est annulée ou la séance a déjà commencé.","This request was cancelled or the session has already started."), 'invite-indisponible':tr("Un camarade n’est plus disponible ou a atteint la limite de demandes.","A classmate is no longer available or has reached the request limit."), 'annuaire-indisponible':tr("Impossible de charger l’annuaire. Réessaie plus tard.","Unable to load the directory. Please try again later."), 'annuaire-limite':tr("L’annuaire est trop volumineux pour être chargé.","The directory is too large to load."), 'limite-quotidienne':tr("La limite quotidienne de salons planifiés est atteinte.","The daily limit for scheduled sessions has been reached."), 'identifiant-utilise':tr("Cette demande a déjà été utilisée avec d’autres informations.","This request has already been used with different details.")})[code] || tr("Service indisponible. Vérifie ta connexion ou réessaie plus tard.","Service unavailable. Check your connection or try again later.");
+@@ -227,7 +233,7 @@
+             var lignes=groupe.querySelectorAll('.salons-programme-personne'), trouves=0;
+             lignes.forEach(function(ligne){var visible=!terme || ligne.dataset.recherche.indexOf(terme)>=0;ligne.hidden=!visible;if(visible)trouves++;});
+             total+=trouves;
+-            groupe.querySelector('.salons-programme-groupe-compte').textContent=terme ? trouves+' / '+lignes.length : lignes.length+' '+(lignes.length>1?'élèves':'élève');
++            groupe.querySelector('.salons-programme-groupe-compte').textContent=terme ? trouves+' / '+lignes.length : lignes.length+' '+(lignes.length>1?tr('élèves','students'):tr('élève','student'));
+             var vide=groupe.querySelector('.salons-programme-vide');vide.hidden=trouves>0;
+             vide.querySelector('.salons-programme-vide-texte').textContent=terme && lignes.length ? tr("Aucun résultat dans cette classe.","No results in this class.") : tr("Pas encore de camarades à afficher.","No classmates to display yet.");
+         });
+@@ -287,7 +293,7 @@
+         if(Math.abs(ecart)>1)repere.page.scrollTop+=ecart;
+     }
+     async function actualiser() {
+-        if(essaiActif && Date.now()>=essaiActif.fin){endpoint='';essaiActif=null;try{sessionStorage.removeItem(cleEssai);}catch(_){}$('salonsPlanifiesAnnonce').hidden=true;if(pageOuverte())fermerPage();statut('L’essai est terminé sur cet onglet.',false);return;}
++        if(essaiActif && Date.now()>=essaiActif.fin){endpoint='';essaiActif=null;try{sessionStorage.removeItem(cleEssai);}catch(_){}$('salonsPlanifiesAnnonce').hidden=true;if(pageOuverte())fermerPage();statut(function(){return tr('L’essai est terminé sur cet onglet.','The trial has ended in this tab.');},false);return;}
+         if(!endpoint)return;if(rafraichit){rafraichirEncore=true;return;}rafraichit=true;
+         try {
+             var data=await appeler('liste'), zone=$('salonsPlanifiesListe'), historique=$('salonsPlanifiesHistoriqueListe'), bouton=$('salonsPlanifiesAnnonce'), repere=repereDefilement();
+@@ -314,33 +320,33 @@
+         } finally {rafraichit=false;if(rafraichirEncore){rafraichirEncore=false;actualiser();}}
+     }
+     async function ouvrir() {
+-        statut(tr("Connexion au service de planification…","Connecting to the scheduling service…"),false);
+-        if(!chargerConfiguration || !await chargerConfiguration()) {statut(tr("Impossible de vérifier le service. Vérifie ta connexion puis réessaie.","Unable to check the service. Check your connection and try again."),true);return;}
+-        if(!endpoint){statut(tr("La planification n’est pas disponible sur cet onglet. Les salons immédiats restent disponibles.","Scheduling is unavailable in this tab. Immediate rooms are still available."),true);return;}
+-        statut(tr("Préparation de la séance…","Preparing the session…"),false);
++        statut(function(){return tr("Connexion au service de planification…","Connecting to the scheduling service…");},false);
++        if(!chargerConfiguration || !await chargerConfiguration()) {statut(function(){return tr("Impossible de vérifier le service. Vérifie ta connexion puis réessaie.","Unable to check the service. Check your connection and try again.");},true);return;}
++        if(!endpoint){statut(function(){return tr("La planification n’est pas disponible sur cet onglet. Les salons immédiats restent disponibles.","Scheduling is unavailable in this tab. Immediate rooms are still available.");},true);return;}
++        statut(function(){return tr("Préparation de la séance…","Preparing the session…");},false);
+         try {afficherAnnuaire(await appeler('membres'));statut('',false);$('salonsPlanifiesForm').hidden=false;}
+-        catch(e){if(e.message!=='compte-change')statut(message(e.message),true);}
++        catch(e){if(e.message!=='compte-change')statut(function(){return message(e.message);},true);}
+     }
+     async function sauvegarderVisibilite(event) {
+         var toggle=event.target, valeur=toggle.checked;toggle.disabled=true;
+-        try{await appeler('inscription',{visible:valeur});statut(valeur?tr("Tu apparais dans la liste et tu acceptes les demandes de séance.","You appear in the list and accept session requests."):tr("Tu n’apparais plus dans la liste et les futurs rappels de séance sont désactivés.","You no longer appear in the list and future session reminders are disabled."),false);await ouvrir();}
+-        catch(e){toggle.checked=!valeur;statut(message(e.message),true);}finally{toggle.disabled=false;}
++        try{await appeler('inscription',{visible:valeur});statut(function(){return valeur?tr("Tu apparais dans la liste et tu acceptes les demandes de séance.","You appear in the list and accept session requests."):tr("Tu n’apparais plus dans la liste et les futurs rappels de séance sont désactivés.","You no longer appear in the list and future session reminders are disabled.");},false);await ouvrir();}
++        catch(e){toggle.checked=!valeur;statut(function(){return message(e.message);},true);}finally{toggle.disabled=false;}
+     }
+     async function programmer(event) {
+         event.preventDefault();var bouton=$('salonsPlanifiesValider'), nom=$('salonsPlanifiesNom').value.trim(), debut=new Date($('salonsPlanifiesDate').value).getTime(), fin=new Date($('salonsPlanifiesFin').value).getTime();
+         var invites=Array.prototype.map.call(document.querySelectorAll('#salonsPlanifiesEleves input:checked'),function(e){return e.value;});
+         var fuseau=Intl.DateTimeFormat().resolvedOptions().timeZone;
+-        if(!nom || !Number.isFinite(debut) || debut<Date.now()+15*60000 || debut>Date.now()+30*86400000) {statut(tr("Choisis un nom et une date entre 15 minutes et 30 jours à partir de maintenant.","Choose a name and a date between 15 minutes and 30 days from now."),true);return;}
+-        if(!Number.isFinite(fin) || fin<=debut || fin>debut+12*3600000){statut(message('fin-invalide'),true);return;}
+-        if(invites.length>20){statut(tr("Choisis au maximum 20 camarades.","Choose up to 20 classmates."),true);return;}
++        if(!nom || !Number.isFinite(debut) || debut<Date.now()+15*60000 || debut>Date.now()+30*86400000) {statut(function(){return tr("Choisis un nom et une date entre 15 minutes et 30 jours à partir de maintenant.","Choose a name and a date between 15 minutes and 30 days from now.");},true);return;}
++        if(!Number.isFinite(fin) || fin<=debut || fin>debut+12*3600000){statut(function(){return message('fin-invalide');},true);return;}
++        if(invites.length>20){statut(function(){return tr("Choisis au maximum 20 camarades.","Choose up to 20 classmates.");},true);return;}
+         var contenu=JSON.stringify([nom,debut,fin,fuseau,invites]);
+         if(signature!==contenu){signature=contenu;demandeId=idDemande();}
+-        bouton.disabled=true;statut(tr("Enregistrement de la séance…","Saving the session…"),false);
++        bouton.disabled=true;statut(function(){return tr("Enregistrement de la séance…","Saving the session…");},false);
+         try {
+             var resultat=await appeler('creer',{nom:nom,debut:debut,fin:fin,fuseau:fuseau,invites:invites,demandeId:demandeId});
+-            statut(resultat.annule ? tr("Cette séance identique a déjà été annulée. Change les détails pour en créer une nouvelle.","This identical session has already been cancelled. Change the details to create a new one.") : resultat.deja ? tr("Cette séance existe déjà : aucun rappel supplémentaire n’a été créé.","This session already exists: no extra reminder was created.") : tr("Séance enregistrée. Retrouve-la dans tes séances.","Session saved. Find it in your sessions."),!!resultat.annule);
++            statut(function(){return resultat.annule ? tr("Cette séance identique a déjà été annulée. Change les détails pour en créer une nouvelle.","This identical session has already been cancelled. Change the details to create a new one.") : resultat.deja ? tr("Cette séance existe déjà : aucun rappel supplémentaire n’a été créé.","This session already exists: no extra reminder was created.") : tr("Séance enregistrée. Retrouve-la dans tes séances.","Session saved. Find it in your sessions.");},!!resultat.annule);
+             $('salonsPlanifiesForm').hidden=true;$('salonsPlanifiesNom').value='';$('salonsPlanifiesDate').value='';$('salonsPlanifiesFin').value='';$('salonsPlanifiesRecherche').value='';$('salonsPlanifiesEleves').textContent='';majSelection();demandeId='';signature='';await actualiser();
+-        } catch(e) {statut(message(e.message)+tr(" Si l’enregistrement n’a pas été confirmé, utilise le même formulaire pour réessayer."," If saving was not confirmed, use the same form to try again."),true);}
++        } catch(e) {statut(function(){return message(e.message)+tr(" Si l’enregistrement n’a pas été confirmé, utilise le même formulaire pour réessayer."," If saving was not confirmed, use the same form to try again.");},true);}
+         finally {bouton.disabled=false;}
+     }
+     function init() {
+@@ -371,6 +377,7 @@
+         racine.insertAdjacentElement('afterend',section);
+         traduireFormulaire();
+         document.addEventListener('studyplan:langue', traduireFormulaire);
++        document.addEventListener('studyplan:langue', traduireStatut);
+         var boutonAnnonce=el('button','salons-programme-notification');boutonAnnonce.type='button';boutonAnnonce.id='salonsPlanifiesAnnonce';boutonAnnonce.hidden=true;boutonAnnonce.setAttribute('aria-label','Séances : aucune demande non lue');boutonAnnonce.setAttribute('aria-expanded','false');boutonAnnonce.setAttribute('aria-controls','salonsPlanifiesBandeau');boutonAnnonce.innerHTML='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="m4.5 7 6.1 4.6a2.3 2.3 0 0 0 2.8 0L19.5 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="salonsPlanifiesBadge" class="salons-programme-badge" aria-hidden="true" hidden></span>';flamme.insertAdjacentElement('beforebegin',boutonAnnonce);
+         var bandeau=el('section','app-panel salons-programme-bandeau');bandeau.id='salonsPlanifiesBandeau';bandeau.setAttribute('aria-labelledby','salonsPageTitre');
+         bandeau.innerHTML='<div class="salons-page-layout">'+
+@@ -403,10 +410,22 @@
+             var panneauEssai=null;
+             try {
+                 if(!publicActive && new URL(location.href).searchParams.get('essai-salons')==='1') {
+-                    panneauEssai=el('div','salons-essai');panneauEssai.innerHTML='<strong>Essai privé des salons planifiés</strong><p>Sur cet onglet et ce compte uniquement. Les séances et mails de test sont réels. Les élèves ne sont pas invités automatiquement.</p><button type="button" id="salonsEssaiActiver">Activer l’essai pour mon compte</button><span id="salonsEssaiStatut" role="status"></span>';
++                    panneauEssai=el('div','salons-essai');panneauEssai.innerHTML='<strong></strong><p></p><button type="button" id="salonsEssaiActiver"></button><span id="salonsEssaiStatut" role="status"></span>';
++                    traduireEssai();
+                     header.insertAdjacentElement('afterend',panneauEssai);
+                 }
+             } catch(_) {}
++            function traduireEssai(){
++                if(!panneauEssai)return;
++                panneauEssai.querySelector('strong').textContent=tr('Essai privé des salons planifiés','Private trial of scheduled rooms');
++                panneauEssai.querySelector('p').textContent=tr('Sur cet onglet et ce compte uniquement. Les séances et mails de test sont réels. Les élèves ne sont pas invités automatiquement.','Only in this tab and for this account. Test sessions and emails are real. Students are not invited automatically.');
++                $('salonsEssaiActiver') ? $('salonsEssaiActiver').textContent=tr('Activer l’essai pour mon compte','Enable the trial for my account') : panneauEssai.querySelector('button').textContent=tr('Activer l’essai pour mon compte','Enable the trial for my account');
++                var statutEssai=panneauEssai.querySelector('#salonsEssaiStatut');
++                var messages={actif:[' Essai actif sur cet onglet.',' Trial active in this tab.'],connexion:[' Connecte-toi d’abord avec Google.',' Sign in with Google first.'],impossible:[' Impossible d’activer l’essai dans ce navigateur.',' Unable to enable the trial in this browser.']};
++                var texte=messages[statutEssai.dataset.etat];statutEssai.textContent=texte?tr(texte[0],texte[1]):'';
++            }
++            function etatEssai(code){if(!panneauEssai)return;panneauEssai.querySelector('#salonsEssaiStatut').dataset.etat=code;traduireEssai();}
++            document.addEventListener('studyplan:langue',traduireEssai);
+             function lireEssai(user){
+                 try{var e=JSON.parse(sessionStorage.getItem(cleEssai)||'null');return e && user && !user.isAnonymous && e.uid===user.uid && Number.isFinite(e.fin) && e.fin>Date.now() && e.fin<=Date.now()+6*3600000 ? e : null;}catch(_){return null;}
+             }
+@@ -414,13 +433,13 @@
+                 var e=publicActive?null:lireEssai(user);essaiActif=e;
+                 endpoint=publicActive||e?URL_SERVICE:'';
+                 if(endpoint){if(!minuterie)minuterie=setInterval(actualiser,60000);actualiser();}
+-                if(panneauEssai)$('salonsEssaiStatut').textContent=e?' Essai actif sur cet onglet.':'';
++                etatEssai(e?'actif':'');
+             }
+             if(panneauEssai)$('salonsEssaiActiver').addEventListener('click',function(){
+                 var user;
+-                try {user=utilisateur();}catch(_){$('salonsEssaiStatut').textContent=' Connecte-toi d’abord avec Google.';return;}
+-                if(!window.confirm('Activer l’essai pour ton compte dans cet onglet ? Les séances créées et les éventuels rappels seront réels.'))return;
+-                try {sessionStorage.setItem(cleEssai,JSON.stringify({uid:user.uid,fin:Date.now()+6*3600000}));}catch(_){$('salonsEssaiStatut').textContent=' Impossible d’activer l’essai dans ce navigateur.';return;}
++                try {user=utilisateur();}catch(_){etatEssai('connexion');return;}
++                if(!window.confirm(tr('Activer l’essai pour ton compte dans cet onglet ? Les séances créées et les éventuels rappels seront réels.','Enable the trial for your account in this tab? Sessions created and any reminders will be real.')))return;
++                try {sessionStorage.setItem(cleEssai,JSON.stringify({uid:user.uid,fin:Date.now()+6*3600000}));}catch(_){etatEssai('impossible');return;}
+                 demarrer(user);
+             });
+             function brancherAuth(){

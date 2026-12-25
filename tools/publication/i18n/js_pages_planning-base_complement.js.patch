@@ -1,0 +1,29 @@
+--- a/js/pages/planning-base.js
++++ b/js/pages/planning-base.js
+@@ -517,10 +517,15 @@
+     return n;
+ }
+ 
++function planningActualiserSalutation() {
++    var el = document.getElementById('greetingText');
++    if (el) el.textContent = getGreeting() + ', ' + (userName || planningTr('planning.someone', 'là')) + ' ! 👋';
++}
++if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('studyplan:langue', planningActualiserSalutation);
++
+ function initPlanning() {
+     // Set greeting with user name
+-    const greeting = getGreeting();
+-    document.getElementById('greetingText').textContent = greeting + ', ' + (userName || planningTr('planning.someone', 'là')) + ' ! 👋';
++    planningActualiserSalutation();
+     if (typeof compterJourConnecte === 'function') compterJourConnecte();
+     if (typeof reporterModificationsSemaine === 'function' && reporterModificationsSemaine() && typeof v3Save === 'function') v3Save();
+     renderPlanning();
+@@ -801,7 +806,7 @@
+     const errEl = document.getElementById('activityTimeError');
+ 
+     if (!name) {
+-        errEl.textContent = 'Merci d\'entrer un nom d\'activité.';
++        errEl.textContent = planningTr('planning.activityNameRequired', 'Merci d’entrer un nom d’activité.');
+         errEl.style.display = 'block';
+         return;
+     }
