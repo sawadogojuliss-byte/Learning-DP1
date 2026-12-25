@@ -17,7 +17,7 @@
  var tutorielApercuUrl = '';
  var tutorielCharge = false;
  var tutorielBranche = false;
-+var tutorielEcouteActive = false;
++var tutorielEcoutePromesse = null;
  var tutorielPublicationEnCours = false;
 +var tutorielDriveSelection = null;
 +var tutorielDriveJeton = '';
@@ -123,38 +123,38 @@
      tutorielRendre();
  }
  
++/* Une seule requête et un seul écouteur par session pour les tutoriels.
++   Pas de seconde lecture historique ; le filtre exclut les annonces. Les
++   retraits sont aussi des documents de type tutoriel, à conserver. */
  function tutorielDepuisNtfy() {
 -    if (typeof boiteLireBoite !== 'function') return Promise.resolve([]);
 -    return boiteLireBoite().then(function (items) {
 -        return (items || []).filter(function (item) { return item && item.type === 'tutoriel'; });
 -    }).catch(function () { return []; });
-+    if (typeof boiteFirebasePret !== 'function' || typeof boiteLireCollectionHistorique !== 'function') {
++    if (typeof boiteFirebasePret !== 'function') {
 +        if (typeof boiteLireBoite !== 'function') return Promise.resolve([]);
 +        return boiteLireBoite().then(function (items) { return (items || []).filter(function (item) { return item && item.type === 'tutoriel'; }); });
 +    }
-+    return boiteFirebasePret().then(function () {
-+        return boiteLireCollectionHistorique(BOITE_PUBLIE, 'at', '');
-+    }).then(function (items) { return items.filter(function (item) { return item && item.type === 'tutoriel'; }); });
-+}
-+
-+/* Un seul abonnement public par session. Les nouvelles publications et les
-+   retraits apparaissent sans recharger ; Firestore conserve tous les documents. */
-+function tutorielEcouterPublications() {
-+    if (tutorielEcouteActive || typeof boiteFirebasePret !== 'function') return;
-+    tutorielEcouteActive = true;
-+    boiteFirebasePret().then(function () {
-+        firebase.firestore().collection(BOITE_PUBLIE).orderBy('at', 'desc').onSnapshot(function (snapshot) {
-+            var items = [];
-+            snapshot.forEach(function (doc) {
-+                var item = boiteMessageDepuisFirestore(BOITE_PUBLIE, doc.data(), doc.id);
-+                if (item && item.type === 'tutoriel') items.push(item);
++    if (tutorielEcoutePromesse) return tutorielEcoutePromesse;
++    tutorielEcoutePromesse = boiteFirebasePret().then(function () {
++        return new Promise(function (resolve, reject) {
++            var initial = true;
++            firebase.firestore().collection(BOITE_PUBLIE).where('type', '==', 'tutoriel').onSnapshot(function (snapshot) {
++                var items = [];
++                snapshot.forEach(function (doc) {
++                    var item = boiteMessageDepuisFirestore(BOITE_PUBLIE, doc.data(), doc.id);
++                    if (item && item.type === 'tutoriel') items.push(item);
++                });
++                tutorielMemoriser(items);
++                if (initial) { initial = false; resolve(items); }
++            }, function (err) {
++                tutorielEcoutePromesse = null;
++                tutorielDire(tutorielBilingue('Actualisation indisponible. Réessaie plus tard.', 'Updates unavailable. Please try again later.'), true);
++                if (initial) { initial = false; reject(err); }
 +            });
-+            tutorielMemoriser(items);
-+        }, function () {
-+            tutorielEcouteActive = false;
-+            tutorielDire(tutorielBilingue('Actualisation indisponible. Réessaie plus tard.', 'Updates unavailable. Please try again later.'), true);
 +        });
-+    }).catch(function () { tutorielEcouteActive = false; });
++    }).catch(function (err) { tutorielEcoutePromesse = null; throw err; });
++    return tutorielEcoutePromesse;
  }
  
  function tutorielDepuisFichier() {
@@ -342,15 +342,7 @@
      tutorielCharger();
  }
  
-@@ -450,6 +585,7 @@
-     tutorielListe = tutorielFusionner(tutorielLireLocal());
-     tutorielMajMenu();
-     var suite = function () {
-+        tutorielEcouterPublications();
-         tutorielCharger().then(function () {
-             var hash = '';
-             try { hash = location.hash; } catch (e) {}
-@@ -472,6 +608,11 @@
+@@ -472,6 +607,11 @@
  if (typeof document !== 'undefined') document.addEventListener('studyplan:langue', function () {
      var panel=document.getElementById('panelTutoriel');if(!panel)return;
      tutorielActiverInsertion();
@@ -486,25 +478,30 @@
 +})().catch(e=>{console.error(e);process.exitCode=1});
 --- /dev/null
 +++ b/tools/tester-bibliotheque-tutoriel.cjs
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,26 @@
 +const assert = require('node:assert/strict');
 +const fs = require('node:fs');
 +const vm = require('node:vm');
-+let callback, historique = [];
-+const ids = ['tutorielListe','tutorielVide','tutorielSections','tutorielCompose','panelTutoriel','menuTutoriel','tutorielStatut'];
++let callback, errorCallback, abonnements=0;
++const ids=['tutorielListe','tutorielVide','tutorielSections','tutorielCompose','panelTutoriel','menuTutoriel','tutorielStatut'];
 +const elements=Object.fromEntries(ids.map(id=>[id,{style:{},textContent:'',innerHTML:'',classList:{toggle(){}},querySelectorAll(){return []}}]));
-+const c={console,Promise,Date,URL,window:{requestIdleCallback(){}},document:{addEventListener(){},getElementById(id){return elements[id]||null}},localStorage:{getItem(){return null},setItem(){}},boiteEstAdmin(){return false},boiteListesCache:null,BOITE_PUBLIE:'publie',boiteFirebasePret(){return Promise.resolve()},boiteLireCollectionHistorique(nom,date,depuis){assert.equal(nom,'publie');assert.equal(depuis,'');return Promise.resolve(historique)},boiteMessageDepuisFirestore(nom,data){return data},firebase:{firestore(){return {collection(){return {orderBy(){return {onSnapshot(fn){callback=fn}}}}}}}}};
++const c={console,Promise,Date,URL,window:{requestIdleCallback(){}},document:{addEventListener(){},getElementById(id){return elements[id]||null}},localStorage:{getItem(){return null},setItem(){}},boiteEstAdmin(){return false},boiteListesCache:null,BOITE_PUBLIE:'publie',boiteFirebasePret(){return Promise.resolve()},boiteMessageDepuisFirestore(nom,data){return data},firebase:{firestore(){return {collection(nom){assert.equal(nom,'publie');return {where(champ,op,valeur){assert.deepEqual([champ,op,valeur],['type','==','tutoriel']);return {onSnapshot(fn,err){abonnements++;callback=fn;errorCallback=err}}}}}}}}};
 +vm.createContext(c);vm.runInContext(fs.readFileSync('js/pages/tutoriel.js','utf8'),c);
 +const video=i=>({type:'tutoriel',id:'v'+i,at:String(i).padStart(4,'0'),titre:'Vidéo '+i,section:i%2?'Planning':'Pomodoro',url:'https://drive.google.com/file/d/test_id/preview',publie:1});
++const snapshot=items=>({forEach(fn){items.forEach(data=>fn({id:data.id,data:()=>data}))}});
++const flush=()=>new Promise(r=>setImmediate(r));
 +(async()=>{
-+ historique=Array.from({length:250},(_,i)=>video(i));
-+ const all=await c.tutorielDepuisNtfy(); assert.equal(all.length,250,'historique complet');
-+ c.tutorielMemoriser(all); c.tutorielMemoriser([video(250)]); assert.equal(c.tutorielPublies(c.tutorielListe).length,251,'ancienne vidéo conservée même après publication');
-+ assert.match(elements.tutorielListe.innerHTML,/Vidéo 0/); assert.match(elements.tutorielListe.innerHTML,/Planning/); assert.match(elements.tutorielListe.innerHTML,/Pomodoro/); assert.match(elements.tutorielListe.innerHTML,/drive.google.com\/file\/d\/test_id\/preview/);
-+ c.tutorielEcouterPublications(); await new Promise(r=>setImmediate(r)); assert.equal(typeof callback,'function');
-+ callback({forEach(fn){[video(251),{type:'tutoriel',id:'v0',at:'9999',retire:1,publie:0}].forEach(data=>fn({id:data.id,data:()=>data}))}});
++ const first=c.tutorielDepuisNtfy(), second=c.tutorielDepuisNtfy();
++ assert.equal(first,second,'un seul chargement partagé'); await flush(); assert.equal(abonnements,1,'un seul écouteur');
++ callback(snapshot(Array.from({length:250},(_,i)=>video(i))));
++ const all=await first; assert.equal(all.length,250,'historique complet sans limite'); await second;
++ c.tutorielMemoriser([video(250)]); assert.equal(c.tutorielPublies(c.tutorielListe).length,251,'anciennes vidéos conservées');
++ assert.match(elements.tutorielListe.innerHTML,/Vidéo 0/); assert.match(elements.tutorielListe.innerHTML,/Planning/); assert.match(elements.tutorielListe.innerHTML,/Pomodoro/);
++ callback(snapshot([video(251),{type:'tutoriel',id:'v0',at:'9999',retire:1,publie:0}]));
 + assert(c.tutorielPublies(c.tutorielListe).some(x=>x.id==='v251'),'publication reçue en direct');
-+ assert(!c.tutorielPublies(c.tutorielListe).some(x=>x.id==='v0'),'retrait explicite honoré');
++ assert(!c.tutorielPublies(c.tutorielListe).some(x=>x.id==='v0'),'retrait honoré');
 + assert(c.tutorielPublies(c.tutorielListe).some(x=>x.id==='v1'),'autres vidéos préservées');
-+ console.log('Bibliothèque : historique >200, sections, conservation, écoute et retrait OK (Firestore simulé).');
++ assert.equal(abonnements,1,'actualisation sans nouvel abonnement');
++ errorCallback(new Error('unavailable')); const retry=c.tutorielDepuisNtfy(); await flush(); assert.equal(abonnements,2,'nouvel essai après erreur'); callback(snapshot([video(252)])); await retry;
++ console.log('Bibliothèque : 250 vidéos, sections, écoute unique filtrée, actualisation, retrait et reprise OK (Firestore simulé).');
 +})().catch(e=>{console.error(e);process.exitCode=1});
