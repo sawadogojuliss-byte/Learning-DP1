@@ -17,14 +17,17 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}planningtest/
+      url: https://sawadogojuliss-byte.github.io/Learning-DP1/planningtest/
     steps:
       - name: Vérifier que Pages n'a pas changé depuis la préparation
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          dernier=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=1" --jq '.[0].sha')
+          dernier=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id, .sha] | @tsv' | while read -r id sha; do
+            etat=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '.[0].state // ""')
+            if [ "$etat" = success ]; then echo "$sha"; break; fi
+          done)
           test "$dernier" = '046df177be4435e33e68d38492a8e8a35ed5b493' || { echo "La page existante a changé : publication annulée."; exit 1; }
       - uses: actions/checkout@v4
         with:
