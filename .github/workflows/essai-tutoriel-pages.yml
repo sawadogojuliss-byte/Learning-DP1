@@ -1,0 +1,54 @@
+name: Essai tutoriel isolé sur Pages
+on:
+  push:
+    branches:
+      - arena/c81be227-learning-dp1
+permissions:
+  contents: read
+  deployments: read
+  pages: write
+  id-token: write
+concurrency:
+  group: publication-pages
+  cancel-in-progress: false
+jobs:
+  publier:
+    if: contains(github.event.head_commit.message, '[publication-essai-tutoriel-unique]')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}planningtest/
+    steps:
+      - name: Vérifier que Pages n'a pas changé depuis la préparation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          dernier=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=1" --jq '.[0].sha')
+          test "$dernier" = '046df177be4435e33e68d38492a8e8a35ed5b493' || { echo "La page existante a changé : publication annulée."; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: 046df177be4435e33e68d38492a8e8a35ed5b493
+          path: version-publiee
+      - uses: actions/checkout@v4
+        with:
+          path: source-essai
+      - name: Reconstituer la page publiée et ajouter l'essai
+        run: |
+          set -eu
+          mkdir site
+          cd version-publiee
+          cp index.html 404.html conditions.html confidentialite.html app.webmanifest service-worker.js style_v*.css .nojekyll ../site/
+          cp -R audio css data fonts images js lib pages ../site/
+          cd ..
+          test ! -e site/planningtest
+          node source-essai/tools/essai-tutoriel-isole/generer-page.cjs site/planningtest
+          test -s site/index.html
+          test -s site/planningtest/index.html
+          node --check site/planningtest/tutoriel.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: pages
+        uses: actions/deploy-pages@v4
