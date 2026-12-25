@@ -3,19 +3,24 @@ service firebase.storage {
   match /b/{bucket}/o {
 
     /* Vidéos de tutoriel : lecture publique, envoi réservé aux quatre
-       comptes admins personnels (adresse Google vérifiée). Un envoi ne
-       peut ni écraser ni effacer un fichier existant. Les adresses sont
-       les mêmes que BOITE_ADMINS_EMAIL dans js/pages/boite.js. */
+       comptes admins autorisés (adresse Google vérifiée). Un envoi ne
+       peut ni écraser ni effacer un fichier existant. Les identités correspondent aux règles Firestore. */
     match /tutoriels/{fichier} {
       allow read: if true;
       allow create: if request.auth != null
         && request.auth.token.email_verified == true
-        && request.auth.token.email in [
+        && (request.auth.uid in [
+              '116965022060639990571',
+              '110718856042093635641',
+              '107483800962626598897',
+              '108029295239679260667'
+            ] || request.auth.token.email in [
               'sawadogojuliss@gmail.com',
               'faridsere86@gmail.com',
               'ashleytamini10@gmail.com',
-              'rayyanouedraogo87@gmail.com'
-            ]
+              'rayyanouedraogo87@gmail.com',
+              'ibstudyplan@gmail.com'
+            ])
         && request.resource.size < 12 * 1024 * 1024
         && request.resource.contentType.matches('video/.*');
       allow update, delete: if false;
