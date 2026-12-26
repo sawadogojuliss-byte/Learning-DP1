@@ -1,0 +1,26 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+let callback, errorCallback, abonnements=0;
+const ids=['tutorielListe','tutorielVide','tutorielSections','tutorielCompose','panelTutoriel','menuTutoriel','tutorielStatut'];
+const elements=Object.fromEntries(ids.map(id=>[id,{style:{},textContent:'',innerHTML:'',classList:{toggle(){}},querySelectorAll(){return []}}]));
+const c={console,Promise,Date,URL,window:{requestIdleCallback(){}},document:{addEventListener(){},getElementById(id){return elements[id]||null}},localStorage:{getItem(){return null},setItem(){}},boiteEstAdmin(){return false},boiteListesCache:null,BOITE_PUBLIE:'publie',boiteFirebasePret(){return Promise.resolve()},boiteMessageDepuisFirestore(nom,data){return data},firebase:{firestore(){return {collection(nom){assert.equal(nom,'publie');return {where(champ,op,valeur){assert.deepEqual([champ,op,valeur],['type','==','tutoriel']);return {onSnapshot(fn,err){abonnements++;callback=fn;errorCallback=err}}}}}}}}};
+vm.createContext(c);vm.runInContext(fs.readFileSync('js/pages/tutoriel.js','utf8'),c);
+const video=i=>({type:'tutoriel',id:'v'+i,at:String(i).padStart(4,'0'),titre:'Vidéo '+i,section:i%2?'Planning':'Pomodoro',url:'https://drive.google.com/file/d/test_id/preview',publie:1});
+const snapshot=items=>({forEach(fn){items.forEach(data=>fn({id:data.id,data:()=>data}))}});
+const flush=()=>new Promise(r=>setImmediate(r));
+(async()=>{
+ const first=c.tutorielDepuisNtfy(), second=c.tutorielDepuisNtfy();
+ assert.equal(first,second,'un seul chargement partagé'); await flush(); assert.equal(abonnements,1,'un seul écouteur');
+ callback(snapshot(Array.from({length:250},(_,i)=>video(i))));
+ const all=await first; assert.equal(all.length,250,'historique complet sans limite'); await second;
+ c.tutorielMemoriser([video(250)]); assert.equal(c.tutorielPublies(c.tutorielListe).length,251,'anciennes vidéos conservées');
+ assert.match(elements.tutorielListe.innerHTML,/Vidéo 0/); assert.match(elements.tutorielListe.innerHTML,/Planning/); assert.match(elements.tutorielListe.innerHTML,/Pomodoro/);
+ callback(snapshot([video(251),{type:'tutoriel',id:'v0',at:'9999',retire:1,publie:0}]));
+ assert(c.tutorielPublies(c.tutorielListe).some(x=>x.id==='v251'),'publication reçue en direct');
+ assert(!c.tutorielPublies(c.tutorielListe).some(x=>x.id==='v0'),'retrait honoré');
+ assert(c.tutorielPublies(c.tutorielListe).some(x=>x.id==='v1'),'autres vidéos préservées');
+ assert.equal(abonnements,1,'actualisation sans nouvel abonnement');
+ errorCallback(new Error('unavailable')); const retry=c.tutorielDepuisNtfy(); await flush(); assert.equal(abonnements,2,'nouvel essai après erreur'); callback(snapshot([video(252)])); await retry;
+ console.log('Bibliothèque : 250 vidéos, sections, écoute unique filtrée, actualisation, retrait et reprise OK (Firestore simulé).');
+})().catch(e=>{console.error(e);process.exitCode=1});

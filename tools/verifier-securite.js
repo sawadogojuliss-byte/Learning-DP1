@@ -84,7 +84,7 @@ ok(stockage.indexOf('match /tutoriels/{fichier}') !== -1 && stockage.indexOf('al
 ok(ADMINS.every(function (mail) { return stockage.indexOf(mail) !== -1; }), 'storage.rules ne liste pas les quatre admins');
 ok(/allow create: if request\.auth != null[\s\S]*email_verified == true[\s\S]*token\.email in/.test(stockage), 'l’envoi de vidéo ne vérifie pas le compte');
 ok(lire('js/compte.js').indexOf('firebase-storage-compat.js') !== -1, 'le SDK Storage n’est pas chargé');
-ok(lire('js/pages/tutoriel.js').indexOf('firebase.storage().ref(') !== -1, 'les vidéos ne partent pas vers Firebase Storage');
+ok(lire('js/pages/tutoriel.js').includes('https://www.googleapis.com/auth/drive.file') && lire('js/pages/tutoriel.js').includes('if (!tutorielEstAdmin()) return Promise.reject'), 'l’envoi Drive doit être déclenché par un administrateur avec un accès limité aux fichiers choisis');
 
 ['questions', 'feedbacks', 'reponses', 'emplois', 'profils', 'connexions'].forEach(function (nom) {
     ok(regles.includes('match /' + nom + '/{message} {'), 'collection absente : ' + nom);

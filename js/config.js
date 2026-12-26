@@ -4,7 +4,11 @@
    renseigne-le dans Mon compte. Vide = mémoire de l'appareil seule.
    ============================================================ */
 
-window.STUDYPLAN_GOOGLE_CLIENT_ID = '775918983331-8igka68v1a6otqudt6nqr2ab1qtqiehj.apps.googleusercontent.com';
+window.STUDYPLAN_GOOGLE_CLIENT_ID = 'AIzaSyAs3rXuHhAMsxxvOIDepZS_PHtoV_WWCEks';
+/* Google Picker utilise le projet OAuth Study Plan, distinct du projet Firebase.
+   Renseigner localement une cle Web restreinte a Picker et aux origines autorisees. */
+window.STUDYPLAN_PICKER_PROJECT_NUMBER = '775918983331';
+window.STUDYPLAN_PICKER_API_KEY = 'AIzaSyAs3rXuHhAMsxxvOIDepZS_PHtoV_WWCEk';
 window.STUDYPLAN_FIREBASE_CONFIG = {
     apiKey: 'AIzaSyCip0suxr92DLM6Cx5pX0z_SjWEKYWR23E',
     authDomain: 'study-plan-ib.firebaseapp.com',

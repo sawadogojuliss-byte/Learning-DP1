@@ -14,7 +14,12 @@ var tutorielFichier = null;
 var tutorielApercuUrl = '';
 var tutorielCharge = false;
 var tutorielBranche = false;
+var tutorielEcoutePromesse = null;
 var tutorielPublicationEnCours = false;
+var tutorielDriveSelection = null;
+var tutorielDriveJeton = '';
+var tutorielDriveExpiration = 0;
+var tutorielPickerPromesse = null;
 
 function tutorielEstAdmin() {
     return typeof boiteEstAdmin === 'function' && boiteEstAdmin();
@@ -113,6 +118,7 @@ function tutorielActiverInsertion() {
     var titre = document.getElementById('tutorielTitre');
     var zone = document.getElementById('tutorielInsertion');
     var choisir = document.getElementById('tutorielChoisir');
+    var choisirDrive = document.getElementById('tutorielChoisirDrive');
     var lien = document.getElementById('tutorielLien');
     var publier = document.getElementById('tutorielPublier');
     var section = document.getElementById('tutorielSection');
@@ -120,6 +126,7 @@ function tutorielActiverInsertion() {
     var pret = sectionValide && tutorielPeutInserer(titre ? titre.value : '');
     if (zone) zone.style.opacity = pret ? '1' : '0.45';
     if (choisir) choisir.disabled = !pret;
+    if (choisirDrive) choisirDrive.disabled = !pret;
     if (lien) lien.disabled = !pret;
     var peut = sectionValide && tutorielPeutPublier(titre ? titre.value : '', lien ? lien.value : '', tutorielFichier) && !tutorielPublicationEnCours;
     if (publier) {
@@ -176,6 +183,7 @@ function tutorielPoserFichier(fichier) {
     if (tutorielApercuUrl) URL.revokeObjectURL(tutorielApercuUrl);
     tutorielApercuUrl = '';
     tutorielFichier = null;
+    tutorielDriveSelection = null;
     var nom = document.getElementById('tutorielFichierNom');
     if (!fichier) {
         if (nom) nom.textContent = '';
@@ -188,8 +196,8 @@ function tutorielPoserFichier(fichier) {
         tutorielActiverInsertion();
         return;
     }
-    if (fichier.size >= 12 * 1024 * 1024) {
-        tutorielDire(tutorielTexte("Cette vidéo est trop lourde. Colle un lien YouTube, Drive ou mp4."), true);
+    if (fichier.size > 100 * 1024 * 1024) {
+        tutorielDire(tutorielBilingue('Cette vidéo dépasse la limite de 100 Mo. Utilise une vidéo plus petite ou un lien.', 'This video exceeds the 100 MB limit. Use a smaller video or a link.'), true);
         tutorielActiverInsertion();
         return;
     }
@@ -204,8 +212,17 @@ function tutorielPoserFichier(fichier) {
 }
 
 function tutorielPoserLien() {
+    tutorielDriveSelection = null;
     var lien = document.getElementById('tutorielLien');
     var valeur = lien ? lien.value.trim() : '';
+    if (valeur && tutorielFichier) {
+        if (tutorielApercuUrl) URL.revokeObjectURL(tutorielApercuUrl);
+        tutorielApercuUrl = ''; tutorielFichier = null;
+        var ancien = document.getElementById('tutorielFichier');
+        if (ancien) ancien.value = '';
+        var ancienNom = document.getElementById('tutorielFichierNom');
+        if (ancienNom) ancienNom.textContent = '';
+    }
     if (!valeur) {
         if (!tutorielFichier) tutorielMontrerApercu('');
         tutorielActiverInsertion();
@@ -232,7 +249,7 @@ function tutorielPoserLien() {
 function tutorielLecteur(item) {
     var embed = tutorielEmbed(item.url);
     if (embed) {
-        return '<iframe src="' + tutorielEchap(embed) + '" title="' + tutorielEchap(item.titre) + '" style="width:100%;aspect-ratio:16/9;border:0;border-radius:0.85rem;background:#111827;" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+        return '<iframe loading="lazy" src="' + tutorielEchap(embed) + '" title="' + tutorielEchap(item.titre) + '" style="width:100%;aspect-ratio:16/9;border:0;border-radius:0.85rem;background:#111827;" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
     }
     return '<video controls playsinline preload="metadata" src="' + tutorielEchap(item.url) + '" style="width:100%;border-radius:0.85rem;background:#111827;"></video>';
 }
@@ -263,17 +280,12 @@ function tutorielRendre() {
     });
     var suggestions = document.getElementById('tutorielSections');
     if (suggestions) suggestions.innerHTML = groupes.map(function (g) { return '<option value="' + tutorielEchap(g.nom) + '"></option>'; }).join('');
-    liste.innerHTML = groupes.map(function (groupe) {
-      return '<section style="margin-bottom:1.5rem;"><h2 style="font-size:1.15rem;font-weight:800;color:#111827;margin:0 0 0.8rem;">' + tutorielEchap(groupe.nom) + '</h2>' + groupe.videos.map(function (item) {
-        var retirer = admin
-            ? '<button type="button" data-tutoriel-retirer="' + tutorielEchap(item.id) + '" style="margin-top:0.7rem;background:none;border:none;color:#56665e;font-size:0.75rem;cursor:pointer;text-decoration:underline;">' + tutorielBilingue('Retirer','Remove') + '</button>'
-            : '';
-        return '<article style="background:white;border:1.5px solid #e5e7eb;border-radius:1.05rem;padding:0.85rem;margin-bottom:0.85rem;">'
-            + '<h3 style="font-size:1rem;font-weight:800;color:#111827;margin-bottom:0.65rem;">' + tutorielEchap(item.titre) + '</h3>'
-            + tutorielLecteur(item)
-            + retirer
-            + '</article>';
-      }).join('') + '</section>';
+    liste.innerHTML = '<div class="tuto-intro"><span class="tuto-kicker">' + tutorielBilingue('APPRENDRE À SON RYTHME', 'LEARN AT YOUR OWN PACE') + '</span><h1>' + tutorielBilingue('La bibliothèque vidéo', 'Video library') + '</h1><p>' + tutorielBilingue('Explore les sections et découvre Studyplan, une vidéo à la fois.', 'Explore the sections and discover Studyplan, one video at a time.') + '</p></div>' + groupes.map(function (groupe) {
+      var compte = groupe.videos.length + ' ' + (groupe.videos.length > 1 ? tutorielBilingue('vidéos', 'videos') : tutorielBilingue('vidéo', 'video'));
+      return '<section class="tuto-section"><div class="tuto-section-entete"><div><span class="tuto-kicker">' + tutorielBilingue('SECTION', 'SECTION') + '</span><h2>' + tutorielEchap(groupe.nom) + '</h2></div><span class="tuto-compte">' + compte + '</span></div><div class="tuto-grille">' + groupe.videos.map(function (item) {
+        var retirer = admin ? '<button type="button" data-tutoriel-retirer="' + tutorielEchap(item.id) + '" class="tuto-retirer">' + tutorielBilingue('Retirer', 'Remove') + '</button>' : '';
+        return '<article class="tuto-carte"><div class="tuto-video">' + tutorielLecteur(item) + '</div><div class="tuto-description"><span class="tuto-etiquette">' + tutorielBilingue('TUTORIEL VIDÉO', 'VIDEO TUTORIAL') + '</span><h3>' + tutorielEchap(item.titre) + '</h3>' + retirer + '</div></article>';
+      }).join('') + '</div></section>';
     }).join('');
     if (admin) {
         liste.querySelectorAll('[data-tutoriel-retirer]').forEach(function (bouton) {
@@ -283,17 +295,40 @@ function tutorielRendre() {
 }
 
 function tutorielMemoriser(liste) {
-    tutorielListe = tutorielFusionner(tutorielLireLocal().concat(liste || []));
+    tutorielListe = tutorielFusionner(tutorielListe.concat(tutorielLireLocal(), liste || []));
     tutorielEcrireLocal(tutorielListe);
     tutorielMajMenu();
     tutorielRendre();
 }
 
+/* Une seule requête et un seul écouteur par session pour les tutoriels.
+   Pas de seconde lecture historique ; le filtre exclut les annonces. Les
+   retraits sont aussi des documents de type tutoriel, à conserver. */
 function tutorielDepuisNtfy() {
-    if (typeof boiteLireBoite !== 'function') return Promise.resolve([]);
-    return boiteLireBoite().then(function (items) {
-        return (items || []).filter(function (item) { return item && item.type === 'tutoriel'; });
-    }).catch(function () { return []; });
+    if (typeof boiteFirebasePret !== 'function') {
+        if (typeof boiteLireBoite !== 'function') return Promise.resolve([]);
+        return boiteLireBoite().then(function (items) { return (items || []).filter(function (item) { return item && item.type === 'tutoriel'; }); });
+    }
+    if (tutorielEcoutePromesse) return tutorielEcoutePromesse;
+    tutorielEcoutePromesse = boiteFirebasePret().then(function () {
+        return new Promise(function (resolve, reject) {
+            var initial = true;
+            firebase.firestore().collection(BOITE_PUBLIE).where('type', '==', 'tutoriel').onSnapshot(function (snapshot) {
+                var items = [];
+                snapshot.forEach(function (doc) {
+                    var item = boiteMessageDepuisFirestore(BOITE_PUBLIE, doc.data(), doc.id);
+                    if (item && item.type === 'tutoriel') items.push(item);
+                });
+                tutorielMemoriser(items);
+                if (initial) { initial = false; resolve(items); }
+            }, function (err) {
+                tutorielEcoutePromesse = null;
+                tutorielDire(tutorielBilingue('Actualisation indisponible. Réessaie plus tard.', 'Updates unavailable. Please try again later.'), true);
+                if (initial) { initial = false; reject(err); }
+            });
+        });
+    }).catch(function (err) { tutorielEcoutePromesse = null; throw err; });
+    return tutorielEcoutePromesse;
 }
 
 function tutorielDepuisFichier() {
@@ -316,27 +351,122 @@ function tutorielCharger() {
         tutorielCharge = true;
         tutorielMemoriser([].concat(lots[0], lots[1], lots[2]));
         return tutorielListe;
+    }).catch(function () {
+        tutorielDire(tutorielBilingue("Impossible d’actualiser les tutoriels. Vérifie ta connexion et réessaie.", "Could not refresh tutorials. Check your connection and try again."), true);
+        return tutorielListe;
     });
 }
 
-/* Les vidéos sont publiques en lecture, mais seuls les comptes admins de
-   BOITE_ADMINS_EMAIL peuvent en envoyer une : Firebase Storage refuse
-   toute autre écriture (storage.rules). Plus aucun fil ntfy public. */
+/* Les droits Drive sont demandés séparément de la sauvegarde privée du
+   compte. Le jeton reste uniquement en mémoire et ne donne accès qu'aux
+   fichiers créés ou sélectionnés par l'application (drive.file). */
+function tutorielDriveAutoriser() {
+    if (!tutorielEstAdmin()) return Promise.reject(new Error('admin'));
+    if (tutorielDriveJeton && Date.now() < tutorielDriveExpiration - 60000) return Promise.resolve(tutorielDriveJeton);
+    if (typeof compteChargerGIS !== 'function' || typeof compteClientId !== 'function' || !compteClientId()) return Promise.reject(new Error('google-indisponible'));
+    return compteChargerGIS().then(function () {
+        return new Promise(function (resolve, reject) {
+            try {
+                var client = google.accounts.oauth2.initTokenClient({
+                    client_id: compteClientId(),
+                    scope: 'https://www.googleapis.com/auth/drive.file',
+                    include_granted_scopes: false,
+                    hint: (window.compteSession && window.compteSession.email) || '',
+                    callback: function (r) {
+                        if (!r || !r.access_token || r.error) { reject(new Error('autorisation-drive')); return; }
+                        tutorielDriveJeton = r.access_token;
+                        tutorielDriveExpiration = Date.now() + (Number(r.expires_in) || 3600) * 1000;
+                        resolve(tutorielDriveJeton);
+                    },
+                    error_callback: function () { reject(new Error('autorisation-drive')); }
+                });
+                client.requestAccessToken({ prompt: 'consent' });
+            } catch (e) { reject(new Error('autorisation-drive')); }
+        });
+    });
+}
+
+function tutorielDriveRequete(url, options, etape) {
+    return fetch(url, options).then(function (res) {
+        if (!res.ok) {
+            if (res.status === 401) { tutorielDriveJeton = ''; tutorielDriveExpiration = 0; }
+            throw new Error(etape + ':' + res.status);
+        }
+        return res.json();
+    });
+}
+
+function tutorielDrivePartager(id, token) {
+    if (!/^[A-Za-z0-9_-]+$/.test(String(id || ''))) return Promise.reject(new Error('identifiant-drive'));
+    return tutorielDriveRequete('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '/permissions', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'anyone', role: 'reader', allowFileDiscovery: false })
+    }, 'partage-drive').then(function () {
+        return 'https://drive.google.com/file/d/' + id + '/view';
+    });
+}
+
 function tutorielDeposerFichier(fichier) {
     if (!tutorielEstAdmin()) return Promise.reject(new Error('admin'));
-    return boiteFirebasePret().then(function (user) {
-        if (!user || !window.firebase || typeof firebase.storage !== 'function') throw new Error('stockage');
-        var nom = String(fichier.name || 'video.mp4').replace(/[^\w.\-]+/g, '_').slice(0, 80) || 'video.mp4';
-        var chemin = 'tutoriels/' + Date.now().toString(36) + '-' + nom;
-        return firebase.storage().ref(chemin).put(fichier, {
-            contentType: fichier.type || 'video/mp4'
+    return tutorielDriveAutoriser().then(function (token) {
+        var boundary = 'studyplan_' + Math.random().toString(36).slice(2);
+        var meta = JSON.stringify({ name: String(fichier.name || 'tutoriel.mp4'), mimeType: fichier.type || 'video/mp4' });
+        var corps = new Blob(['--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n', meta,
+            '\r\n--' + boundary + '\r\nContent-Type: ' + (fichier.type || 'video/mp4') + '\r\n\r\n', fichier,
+            '\r\n--' + boundary + '--'], { type: 'multipart/related; boundary=' + boundary });
+        return tutorielDriveRequete('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+            method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': corps.type }, body: corps
+        }, 'envoi-drive').then(function (data) {
+            if (!data || !data.id) throw new Error('envoi-drive');
+            return tutorielDrivePartager(data.id, token);
         });
-    }).then(function (tache) {
-        return tache.ref.getDownloadURL();
-    }).then(function (url) {
-        if (!tutorielLienValide(url)) throw new Error('fichier');
-        return url;
     });
+}
+
+function tutorielChargerPicker() {
+    if (window.google && google.picker) return Promise.resolve();
+    if (tutorielPickerPromesse) return tutorielPickerPromesse;
+    tutorielPickerPromesse = new Promise(function (resolve, reject) {
+        var script = document.createElement('script');
+        script.src = 'https://apis.google.com/js/api.js';
+        script.onload = function () { window.gapi.load('picker', { callback: resolve, onerror: function () { reject(new Error('picker')); }, timeout: 15000, ontimeout: function () { reject(new Error('picker')); } }); };
+        script.onerror = function () { reject(new Error('picker')); };
+        document.head.appendChild(script);
+    }).catch(function (err) { tutorielPickerPromesse = null; throw err; });
+    return tutorielPickerPromesse;
+}
+
+function tutorielChoisirDrive() {
+    if (!tutorielEstAdmin()) return;
+    var titre = document.getElementById('tutorielTitre');
+    var section = document.getElementById('tutorielSection');
+    if (!tutorielTitreValide(section && section.value) || !tutorielTitreValide(titre && titre.value)) return;
+    // L'autorisation est initiée immédiatement par le clic de l'administrateur.
+    tutorielDriveAutoriser().then(function (token) {
+        return tutorielChargerPicker().then(function () {
+            var clePicker = window.STUDYPLAN_PICKER_API_KEY || '';
+            var projetPicker = String(window.STUDYPLAN_PICKER_PROJECT_NUMBER || '');
+            if (!clePicker || !/^[0-9]+$/.test(projetPicker)) throw new Error('picker-configuration');
+            var vue = new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes('video/mp4,video/webm,video/quicktime,video/x-m4v');
+            var picker = new google.picker.PickerBuilder().setDeveloperKey(clePicker).setAppId(projetPicker)
+                .setOAuthToken(token).addView(vue).setCallback(function (data) {
+                    if (data.action !== google.picker.Action.PICKED) return;
+                    var doc = data.docs && data.docs[0];
+                    if (!doc || !/^[A-Za-z0-9_-]+$/.test(String(doc.id || '')) || (doc.mimeType && doc.mimeType.indexOf('video/') !== 0)) { tutorielDire('Choisis une vidéo valide dans Google Drive.', true); return; }
+                    if (tutorielApercuUrl) URL.revokeObjectURL(tutorielApercuUrl);
+                    tutorielApercuUrl = ''; tutorielFichier = null; tutorielDriveSelection = { id: doc.id };
+                    var lien = document.getElementById('tutorielLien');
+                    if (lien) lien.value = 'https://drive.google.com/file/d/' + doc.id + '/view';
+                    var nom = document.getElementById('tutorielFichierNom');
+                    if (nom) nom.textContent = doc.name || 'Vidéo Drive choisie';
+                    tutorielMontrerApercu(lien.value, tutorielEmbed(lien.value));
+                    tutorielDire('La vidéo sera accessible à toute personne disposant de son lien après publication.');
+                    tutorielActiverInsertion();
+                }).build();
+            picker.setVisible(true);
+        });
+    }).catch(function (err) { tutorielDire(err && err.message === 'picker-configuration' ? tutorielBilingue('Configure la clé Google Picker dans js/config.js avant de choisir une vidéo.', 'Configure the Google Picker key in js/config.js before choosing a video.') : tutorielBilingue('Impossible d’ouvrir Google Drive. Vérifie l’autorisation et la configuration Google.', 'Could not open Google Drive. Check the authorization and Google configuration.'), true); });
 }
 
 function tutorielEnvoyer(record) {
@@ -367,7 +497,9 @@ function tutorielPublier() {
     tutorielPublicationEnCours = true;
     if (bouton) bouton.disabled = true;
     tutorielDire(tutorielTexte("Publication…"), false);
-    var pret = tutorielFichier ? tutorielDeposerFichier(tutorielFichier) : Promise.resolve(lien);
+    var pret = tutorielFichier ? tutorielDeposerFichier(tutorielFichier) : tutorielDriveSelection
+        ? tutorielDriveAutoriser().then(function (token) { return tutorielDrivePartager(tutorielDriveSelection.id, token); })
+        : Promise.resolve(lien);
     pret.then(function (url) {
         if (!tutorielLienValide(url)) throw new Error('lien');
         var record = {
@@ -392,7 +524,7 @@ function tutorielPublier() {
     }).catch(function () {
         tutorielPublicationEnCours = false;
         tutorielActiverInsertion();
-        tutorielDire(tutorielTexte("La vidéo n'a pas pu être publiée. Réessaie, ou colle un lien YouTube, Drive ou mp4."), true);
+        tutorielDire(tutorielBilingue('La publication a échoué. Vérifie Drive et la base de données. La vidéo peut être restée dans Drive et accessible à toute personne disposant du lien.', 'Publication failed. Check Drive and the database. The video may remain on Drive and be accessible to anyone with its link.'), true);
     });
 }
 
@@ -430,12 +562,14 @@ function initTutoriel() {
         var titre = document.getElementById('tutorielTitre');
         var section = document.getElementById('tutorielSection');
         var choisir = document.getElementById('tutorielChoisir');
+        var choisirDrive = document.getElementById('tutorielChoisirDrive');
         var fichier = document.getElementById('tutorielFichier');
         var lien = document.getElementById('tutorielLien');
         var publier = document.getElementById('tutorielPublier');
         if (section) section.addEventListener('input', tutorielActiverInsertion);
         if (titre) titre.addEventListener('input', tutorielActiverInsertion);
         if (choisir) choisir.addEventListener('click', tutorielChoisirFichier);
+        if (choisirDrive) choisirDrive.addEventListener('click', tutorielChoisirDrive);
         if (fichier) fichier.addEventListener('change', function () {
             tutorielPoserFichier(fichier.files && fichier.files[0]);
         });
@@ -443,6 +577,7 @@ function initTutoriel() {
         if (publier) publier.addEventListener('click', tutorielPublier);
     }
     tutorielActiverInsertion();
+    if (tutorielEstAdmin() && typeof compteChargerGIS === 'function') compteChargerGIS().catch(function () {});
     tutorielCharger();
 }
 
@@ -472,6 +607,11 @@ if (typeof document !== 'undefined') tutorielPreparer();
 if (typeof document !== 'undefined') document.addEventListener('studyplan:langue', function () {
     var panel=document.getElementById('panelTutoriel');if(!panel)return;
     tutorielActiverInsertion();
+    var intro=panel.querySelector('.tuto-intro');
+    if(intro){intro.querySelector('.tuto-kicker').textContent=tutorielBilingue('APPRENDRE À SON RYTHME','LEARN AT YOUR OWN PACE');intro.querySelector('h1').textContent=tutorielBilingue('La bibliothèque vidéo','Video library');intro.querySelector('p').textContent=tutorielBilingue('Explore les sections et découvre Studyplan, une vidéo à la fois.','Explore the sections and discover Studyplan, one video at a time.');}
+    panel.querySelectorAll('.tuto-section-entete .tuto-kicker').forEach(function(e){e.textContent=tutorielBilingue('SECTION','SECTION');});
+    panel.querySelectorAll('.tuto-etiquette').forEach(function(e){e.textContent=tutorielBilingue('TUTORIEL VIDÉO','VIDEO TUTORIAL');});
+    panel.querySelectorAll('.tuto-section').forEach(function(e){var n=e.querySelectorAll('.tuto-carte').length;var c=e.querySelector('.tuto-compte');if(c)c.textContent=n+' '+(n>1?tutorielBilingue('vidéos','videos'):tutorielBilingue('vidéo','video'));});
     var statut=document.getElementById('tutorielStatut');
     if(statut){var avant=statut.textContent;Object.keys(tutorielMessages).some(function(fr){if(avant===fr || avant===tutorielMessages[fr]){statut.textContent=tutorielTexte(fr);return true;}return false;});}
     var vide=document.getElementById('tutorielVide');if(vide && vide.textContent)vide.textContent=tutorielTexte('Aucune vidéo publiée.');

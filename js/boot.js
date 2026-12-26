@@ -23,7 +23,7 @@
         }
     }
 
-var version = 'p-7d28d417afde';
+var version = 'p-tutoriel-drive-01';
 
     /* ── Le site se met à jour tout seul ──────────────────────────────
        Un navigateur garde volontiers l'ancienne page : sans cela, un
