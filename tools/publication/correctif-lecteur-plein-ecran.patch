@@ -1,0 +1,251 @@
+--- a/index.html
++++ b/index.html
+@@ -25,40 +25,40 @@
+     <meta name="twitter:title" content="Studyplan - Planificateur intelligent pour le Baccalauréat International">
+     <meta name="twitter:description" content="Crée ton profil, planifie tes révisions, suis tes exercices et tes évaluations internes pour le Baccalauréat International.">
+     <meta name="twitter:image" content="https://sawadogojuliss-byte.github.io/Learning-DP1/images/logo.png">
+-    <link rel="icon" href="images/logo.png?v=p-tutoriel-drive-02">
+-    <link rel="apple-touch-icon" href="images/logo.png?v=p-tutoriel-drive-02">
++    <link rel="icon" href="images/logo.png?v=p-tutoriel-lecteur-03">
++    <link rel="apple-touch-icon" href="images/logo.png?v=p-tutoriel-lecteur-03">
+     <link rel="preconnect" href="https://fonts.googleapis.com">
+     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+-    <link rel="stylesheet" href="style_v1.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="style_v2.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="style_v3.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="css/pages/planning-panels.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="livrables/publication-pomodoro/videos.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="livrables/publication-rappels/rappels.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="livrables/publication-retours/images.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="livrables/publication-planning/planning-design.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="livrables/publication-devoirs/devoirs-design.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="livrables/publication-eeia/design.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="livrables/publication-entetes/entetes.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="css/pages/soutien-aide-feedback.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="css/pages/legende-design.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="css/pages/feries-design.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="css/pages/organisation-personnelle.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="livrables/publication-pomodoro/mobile.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="livrables/publication-pomodoro/reprise.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="css/pages/exercices-design.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="css/pages/planning-semaines.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="css/pages/retours.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="css/pages/emplois-atelier.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="css/pages/admin-atelier.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="css/pages/focus-parametres.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="css/pages/salon-focus.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="css/pages/salons-planifies.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="css/compte.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="css/accessibilite.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="css/pages/defilement.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="css/curseur-stable.css?v=p-tutoriel-drive-02">
++    <link rel="stylesheet" href="style_v1.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="style_v2.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="style_v3.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="css/pages/planning-panels.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="livrables/publication-pomodoro/videos.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="livrables/publication-rappels/rappels.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="livrables/publication-retours/images.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="livrables/publication-planning/planning-design.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="livrables/publication-devoirs/devoirs-design.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="livrables/publication-eeia/design.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="livrables/publication-entetes/entetes.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="css/pages/soutien-aide-feedback.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="css/pages/legende-design.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="css/pages/feries-design.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="css/pages/organisation-personnelle.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="livrables/publication-pomodoro/mobile.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="livrables/publication-pomodoro/reprise.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="css/pages/exercices-design.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="css/pages/planning-semaines.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="css/pages/retours.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="css/pages/emplois-atelier.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="css/pages/admin-atelier.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="css/pages/focus-parametres.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="css/pages/salon-focus.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="css/pages/salons-planifies.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="css/compte.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="css/accessibilite.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="css/pages/defilement.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="css/curseur-stable.css?v=p-tutoriel-lecteur-03">
+     <style>
+         body.booting #app-pages { visibility: hidden; }
+         .boot-status {
+@@ -107,8 +107,8 @@
+             .boot-jauge i, .boot-status { transition: none; }
+         }
+     </style>
+-    <link rel="stylesheet" href="css/pages/parametres.css?v=p-tutoriel-drive-02">
+-    <link rel="stylesheet" href="css/pages/langue-entete.css?v=p-tutoriel-drive-02">
++    <link rel="stylesheet" href="css/pages/parametres.css?v=p-tutoriel-lecteur-03">
++    <link rel="stylesheet" href="css/pages/langue-entete.css?v=p-tutoriel-lecteur-03">
+ </head>
+ <body class="booting">
+     <div class="bg-shapes">
+@@ -121,13 +121,13 @@
+     <div id="boot-status" class="boot-status">
+         <div class="boot-boite">
+             <div class="boot-halo"></div>
+-            <img class="boot-logo" src="images/logo.png?v=p-tutoriel-drive-02" alt="" width="64" height="64">
++            <img class="boot-logo" src="images/logo.png?v=p-tutoriel-lecteur-03" alt="" width="64" height="64">
+         </div>
+         <div class="boot-jauge" id="boot-jauge" role="progressbar" aria-label="Chargement de Studyplan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="6"><i id="boot-jauge-fill"></i></div>
+         <p class="boot-mot">Chargement de Studyplan…</p>
+     </div>
+-<script defer src="js/registre.js?v=p-tutoriel-drive-02"></script>
+-    <script defer src="js/boot.js?v=p-tutoriel-drive-02"></script>
+-    <script defer src="js/accessibilite.js?v=p-tutoriel-drive-02"></script>
++<script defer src="js/registre.js?v=p-tutoriel-lecteur-03"></script>
++    <script defer src="js/boot.js?v=p-tutoriel-lecteur-03"></script>
++    <script defer src="js/accessibilite.js?v=p-tutoriel-lecteur-03"></script>
+ </body>
+ </html>
+--- a/js/boot.js
++++ b/js/boot.js
+@@ -23,7 +23,7 @@
+         }
+     }
+ 
+-var version = 'p-tutoriel-drive-02';
++var version = 'p-tutoriel-lecteur-03';
+ 
+     /* ── Le site se met à jour tout seul ──────────────────────────────
+        Un navigateur garde volontiers l'ancienne page : sans cela, un
+--- a/service-worker.js
++++ b/service-worker.js
+@@ -1,6 +1,6 @@
+ /* Coquille hors-ligne : uniquement fichiers publics, jamais les comptes,
+    les messages, les documents importés ni les bibliothèques audio/OCR. */
+-const VERSION = 'p-tutoriel-drive-02';
++const VERSION = 'p-tutoriel-lecteur-03';
+ const CACHE = 'study-plan-coquille-' + VERSION;
+ const FICHIERS = [
+     "index.html",
+--- a/js/pages/tutoriel.js
++++ b/js/pages/tutoriel.js
+@@ -15,6 +15,8 @@
+ var tutorielCharge = false;
+ var tutorielBranche = false;
+ var tutorielEcoutePromesse = null;
++var tutorielRenduCle = null;
++var tutorielRenduCible = null;
+ var tutorielPublicationEnCours = false;
+ var tutorielDriveSelection = null;
+ var tutorielDriveJeton = '';
+@@ -158,7 +160,7 @@
+         return;
+     }
+     var cadre = embed
+-        ? '<iframe src="' + tutorielEchap(embed) + '" title="' + tutorielBilingue('Aperçu','Preview') + '" style="width:100%;aspect-ratio:16/9;border:0;border-radius:0.85rem;" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'
++        ? '<iframe src="' + tutorielEchap(embed) + '" title="' + tutorielBilingue('Aperçu','Preview') + '" style="width:100%;aspect-ratio:16/9;border:0;border-radius:0.85rem;" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen webkitallowfullscreen></iframe>'
+         : '<video controls playsinline preload="metadata" src="' + tutorielEchap(url) + '" style="width:100%;border-radius:0.85rem;background:#111827;"></video>';
+     zone.innerHTML = '<p style="font-size:0.75rem;color:#6b7280;margin-bottom:0.4rem;">' + tutorielBilingue('Aperçu, pas encore publié.','Preview, not yet published.') + '</p>' + cadre;
+ }
+@@ -249,7 +251,7 @@
+ function tutorielLecteur(item) {
+     var embed = tutorielEmbed(item.url);
+     if (embed) {
+-        return '<iframe loading="lazy" src="' + tutorielEchap(embed) + '" title="' + tutorielEchap(item.titre) + '" style="width:100%;aspect-ratio:16/9;border:0;border-radius:0.85rem;background:#111827;" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
++        return '<iframe loading="lazy" src="' + tutorielEchap(embed) + '" title="' + tutorielEchap(item.titre) + '" style="width:100%;aspect-ratio:16/9;border:0;border-radius:0.85rem;background:#111827;" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen webkitallowfullscreen></iframe>';
+     }
+     return '<video controls playsinline preload="metadata" src="' + tutorielEchap(item.url) + '" style="width:100%;border-radius:0.85rem;background:#111827;"></video>';
+ }
+@@ -264,6 +266,15 @@
+     var panneau = document.getElementById('panelTutoriel');
+     if (panneau) panneau.classList.toggle('tutoriel-admin', admin);
+     var publies = tutorielPublies(tutorielListe);
++    /* Ne pas remplacer les lecteurs lorsqu'une lecture distante ou un
++       rafraîchissement répète exactement les mêmes données : remplacer un
++       iframe interrompt la vidéo, même si son URL n'a pas changé. */
++    var cle = JSON.stringify([admin, tutorielBilingue('fr', 'en'), publies.map(function (item) {
++        return [item.id, item.titre, item.section || '', item.url];
++    })]);
++    if (tutorielRenduCible === liste && tutorielRenduCle === cle) return;
++    tutorielRenduCible = liste;
++    tutorielRenduCle = cle;
+     if (!publies.length) {
+         liste.innerHTML = '';
+         if (vide) vide.textContent = admin ? tutorielTexte("Aucune vidéo publiée.") : '';
+@@ -284,9 +295,26 @@
+       var compte = groupe.videos.length + ' ' + (groupe.videos.length > 1 ? tutorielBilingue('vidéos', 'videos') : tutorielBilingue('vidéo', 'video'));
+       return '<section class="tuto-section"><div class="tuto-section-entete"><div><span class="tuto-kicker">' + tutorielBilingue('SECTION', 'SECTION') + '</span><h2>' + tutorielEchap(groupe.nom) + '</h2></div><span class="tuto-compte">' + compte + '</span></div><div class="tuto-grille">' + groupe.videos.map(function (item) {
+         var retirer = admin ? '<button type="button" data-tutoriel-retirer="' + tutorielEchap(item.id) + '" class="tuto-retirer">' + tutorielBilingue('Retirer', 'Remove') + '</button>' : '';
+-        return '<article class="tuto-carte"><div class="tuto-video">' + tutorielLecteur(item) + '</div><div class="tuto-description"><span class="tuto-etiquette">' + tutorielBilingue('TUTORIEL VIDÉO', 'VIDEO TUTORIAL') + '</span><h3>' + tutorielEchap(item.titre) + '</h3>' + retirer + '</div></article>';
++        return '<article class="tuto-carte"><div class="tuto-video">' + tutorielLecteur(item) + '</div><div class="tuto-description"><span class="tuto-etiquette">' + tutorielBilingue('TUTORIEL VIDÉO', 'VIDEO TUTORIAL') + '</span><h3>' + tutorielEchap(item.titre) + '</h3><button type="button" class="tuto-plein-ecran" data-tutoriel-plein-ecran>' + tutorielBilingue('Plein écran', 'Full screen') + '</button><span class="tuto-plein-ecran-statut" role="status"></span>' + retirer + '</div></article>';
+       }).join('') + '</div></section>';
+     }).join('');
++    liste.querySelectorAll('[data-tutoriel-plein-ecran]').forEach(function (bouton) {
++        bouton.onclick = function () {
++            var carte = bouton.closest('.tuto-carte');
++            var lecteur = carte && carte.querySelector('.tuto-video');
++            var statut = carte && carte.querySelector('.tuto-plein-ecran-statut');
++            var demande = lecteur && (lecteur.requestFullscreen || lecteur.webkitRequestFullscreen);
++            function indisponible() {
++                if (statut) statut.textContent = tutorielBilingue('Le plein écran n’est pas disponible sur cet appareil. Utilise le bouton du lecteur si présent.', 'Full screen is unavailable on this device. Use the player control if available.');
++            }
++            if (statut) statut.textContent = '';
++            if (!demande) { indisponible(); return; }
++            try {
++                var resultat = demande.call(lecteur);
++                if (resultat && typeof resultat.catch === 'function') resultat.catch(indisponible);
++            } catch (e) { indisponible(); }
++        };
++    });
+     if (admin) {
+         liste.querySelectorAll('[data-tutoriel-retirer]').forEach(function (bouton) {
+             bouton.onclick = function () { tutorielRetirer(bouton.getAttribute('data-tutoriel-retirer')); };
+@@ -611,6 +639,7 @@
+     if(intro){intro.querySelector('.tuto-kicker').textContent=tutorielBilingue('APPRENDRE À SON RYTHME','LEARN AT YOUR OWN PACE');intro.querySelector('h1').textContent=tutorielBilingue('La bibliothèque vidéo','Video library');intro.querySelector('p').textContent=tutorielBilingue('Explore les sections et découvre Studyplan, une vidéo à la fois.','Explore the sections and discover Studyplan, one video at a time.');}
+     panel.querySelectorAll('.tuto-section-entete .tuto-kicker').forEach(function(e){e.textContent=tutorielBilingue('SECTION','SECTION');});
+     panel.querySelectorAll('.tuto-etiquette').forEach(function(e){e.textContent=tutorielBilingue('TUTORIEL VIDÉO','VIDEO TUTORIAL');});
++    panel.querySelectorAll('[data-tutoriel-plein-ecran]').forEach(function(e){e.textContent=tutorielBilingue('Plein écran','Full screen');});
+     panel.querySelectorAll('.tuto-section').forEach(function(e){var n=e.querySelectorAll('.tuto-carte').length;var c=e.querySelector('.tuto-compte');if(c)c.textContent=n+' '+(n>1?tutorielBilingue('vidéos','videos'):tutorielBilingue('vidéo','video'));});
+     var statut=document.getElementById('tutorielStatut');
+     if(statut){var avant=statut.textContent;Object.keys(tutorielMessages).some(function(fr){if(avant===fr || avant===tutorielMessages[fr]){statut.textContent=tutorielTexte(fr);return true;}return false;});}
+--- a/pages/tutoriel.html
++++ b/pages/tutoriel.html
+@@ -12,6 +12,10 @@
+ #panelTutoriel .tuto-carte{min-width:0;overflow:hidden;background:#fff;border:1px solid #e3eee8;border-radius:1.2rem;box-shadow:0 8px 24px rgba(18,66,49,.07)}
+ #panelTutoriel .tuto-video{background:#101d1a;aspect-ratio:16/9}
+ #panelTutoriel .tuto-video iframe,#panelTutoriel .tuto-video video{display:block;width:100%;height:100%;border:0!important;border-radius:0!important;object-fit:contain}
++#panelTutoriel .tuto-video:fullscreen,#panelTutoriel .tuto-video:-webkit-full-screen{width:100%;height:100%;aspect-ratio:auto;background:#101d1a}
++#panelTutoriel .tuto-plein-ecran{margin-top:.8rem;border:1px solid #b6dfcd;border-radius:.6rem;background:#effbf5;color:#065f46;padding:.5rem .8rem;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
++#panelTutoriel .tuto-plein-ecran:focus-visible{outline:3px solid #059669;outline-offset:3px}
++#panelTutoriel .tuto-plein-ecran-statut{display:block;color:#92400e;font-size:.78rem;line-height:1.4;margin-top:.35rem}
+ #panelTutoriel .tuto-description{padding:1rem 1.1rem 1.15rem}
+ #panelTutoriel .tuto-description h3{color:#173b32;font-size:1rem;line-height:1.4;margin:.4rem 0 0;overflow-wrap:anywhere}
+ #panelTutoriel .tuto-retirer{margin-top:.75rem;background:none;border:0;color:#a03f3f;text-decoration:underline;cursor:pointer}
+--- /dev/null
++++ b/tools/tester-lecteur-tutoriel-navigateur.cjs
+@@ -0,0 +1,30 @@
++const fs=require('node:fs');
++const assert=require('node:assert/strict');
++const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
++(async()=>{
++ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox']});
++ try{
++  const page=await browser.newPage({viewport:{width:400,height:800}});
++  await page.route('https://drive.google.com/**', route=>route.fulfill({status:200,contentType:'text/html',body:'<html><body>Lecteur simulé</body></html>'}));
++  await page.goto('data:text/html,<html><body></body></html>');
++  await page.setContent(fs.readFileSync('pages/tutoriel.html','utf8'));
++  await page.evaluate(()=>{window.requestIdleCallback=()=>{};window.boiteEstAdmin=()=>false;window.boiteListesCache=null});
++  await page.addScriptTag({content:fs.readFileSync('js/pages/tutoriel.js','utf8')});
++  await page.evaluate(()=>{
++   window.exampleVideo={type:'tutoriel',id:'v1',titre:'Révisions',section:'Planning',url:'https://drive.google.com/file/d/video_test/view',at:'2026-01-01',publie:1};
++   tutorielMemoriser([window.exampleVideo]);
++   document.querySelector('.tuto-video iframe').dataset.marqueur='present';
++  });
++  assert.equal(await page.locator('.tuto-video iframe').getAttribute('allowfullscreen'),'');
++  assert.match(await page.locator('.tuto-video iframe').getAttribute('allow'),/fullscreen/);
++  assert.match(await page.locator('.tuto-video iframe').getAttribute('src'),/drive\.google\.com\/file\/d\/video_test\/preview/);
++  await page.evaluate(()=>{tutorielMemoriser([window.exampleVideo]);tutorielRendre();});
++  assert.equal(await page.locator('.tuto-video iframe').getAttribute('data-marqueur'),'present','un résultat inchangé ne recharge pas le lecteur');
++  await page.evaluate(()=>{window.__pleinEcran=0;document.querySelector('.tuto-video').requestFullscreen=()=>{window.__pleinEcran++;return Promise.resolve()}});
++  await page.locator('[data-tutoriel-plein-ecran]').click(); assert.equal(await page.evaluate(()=>window.__pleinEcran),1);
++  await page.evaluate(()=>{document.querySelector('.tuto-video').requestFullscreen=()=>Promise.reject(new Error('refus'))});
++  await page.locator('[data-tutoriel-plein-ecran]').click();
++  assert.match(await page.locator('.tuto-plein-ecran-statut').innerText(),/pas disponible/);
++  console.log('Lecteur : iframe intégré, contrôle plein écran, erreurs et absence de rechargement inutile OK (navigateur simulé).');
++ }finally{await browser.close()}
++})().catch(e=>{console.error(e);process.exitCode=1});
