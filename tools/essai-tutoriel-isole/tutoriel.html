@@ -1,21 +1,58 @@
 <style>
-#panelTutoriel .tuto-intro{margin:0 0 2rem;padding:clamp(1.4rem,4vw,2.3rem);border-radius:1.5rem;color:#f0fdf4;background:radial-gradient(circle at 88% 4%,rgba(110,231,183,.32),transparent 38%),linear-gradient(120deg,#064e3b,#0f766e);box-shadow:0 16px 36px rgba(6,78,59,.18)}
-#panelTutoriel .tuto-intro h1{color:#fff;font-size:clamp(1.6rem,4vw,2.3rem);letter-spacing:-.04em;line-height:1.1;margin:.55rem 0}
-#panelTutoriel .tuto-intro p{color:#d1fae5;line-height:1.5;margin:0;max-width:38rem}
-#panelTutoriel .tuto-kicker,#panelTutoriel .tuto-etiquette{font-size:.68rem;font-weight:800;letter-spacing:.12em;color:#047857}
-#panelTutoriel .tuto-intro .tuto-kicker{color:#a7f3d0}
-#panelTutoriel .tuto-section{margin-bottom:2.25rem}
-#panelTutoriel .tuto-section-entete{display:flex;align-items:end;justify-content:space-between;gap:1rem;margin-bottom:1rem}
-#panelTutoriel .tuto-section-entete h2{font-size:1.35rem;letter-spacing:-.025em;color:#163b32;margin:.25rem 0 0}
-#panelTutoriel .tuto-compte{white-space:nowrap;border-radius:99px;background:#e8f8f0;color:#047857;padding:.4rem .75rem;font-size:.75rem;font-weight:700}
-#panelTutoriel .tuto-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:1rem}
-#panelTutoriel .tuto-carte{min-width:0;overflow:hidden;background:#fff;border:1px solid #e3eee8;border-radius:1.2rem;box-shadow:0 8px 24px rgba(18,66,49,.07)}
-#panelTutoriel .tuto-video{background:#101d1a;aspect-ratio:16/9}
+#panelTutoriel .tuto-banniere{position:relative;overflow:hidden;display:flex;align-items:center;gap:1rem;padding:clamp(1.2rem,3vw,2rem);margin:0 0 1.5rem;border-radius:1.5rem;background:linear-gradient(115deg,#062e27,#075645 66%,#178b73);color:#fff;box-shadow:0 18px 40px #05483624}
+#panelTutoriel .tuto-banniere:after{content:"";position:absolute;width:15rem;height:15rem;right:-3rem;top:-9rem;border:1px solid #ffffff38;border-radius:50%;box-shadow:0 0 0 2rem #ffffff08,0 0 0 4rem #ffffff08;pointer-events:none}
+#panelTutoriel .tuto-retour{flex:0 0 auto;display:grid;place-items:center;width:2.7rem;height:2.7rem;border:1px solid #ffffff52;border-radius:.9rem;background:#ffffff1c;color:#fff;cursor:pointer}
+#panelTutoriel .tuto-retour svg{width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#panelTutoriel .tuto-banniere-kicker,#panelTutoriel .tuto-kicker,#panelTutoriel .tuto-etiquette{font-size:.67rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+#panelTutoriel .tuto-banniere-kicker{color:#a7f3d0}#panelTutoriel .tuto-banniere h2{font:700 clamp(1.65rem,4vw,2.45rem)/1.1 Georgia,serif;letter-spacing:-.025em;color:#fff;margin:.35rem 0}#panelTutoriel .tuto-banniere p{font-size:.86rem;color:#d2f4e4;margin:0}
+#panelTutoriel .tuto-compose{background:#fff!important;border:1px solid #dfede5!important;border-radius:1.35rem!important;padding:clamp(1rem,2.5vw,1.5rem)!important;box-shadow:0 12px 32px #0b4b3310;margin-bottom:1.75rem!important}
+#panelTutoriel .tuto-compose input:focus-visible{outline:3px solid #64d5ab;outline-offset:2px}
+#panelTutoriel .tuto-sections-caption{font-size:.75rem;color:#527269;margin:.15rem 0 .5rem}
+#panelTutoriel .tuto-sections-choix{display:flex;gap:.4rem;overflow:auto;padding:.15rem 0 .9rem;scrollbar-width:thin}
+#panelTutoriel .tuto-section-choix{white-space:nowrap;border:1px solid #cce9da;border-radius:99px;background:#f0faf4;color:#086345;padding:.42rem .75rem;font:inherit;font-size:.75rem;font-weight:700;cursor:pointer}
+#panelTutoriel .tuto-intro{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:0 0 1rem;padding:clamp(1.3rem,3vw,2rem);border-radius:1.35rem;color:#ecfff5;background:radial-gradient(circle at 92% 4%,#62dca946,transparent 35%),linear-gradient(115deg,#092f28,#105d4d);box-shadow:0 14px 32px #064e3b1a}
+#panelTutoriel .tuto-intro h1{color:#fff;font-size:clamp(1.45rem,3.5vw,2rem);letter-spacing:-.04em;line-height:1.1;margin:.45rem 0 .55rem}
+#panelTutoriel .tuto-intro p{color:#d3f4e5;line-height:1.5;margin:0;max-width:36rem;font-size:.88rem}
+#panelTutoriel .tuto-intro-ornement{display:grid;place-items:center;width:4.3rem;height:4.3rem;flex:none;border:1px solid #b3f9da66;border-radius:1.35rem;background:#ffffff15;color:#b4f7d8;transform:rotate(-8deg)}
+#panelTutoriel .tuto-kicker,#panelTutoriel .tuto-etiquette{color:#087b58}#panelTutoriel .tuto-intro .tuto-kicker{color:#a7f3d0}
+#panelTutoriel .tuto-filtres{display:flex;gap:.5rem;overflow-x:auto;padding:.55rem 0 1.5rem;scrollbar-width:thin}
+#panelTutoriel .tuto-filtres button{white-space:nowrap;border:1px solid #d8eae0;border-radius:99px;background:#f6faf7;color:#315d4d;padding:.55rem .85rem;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+#panelTutoriel .tuto-filtres button[aria-pressed="true"]{background:#075f45;border-color:#075f45;color:#fff}
+#panelTutoriel .tuto-section{margin-bottom:2rem}#panelTutoriel .tuto-section[hidden]{display:none}
+#panelTutoriel .tuto-section-entete{display:flex;align-items:end;justify-content:space-between;gap:1rem;margin-bottom:.9rem}
+#panelTutoriel .tuto-section-entete h2{font-size:1.3rem;letter-spacing:-.025em;color:#163b32;margin:.25rem 0 0}
+#panelTutoriel .tuto-section-outils{display:flex;align-items:center;gap:.6rem}#panelTutoriel .tuto-compte{white-space:nowrap;border-radius:99px;background:#e8f8f0;color:#047857;padding:.38rem .65rem;font-size:.73rem;font-weight:700}
+#panelTutoriel .tuto-voir-tout{white-space:nowrap;border:0;background:none;color:#047857;font:inherit;font-size:.78rem;font-weight:800;cursor:pointer}
+#panelTutoriel .tuto-grille{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(235px,288px);gap:1rem;overflow-x:auto;padding:.1rem .15rem .8rem;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#9fcbbb transparent}
+#panelTutoriel .tuto-grille.tuto-tout{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));overflow:visible}
+#panelTutoriel .tuto-carte{min-width:0;overflow:hidden;background:#fff;border:1px solid #e1eee7;border-radius:1.1rem;box-shadow:0 8px 24px #12423112;scroll-snap-align:start}
+#panelTutoriel .tuto-video{background:#101d1a;aspect-ratio:16/9}#panelTutoriel .tuto-video:fullscreen,#panelTutoriel .tuto-video:-webkit-full-screen{width:100%;height:100%;aspect-ratio:auto;background:#101d1a}
 #panelTutoriel .tuto-video iframe,#panelTutoriel .tuto-video video{display:block;width:100%;height:100%;border:0!important;border-radius:0!important;object-fit:contain}
-#panelTutoriel .tuto-description{padding:1rem 1.1rem 1.15rem}
-#panelTutoriel .tuto-description h3{color:#173b32;font-size:1rem;line-height:1.4;margin:.4rem 0 0;overflow-wrap:anywhere}
-#panelTutoriel .tuto-retirer{margin-top:.75rem;background:none;border:0;color:#a03f3f;text-decoration:underline;cursor:pointer}
-#panelTutoriel .tuto-retirer:focus-visible{outline:3px solid #059669;outline-offset:3px}
+#panelTutoriel .tuto-ouvrir{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.65rem;width:100%;height:100%;overflow:hidden;border:0;background:radial-gradient(ellipse at 75% 10%,#76e4b982,transparent 40%),linear-gradient(135deg,#093f3c,#08785d 57%,#1c4d67);color:white;cursor:pointer}
+#panelTutoriel .tuto-carte:nth-child(4n+2) .tuto-ouvrir{background:radial-gradient(ellipse at 80% 12%,#9dbce38a,transparent 40%),linear-gradient(135deg,#1c3857,#416c88,#173d52)}
+#panelTutoriel .tuto-carte:nth-child(4n+3) .tuto-ouvrir{background:radial-gradient(ellipse at 80% 12%,#e2beae82,transparent 40%),linear-gradient(135deg,#49334b,#86516d,#4f526e)}
+#panelTutoriel .tuto-carte:nth-child(4n+4) .tuto-ouvrir{background:radial-gradient(ellipse at 80% 12%,#f2d89c70,transparent 40%),linear-gradient(135deg,#414a36,#8a6b40,#33564e)}
+#panelTutoriel .tuto-video-voile{position:absolute;inset:0;z-index:-1;background:linear-gradient(160deg,transparent,#001b192f)}
+#panelTutoriel .tuto-play{display:grid;place-items:center;width:3.3rem;height:3.3rem;padding-left:.2rem;border:1px solid #ffffffa3;border-radius:50%;background:#ffffff30;font-size:1.05rem;box-shadow:0 5px 20px #001b194a;transition:transform .2s}
+#panelTutoriel .tuto-ouvrir:hover .tuto-play{transform:scale(1.09)}#panelTutoriel .tuto-ouvrir-label{font-size:.6rem;font-weight:800;letter-spacing:.13em}
+#panelTutoriel .tuto-description{padding:1rem 1rem 1.1rem}#panelTutoriel .tuto-description h3{color:#173b32;font-size:1rem;line-height:1.4;margin:.4rem 0 0;overflow-wrap:anywhere}
+#panelTutoriel .tuto-actions{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+#panelTutoriel .tuto-plein-ecran{margin-top:.75rem;border:1px solid #b6dfcd;border-radius:.6rem;background:#effbf5;color:#065f46;padding:.5rem .7rem;font:inherit;font-size:.76rem;font-weight:700;cursor:pointer}
+#panelTutoriel .tuto-plein-ecran-statut{display:block;color:#92400e;font-size:.78rem;line-height:1.4;margin-top:.3rem}
+#panelTutoriel .tuto-retirer{margin-top:.75rem;background:none;border:0;color:#a03f3f;text-decoration:underline;cursor:pointer;font-size:.76rem}
+#panelTutoriel .tuto-admin-outils{display:flex;align-items:center;justify-content:space-between;gap:.5rem;border-top:1px solid #e5f1ea;margin-top:.85rem;padding-top:.7rem}
+#panelTutoriel .tuto-stats{font-size:.72rem;color:#41685a;font-weight:700}#panelTutoriel .tuto-ordre{display:flex;gap:.3rem}
+#panelTutoriel .tuto-ordre button{width:1.9rem;height:1.9rem;border:1px solid #d7e9df;border-radius:.55rem;background:#f6fbf8;color:#075f45;font-weight:800;cursor:pointer}
+#panelTutoriel .tuto-ordre button:disabled{opacity:.35;cursor:not-allowed}
+#panelTutoriel button:focus-visible{outline:3px solid #4aca9c;outline-offset:3px}
+html[data-apparence="sombre"] #panelTutoriel .tuto-compose,html[data-apparence="sombre"] #panelTutoriel .tuto-carte{background:#132a22!important;border-color:#36594a!important;color:#e8fff3}
+html[data-apparence="sombre"] #panelTutoriel .tuto-section-entete h2,html[data-apparence="sombre"] #panelTutoriel .tuto-description h3{color:#e8fff3}
+html[data-apparence="sombre"] #panelTutoriel .tuto-compose label,html[data-apparence="sombre"] #panelTutoriel .tuto-compose p{color:#d2ecde!important}
+html[data-apparence="sombre"] #panelTutoriel .tuto-compose input{background:#10221c!important;color:#fff!important;border-color:#537866!important}
+html[data-apparence="sombre"] #panelTutoriel .tuto-filtres button{background:#18332a;border-color:#3d6552;color:#dbf6e7}html[data-apparence="sombre"] #panelTutoriel .tuto-filtres button[aria-pressed="true"]{background:#187954;color:white}
+html[data-apparence="sombre"] #panelTutoriel .tuto-stats{color:#bce3ce}html[data-apparence="sombre"] #panelTutoriel .tuto-admin-outils{border-color:#36594a}
+@media(max-width:480px){#panelTutoriel .tuto-intro-ornement{display:none}#panelTutoriel .tuto-grille{grid-auto-columns:minmax(210px,82%)}#panelTutoriel .tuto-section-entete{align-items:center}#panelTutoriel .tuto-compte{display:none}}
+@media(prefers-reduced-motion:reduce){#panelTutoriel .tuto-play{transition:none}}
 </style>
 <!-- ============================================================
      PAGE : Tutoriel
@@ -38,22 +75,19 @@
             </nav>
         </aside>
         <main class="tutoriel-contenu">
-        <div style="position:sticky;top:0;z-index:10;background:rgba(255,255,255,0.95);backdrop-filter:blur(8px);padding:0.875rem 0;margin-bottom:1.25rem;border-bottom:1px solid #f3f4f6;">
-            <div style="display:flex;align-items:center;gap:0.75rem;">
-                <button type="button" onclick="memoireRetour()" style="width:2.25rem;height:2.25rem;background:#ecfdf5;border:1.5px solid #a7f3d0;border-radius:0.625rem;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;color:#059669;"><svg class="fleche-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-                <div>
-                    <h2 style="font-size:1.1rem;font-weight:800;color:#111827;" data-i18n="static.932d334e2e7b">Tutoriel</h2>
-                    <p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.87a5960c64fb">Vidéos pour utiliser le site</p>
-                </div>
-            </div>
-        </div>
+        <header class="tuto-banniere">
+            <button type="button" class="tuto-retour" onclick="memoireRetour()" aria-label="Retour" data-i18n-aria="extra.a70a0698b073"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+            <div><span class="tuto-banniere-kicker">STUDYPLAN · GUIDE</span><h2 data-i18n="static.932d334e2e7b">Tutoriel</h2><p data-i18n="static.87a5960c64fb">Vidéos pour utiliser le site</p></div>
+        </header>
 
-        <div id="tutorielCompose" style="display:none;background:white;border:1.5px solid #e5e7eb;border-radius:1.15rem;padding:1rem;margin-bottom:1.25rem;">
+        <div id="tutorielCompose" class="tuto-compose" style="display:none;background:white;border:1.5px solid #e5e7eb;border-radius:1.15rem;padding:1rem;margin-bottom:1.25rem;">
             <p style="font-weight:800;color:#111827;margin-bottom:0.35rem;" data-i18n="static.43272a8414e1">Ajouter une vidéo</p>
             <p style="font-size:0.8rem;color:#6b7280;line-height:1.4;margin-bottom:0.85rem;">Indique la section, puis le titre et la vidéo. Elle apparaît après confirmation de la publication.</p>
             <label for="tutorielSection" style="display:block;font-size:0.8rem;font-weight:700;color:#374151;margin-bottom:0.4rem;">Section</label>
             <input id="tutorielSection" type="text" maxlength="80" list="tutorielSections" autocomplete="off" placeholder="Ex. : Planning" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:0.9rem;padding:0.8rem 1rem;font:inherit;font-size:0.95rem;margin-bottom:0.9rem;">
             <datalist id="tutorielSections"></datalist>
+            <p class="tuto-sections-caption">Choisis une section existante ci-dessous ou crée-en une nouvelle.</p>
+            <div id="tutorielSectionsChoix" class="tuto-sections-choix" aria-label="Sections existantes"></div>
             <label for="tutorielTitre" style="display:block;font-size:0.8rem;font-weight:700;color:#374151;margin-bottom:0.4rem;" data-i18n="static.78264c6289f0">Titre de la vidéo</label>
             <input id="tutorielTitre" type="text" maxlength="80" autocomplete="off" placeholder="Écris le titre" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:0.9rem;padding:0.8rem 1rem;font:inherit;font-size:0.95rem;" data-i18n-placeholder="static.2bddb8d99587">
             <div id="tutorielInsertion" style="margin-top:0.9rem;opacity:0.45;">
