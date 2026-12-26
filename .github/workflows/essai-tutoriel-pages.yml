@@ -28,7 +28,7 @@ jobs:
             etat=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '.[0].state // ""')
             if [ "$etat" = success ]; then echo "$sha"; break; fi
           done)
-          test "$dernier" = '046df177be4435e33e68d38492a8e8a35ed5b493' || { echo "La page existante a changé : publication annulée."; exit 1; }
+          test "$dernier" = '64720266dbe15a72516bb9765b0689f82c65c331' || { echo "La page existante a changé : publication annulée."; exit 1; }
       - uses: actions/checkout@v4
         with:
           ref: 046df177be4435e33e68d38492a8e8a35ed5b493

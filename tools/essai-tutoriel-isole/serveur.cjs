@@ -13,7 +13,7 @@ const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta n
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 window.requestIdleCallback=()=>{}; window.boiteListesCache=null; window.BOITE_PUBLIE='publie'; window.__user=null;
-window.boiteEstAdmin=()=>!!window.__user; window.boiteFirebasePret=()=>Promise.resolve(window.__user);
+window.boiteEstAdmin=()=>!!window.__user && window.__user.uid==='OI2Y87O0w0YdyHxbmhHJxXeTTPm2' && window.__user.emailVerified; window.boiteFirebasePret=()=>Promise.resolve(window.__user);
 window.boiteMessageDepuisFirestore=(collection,data)=>data; window.boiteId=(prefix)=>prefix+'-'+crypto.randomUUID(); window.boiteNom=()=>window.__user ? window.__user.displayName : '';
 window.boiteEcrireBoite=record=>firebase.firestore().collection('publie').add(record).then(()=>true);
 window.compteClientId=()=> '775918983331-8igka68v1a6otqudt6nqr2ab1qtqiehj.apps.googleusercontent.com';

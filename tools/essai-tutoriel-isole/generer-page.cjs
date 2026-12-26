@@ -9,7 +9,7 @@ const debut = source.indexOf('const html = `') + 'const html = `'.length;
 const fin = source.indexOf('`;\nhttp.createServer', debut);
 if (debut < 'const html = `'.length || fin < 0) throw new Error('Modele introuvable');
 const page = fs.readFileSync(path.join(dir, 'tutoriel.html'), 'utf8');
-let html = source.slice(debut, fin).replace('${page}', page).replace('src="/tutoriel.js"', 'src="tutoriel.js?v=essai-1"');
+let html = source.slice(debut, fin).replace('${page}', page).replace('src="/tutoriel.js"', 'src="tutoriel.js?v=essai-2"');
 if (html.includes('${') || !html.includes('studyplan-test-761b1') || html.includes('src="/tutoriel.js"')) throw new Error('Page invalide');
 const script = fs.readFileSync(path.join(dir, 'tutoriel.js'), 'utf8').replace("var TUTORIEL_CLE = 'studyPlanIB_tutoriels';", "var TUTORIEL_CLE = 'studyPlanIB_essai_isole_tutoriels';");
 if (!script.includes('studyPlanIB_essai_isole_tutoriels')) throw new Error('Cache de test invalide');
