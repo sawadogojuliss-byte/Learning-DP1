@@ -1,0 +1,20 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
+(async()=>{let browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox']});try{
+ const page=await browser.newPage({viewport:{width:375,height:800}});
+ await page.route('https://drive.google.com/**',r=>r.fulfill({status:200,contentType:'text/html',body:'lecteur simulé'}));
+ await page.setContent(fs.readFileSync('pages/tutoriel.html','utf8'));
+ await page.evaluate(()=>{window.requestIdleCallback=()=>{};window.boiteEstAdmin=()=>false;window.boiteListesCache=null;});
+ await page.addScriptTag({content:fs.readFileSync('js/pages/tutoriel.js','utf8')});
+ await page.evaluate(()=>{window.videoExemple={type:'tutoriel',id:'v1',titre:'Statistiques',section:'Pomodoro',url:'https://drive.google.com/file/d/video_test/view',at:'2026-01-01',publie:1};tutorielMemoriser([window.videoExemple]);document.querySelector('.tuto-video').requestFullscreen=()=>Promise.reject(new Error('non pris en charge'));});
+ await page.locator('[data-tutoriel-plein-ecran]').click();
+ assert.equal(await page.locator('.tuto-video iframe').count(),1,'ouvrir et agrandir en un clic');
+ assert.equal(await page.locator('.tuto-video-agrandie').count(),1,'mode dans la page si plein écran indisponible');
+ const bounds=await page.locator('.tuto-video-agrandie').boundingBox();assert.ok(bounds.width>=370 && bounds.height>=790,'lecteur agrandi sur écran mobile');
+ await page.evaluate(()=>{document.querySelector('.tuto-video iframe').dataset.marqueur='conserve';tutorielMemoriser([window.videoExemple])});
+ assert.equal(await page.locator('.tuto-video iframe').getAttribute('data-marqueur'),'conserve');
+ await page.locator('.tuto-fermer-lecteur').click();assert.equal(await page.locator('.tuto-video-agrandie').count(),0);
+ assert.equal(await page.locator('.tuto-video iframe').getAttribute('data-marqueur'),'conserve','fermer conserve le lecteur');
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+ console.log('Tutoriel mobile : lecteur centré, agrandissement intégré, fermeture et stabilité OK (navigateur simulé).');
+ }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

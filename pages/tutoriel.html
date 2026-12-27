@@ -53,6 +53,30 @@ html[data-apparence="sombre"] #panelTutoriel .tuto-filtres button{background:#18
 html[data-apparence="sombre"] #panelTutoriel .tuto-stats{color:#bce3ce}html[data-apparence="sombre"] #panelTutoriel .tuto-admin-outils{border-color:#36594a}
 @media(max-width:480px){#panelTutoriel .tuto-intro-ornement{display:none}#panelTutoriel .tuto-grille{grid-auto-columns:minmax(210px,82%)}#panelTutoriel .tuto-section-entete{align-items:center}#panelTutoriel .tuto-compte{display:none}}
 @media(prefers-reduced-motion:reduce){#panelTutoriel .tuto-play{transition:none}}
+
+#panelTutoriel .tuto-marque{display:grid;place-items:center;background:#00b88e;border-radius:.85rem;width:3.25rem;height:3.25rem;flex:none}#panelTutoriel .tuto-marque img{width:2.5rem;height:2.5rem;object-fit:contain}#panelTutoriel .tuto-note{margin-left:auto;font-size:.78rem;font-weight:700;white-space:nowrap} @media(max-width:480px){#panelTutoriel .tuto-note{display:none}}
+#panelTutoriel .tuto-banniere-admin{display:none}#panelTutoriel.tutoriel-admin .tuto-banniere-public{display:none}#panelTutoriel.tutoriel-admin .tuto-banniere-admin{display:flex}
+/* Présentation harmonisée avec les pages publiques Studyplan. */
+#panelTutoriel:not(.tutoriel-admin) .tuto-banniere{padding:.85rem 1.15rem;border-radius:1.35rem;background:linear-gradient(110deg,#055039,#108265);box-shadow:0 10px 25px #09593e20}
+#panelTutoriel:not(.tutoriel-admin) .tuto-banniere h2{font:800 1rem/1.2 system-ui,sans-serif;letter-spacing:0;margin:0}
+#panelTutoriel:not(.tutoriel-admin) .tuto-banniere p{font-size:.6rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-top:.2rem}
+#panelTutoriel:not(.tutoriel-admin) .tuto-banniere-kicker{display:none}
+#panelTutoriel:not(.tutoriel-admin) .tuto-retour{background:#fff;color:#245645;border:0;width:3.1rem;height:3.1rem}
+#panelTutoriel:not(.tutoriel-admin) .tuto-banniere:after{display:none}
+#panelTutoriel:not(.tutoriel-admin) .tuto-intro{background:transparent;box-shadow:none;color:#153d31;border-radius:0;padding:1.7rem .15rem 1rem}
+#panelTutoriel:not(.tutoriel-admin) .tuto-intro h1{color:#173d31;font-size:clamp(2rem,4vw,3.3rem)}
+#panelTutoriel:not(.tutoriel-admin) .tuto-intro p{color:#617a6d}
+#panelTutoriel:not(.tutoriel-admin) .tuto-intro .tuto-kicker{color:#087b58}
+#panelTutoriel:not(.tutoriel-admin) .tuto-intro-ornement{color:#087b58;background:#e8f8ef;border-color:#d6eee0}
+#panelTutoriel .tuto-video{position:relative;overflow:hidden;width:calc(100% - 1.4rem);margin:.7rem auto 0;border-radius:.85rem;aspect-ratio:16/9}
+#panelTutoriel .tuto-video iframe,#panelTutoriel .tuto-video video{width:100%;height:100%;object-fit:contain}
+#panelTutoriel .tuto-video.tuto-video-agrandie{position:fixed;z-index:2147483000;inset:0;width:100vw;height:100dvh;max-width:none;margin:0;border-radius:0;aspect-ratio:auto;background:#071411;display:flex;align-items:center;justify-content:center}
+#panelTutoriel .tuto-video.tuto-video-agrandie iframe,#panelTutoriel .tuto-video.tuto-video-agrandie video{width:100%;height:100%;max-width:177.78dvh;max-height:56.25vw;object-fit:contain}
+#panelTutoriel .tuto-video.tuto-video-agrandie:fullscreen,#panelTutoriel .tuto-video.tuto-video-agrandie:-webkit-full-screen{position:fixed;inset:0;width:100%;height:100%;max-width:none;background:#071411}
+#panelTutoriel .tuto-fermer-lecteur{position:absolute;top:max(.75rem,env(safe-area-inset-top));right:max(.75rem,env(safe-area-inset-right));z-index:5;border:1px solid #ffffff80;border-radius:999px;background:#102b24e8;color:#fff;padding:.65rem .9rem;font:700 .8rem system-ui,sans-serif;cursor:pointer}
+html.tuto-lecteur-ouvert{overflow:hidden}
+html[data-apparence="sombre"] #panelTutoriel:not(.tutoriel-admin) .tuto-intro h1{color:#e8fff3}
+html[data-apparence="sombre"] #panelTutoriel:not(.tutoriel-admin) .tuto-intro p{color:#c0dfce}
 </style>
 <!-- ============================================================
      PAGE : Tutoriel
@@ -75,7 +99,12 @@ html[data-apparence="sombre"] #panelTutoriel .tuto-stats{color:#bce3ce}html[data
             </nav>
         </aside>
         <main class="tutoriel-contenu">
-        <header class="tuto-banniere">
+        <header class="tuto-banniere tuto-banniere-public">
+            <button type="button" class="tuto-retour" onclick="memoireRetour()" aria-label="Retour" data-i18n-aria="extra.a70a0698b073"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+            <span class="tuto-marque" aria-hidden="true"><img src="images/logo.png" alt="" width="42" height="42"></span><div><span class="tuto-banniere-kicker">STUDYPLAN · GUIDE</span><h2>Studyplan</h2><p data-i18n="public.34ce0e0a6563">MON ESPACE D’ÉTUDE</p></div><span class="tuto-note" data-i18n-fragments="0:extra.6be1be6c3b98">Un pas à la fois <span aria-hidden="true">✦</span></span>
+        </header>
+
+        <header class="tuto-banniere tuto-banniere-admin">
             <button type="button" class="tuto-retour" onclick="memoireRetour()" aria-label="Retour" data-i18n-aria="extra.a70a0698b073"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
             <div><span class="tuto-banniere-kicker">STUDYPLAN · GUIDE</span><h2 data-i18n="static.932d334e2e7b">Tutoriel</h2><p data-i18n="static.87a5960c64fb">Vidéos pour utiliser le site</p></div>
         </header>

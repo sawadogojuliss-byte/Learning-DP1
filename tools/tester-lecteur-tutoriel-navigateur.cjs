@@ -24,9 +24,11 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
   assert.equal(await page.locator('.tuto-video iframe').getAttribute('data-marqueur'),'present','un résultat inchangé ne recharge pas le lecteur');
   await page.evaluate(()=>{window.__pleinEcran=0;document.querySelector('.tuto-video').requestFullscreen=()=>{window.__pleinEcran++;return Promise.resolve()}});
   await page.locator('[data-tutoriel-plein-ecran]').click(); assert.equal(await page.evaluate(()=>window.__pleinEcran),1);
+  await page.locator('.tuto-fermer-lecteur').click();
   await page.evaluate(()=>{document.querySelector('.tuto-video').requestFullscreen=()=>Promise.reject(new Error('refus'))});
   await page.locator('[data-tutoriel-plein-ecran]').click();
-  assert.match(await page.locator('.tuto-plein-ecran-statut').innerText(),/pas disponible/);
+  assert.equal(await page.locator('.tuto-video-agrandie').count(),1,'fallback intégré après refus');
+  await page.locator('.tuto-fermer-lecteur').click();
   console.log('Lecteur : iframe intégré, contrôle plein écran, erreurs et absence de rechargement inutile OK (navigateur simulé).');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
