@@ -15,6 +15,14 @@ var tutorielApercuUrl = '';
 var tutorielCharge = false;
 var tutorielBranche = false;
 var tutorielEcoutePromesse = null;
+var tutorielRenduCle = null;
+var tutorielRenduCible = null;
+var tutorielFiltreActif = '';
+var tutorielDeplacementEnCours = false;
+var tutorielCompteurs = Object.create(null);
+var tutorielCompteursDisponibles = false;
+var tutorielCompteursEcoute = false;
+var tutorielOuvertsSession = Object.create(null);
 var tutorielPublicationEnCours = false;
 var tutorielDriveSelection = null;
 var tutorielDriveJeton = '';
@@ -158,7 +166,7 @@ function tutorielMontrerApercu(url, embed) {
         return;
     }
     var cadre = embed
-        ? '<iframe src="' + tutorielEchap(embed) + '" title="' + tutorielBilingue('Aperçu','Preview') + '" style="width:100%;aspect-ratio:16/9;border:0;border-radius:0.85rem;" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'
+        ? '<iframe src="' + tutorielEchap(embed) + '" title="' + tutorielBilingue('Aperçu','Preview') + '" style="width:100%;aspect-ratio:16/9;border:0;border-radius:0.85rem;" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen webkitallowfullscreen></iframe>'
         : '<video controls playsinline preload="metadata" src="' + tutorielEchap(url) + '" style="width:100%;border-radius:0.85rem;background:#111827;"></video>';
     zone.innerHTML = '<p style="font-size:0.75rem;color:#6b7280;margin-bottom:0.4rem;">' + tutorielBilingue('Aperçu, pas encore publié.','Preview, not yet published.') + '</p>' + cadre;
 }
@@ -249,11 +257,99 @@ function tutorielPoserLien() {
 function tutorielLecteur(item) {
     var embed = tutorielEmbed(item.url);
     if (embed) {
-        return '<iframe loading="lazy" src="' + tutorielEchap(embed) + '" title="' + tutorielEchap(item.titre) + '" style="width:100%;aspect-ratio:16/9;border:0;border-radius:0.85rem;background:#111827;" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+        return '<iframe loading="lazy" src="' + tutorielEchap(embed) + '" title="' + tutorielEchap(item.titre) + '" style="width:100%;aspect-ratio:16/9;border:0;border-radius:0.85rem;background:#111827;" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen webkitallowfullscreen></iframe>';
     }
     return '<video controls playsinline preload="metadata" src="' + tutorielEchap(item.url) + '" style="width:100%;border-radius:0.85rem;background:#111827;"></video>';
 }
 
+function tutorielCleSection(nom) {
+    return tutorielTitrePropre(nom || 'Autres tutoriels').toLocaleLowerCase();
+}
+function tutorielIdOrdre(cle) { return 'ordresection_' + encodeURIComponent(cle); }
+function tutorielCleCompteur(id) {
+    var cle = 'v_' + encodeURIComponent(String(id || '')).replace(/[!'()*]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); });
+    return /^v_[A-Za-z0-9_.%~-]{1,300}$/.test(cle) ? cle : '';
+}
+function tutorielGroupes() {
+    var groupes = [];
+    tutorielPublies(tutorielListe).forEach(function (item) {
+        var nom = tutorielTitreValide(item.section) ? tutorielTitrePropre(item.section) : 'Autres tutoriels';
+        var cle = tutorielCleSection(nom);
+        var groupe = groupes.find(function (g) { return g.cle === cle; });
+        if (!groupe) { groupe = { cle: cle, nom: nom, videos: [] }; groupes.push(groupe); }
+        groupe.videos.push(item);
+    });
+    groupes.forEach(function (g) {
+        var evenement = tutorielListe.find(function (item) { return item && item.id === tutorielIdOrdre(g.cle) && Array.isArray(item.ordreVideos); });
+        if (!evenement) return;
+        var rangs = Object.create(null);
+        evenement.ordreVideos.forEach(function (id, i) { if (typeof id === 'string' && rangs[id] === undefined) rangs[id] = i; });
+        var initial = new Map(g.videos.map(function (item, i) { return [item.id, i]; }));
+        g.videos.sort(function (a, b) {
+            var x = rangs[a.id], y = rangs[b.id];
+            if (x === undefined && y === undefined) return initial.get(a.id) - initial.get(b.id);
+            if (x === undefined) return 1;
+            if (y === undefined) return -1;
+            return x - y;
+        });
+    });
+    return groupes;
+}
+function tutorielAppliquerFiltre() {
+    var liste = document.getElementById('tutorielListe');
+    if (!liste) return;
+    liste.querySelectorAll('[data-tuto-section]').forEach(function (el) { el.hidden = !!tutorielFiltreActif && el.getAttribute('data-tuto-section') !== tutorielFiltreActif; });
+    liste.querySelectorAll('[data-tuto-filtre]').forEach(function (el) { el.setAttribute('aria-pressed', el.getAttribute('data-tuto-filtre') === tutorielFiltreActif ? 'true' : 'false'); });
+}
+function tutorielCompterOuverture(id) {
+    var cle = tutorielCleCompteur(id);
+    if (!cle || tutorielOuvertsSession[cle]) return;
+    tutorielOuvertsSession[cle] = true;
+    if (typeof boiteFirebasePret !== 'function') return;
+    boiteFirebasePret().then(function () {
+        if (!firebase.firestore.FieldValue || !firebase.firestore.FieldValue.increment) return;
+        return firebase.firestore().collection('tutoriel_compteurs').doc(cle).set({ouvertures: firebase.firestore.FieldValue.increment(1)}, {merge:true});
+    }).catch(function () { /* Statistique facultative : ne bloque jamais la lecture. */ });
+}
+function tutorielMajCompteurs() {
+    var liste = document.getElementById('tutorielListe');
+    if (!liste || !tutorielEstAdmin()) return;
+    liste.querySelectorAll('[data-tuto-compteur]').forEach(function (el) {
+        var cle = tutorielCleCompteur(el.getAttribute('data-tuto-compteur'));
+        var nombre = tutorielCompteursDisponibles && cle ? (tutorielCompteurs[cle] || 0) : '—';
+        el.textContent = nombre + ' ' + tutorielBilingue('ouverture(s)', 'open(s)');
+    });
+}
+function tutorielEcouterCompteursAdmin() {
+    if (!tutorielEstAdmin() || tutorielCompteursEcoute || typeof boiteFirebasePret !== 'function') return;
+    tutorielCompteursEcoute = true;
+    boiteFirebasePret().then(function () {
+        if (!tutorielEstAdmin()) { tutorielCompteursEcoute = false; return; }
+        firebase.firestore().collection('tutoriel_compteurs').onSnapshot(function (snap) {
+            tutorielCompteurs = Object.create(null);
+            snap.forEach(function (doc) { var data = doc.data(); if (data && Number.isInteger(data.ouvertures) && data.ouvertures >= 0) tutorielCompteurs[doc.id] = data.ouvertures; });
+            tutorielCompteursDisponibles = true;
+            tutorielMajCompteurs();
+        }, function () { tutorielCompteursEcoute = false; tutorielCompteursDisponibles = false; tutorielMajCompteurs(); });
+    }).catch(function () { tutorielCompteursEcoute = false; tutorielCompteursDisponibles = false; tutorielMajCompteurs(); });
+}
+function tutorielDeplacerVideo(id, direction) {
+    if (!tutorielEstAdmin() || tutorielDeplacementEnCours || (direction !== -1 && direction !== 1)) return;
+    var groupe = tutorielGroupes().find(function (g) { return g.videos.some(function (v) { return v.id === id; }); });
+    if (!groupe) return;
+    var ids = groupe.videos.map(function (v) { return v.id; });
+    var index = ids.indexOf(id), suivant = index + direction;
+    if (index < 0 || suivant < 0 || suivant >= ids.length) return;
+    var temp = ids[index]; ids[index] = ids[suivant]; ids[suivant] = temp;
+    tutorielDeplacementEnCours = true;
+    tutorielEnvoyer({type:'tutoriel', id:tutorielIdOrdre(groupe.cle), at:new Date().toISOString(), section:groupe.nom, ordreVideos:ids, publie:0}).then(function () {
+        tutorielDeplacementEnCours = false;
+        tutorielDire(tutorielBilingue('Ordre enregistré.', 'Order saved.'), false);
+    }).catch(function () {
+        tutorielDeplacementEnCours = false;
+        tutorielDire(tutorielBilingue('L’ordre n’a pas été enregistré. Réessaie.', 'The order was not saved. Try again.'), true);
+    });
+}
 function tutorielRendre() {
     var compose = document.getElementById('tutorielCompose');
     var liste = document.getElementById('tutorielListe');
@@ -263,35 +359,63 @@ function tutorielRendre() {
     if (compose) compose.style.display = admin ? 'block' : 'none';
     var panneau = document.getElementById('panelTutoriel');
     if (panneau) panneau.classList.toggle('tutoriel-admin', admin);
-    var publies = tutorielPublies(tutorielListe);
-    if (!publies.length) {
+    var groupes = tutorielGroupes();
+    if (tutorielFiltreActif && !groupes.some(function (g) { return g.cle === tutorielFiltreActif; })) tutorielFiltreActif = '';
+    var signature = JSON.stringify([admin, tutorielBilingue('fr', 'en'), groupes.map(function (g) { return [g.cle, g.videos.map(function (i) { return [i.id, i.titre, i.url]; })]; })]);
+    if (tutorielRenduCible === liste && tutorielRenduCle === signature) { tutorielAppliquerFiltre(); tutorielMajCompteurs(); return; }
+    tutorielRenduCible = liste; tutorielRenduCle = signature;
+    var suggestions = document.getElementById('tutorielSections');
+    if (suggestions) suggestions.innerHTML = groupes.map(function (g) { return '<option value="' + tutorielEchap(g.nom) + '"></option>'; }).join('');
+    var choix = document.getElementById('tutorielSectionsChoix');
+    if (choix) {
+        choix.innerHTML = groupes.map(function (g) { return '<button type="button" class="tuto-section-choix" data-tuto-choix="' + tutorielEchap(g.nom) + '">' + tutorielEchap(g.nom) + '</button>'; }).join('');
+        choix.querySelectorAll('[data-tuto-choix]').forEach(function (bouton) { bouton.onclick = function () { var champ = document.getElementById('tutorielSection'); if (champ) { champ.value = bouton.getAttribute('data-tuto-choix'); tutorielActiverInsertion(); champ.focus(); } }; });
+    }
+    if (!groupes.length) {
         liste.innerHTML = '';
-        if (vide) vide.textContent = admin ? tutorielTexte("Aucune vidéo publiée.") : '';
+        if (vide) vide.textContent = admin ? tutorielTexte('Aucune vidéo publiée.') : '';
         return;
     }
     if (vide) vide.textContent = '';
-    var groupes = [];
-    publies.forEach(function (item) {
-        var nom = tutorielTitreValide(item.section) ? tutorielTitrePropre(item.section) : tutorielBilingue('Autres tutoriels', 'Other tutorials');
-        var cle = nom.toLocaleLowerCase();
-        var groupe = groupes.find(function (g) { return g.cle === cle; });
-        if (!groupe) { groupe = { cle: cle, nom: nom, videos: [] }; groupes.push(groupe); }
-        groupe.videos.push(item);
-    });
-    var suggestions = document.getElementById('tutorielSections');
-    if (suggestions) suggestions.innerHTML = groupes.map(function (g) { return '<option value="' + tutorielEchap(g.nom) + '"></option>'; }).join('');
-    liste.innerHTML = '<div class="tuto-intro"><span class="tuto-kicker">' + tutorielBilingue('APPRENDRE À SON RYTHME', 'LEARN AT YOUR OWN PACE') + '</span><h1>' + tutorielBilingue('La bibliothèque vidéo', 'Video library') + '</h1><p>' + tutorielBilingue('Explore les sections et découvre Studyplan, une vidéo à la fois.', 'Explore the sections and discover Studyplan, one video at a time.') + '</p></div>' + groupes.map(function (groupe) {
+    var filtres = '<nav class="tuto-filtres" aria-label="' + tutorielBilingue('Filtrer par section', 'Filter by section') + '"><button type="button" data-tuto-filtre="" aria-pressed="true">' + tutorielBilingue('Tout', 'All') + '</button>' + groupes.map(function (g) { return '<button type="button" data-tuto-filtre="' + tutorielEchap(g.cle) + '" aria-pressed="false">' + tutorielEchap(g.nom === 'Autres tutoriels' ? tutorielBilingue('Autres tutoriels','Other tutorials') : g.nom) + '</button>'; }).join('') + '</nav>';
+    liste.innerHTML = '<div class="tuto-intro"><div><span class="tuto-kicker">' + tutorielBilingue('UN ESPACE POUR APPRENDRE', 'A SPACE TO LEARN') + '</span><h1>' + tutorielBilingue('Découvre Studyplan', 'Discover Studyplan') + '</h1><p>' + tutorielBilingue('Des vidéos simples, classées par section, pour avancer à ton rythme.', 'Simple videos, organised by section, to learn at your own pace.') + '</p><p class="tuto-confidentialite">' + tutorielBilingue('Les ouvertures sont comptées anonymement, sans nom.', 'Opens are counted anonymously, without names.') + '</p></div><span class="tuto-intro-ornement" aria-hidden="true">▶</span></div>' + filtres + groupes.map(function (groupe) {
+      var nom = groupe.nom === 'Autres tutoriels' ? tutorielBilingue('Autres tutoriels','Other tutorials') : groupe.nom;
       var compte = groupe.videos.length + ' ' + (groupe.videos.length > 1 ? tutorielBilingue('vidéos', 'videos') : tutorielBilingue('vidéo', 'video'));
-      return '<section class="tuto-section"><div class="tuto-section-entete"><div><span class="tuto-kicker">' + tutorielBilingue('SECTION', 'SECTION') + '</span><h2>' + tutorielEchap(groupe.nom) + '</h2></div><span class="tuto-compte">' + compte + '</span></div><div class="tuto-grille">' + groupe.videos.map(function (item) {
-        var retirer = admin ? '<button type="button" data-tutoriel-retirer="' + tutorielEchap(item.id) + '" class="tuto-retirer">' + tutorielBilingue('Retirer', 'Remove') + '</button>' : '';
-        return '<article class="tuto-carte"><div class="tuto-video">' + tutorielLecteur(item) + '</div><div class="tuto-description"><span class="tuto-etiquette">' + tutorielBilingue('TUTORIEL VIDÉO', 'VIDEO TUTORIAL') + '</span><h3>' + tutorielEchap(item.titre) + '</h3>' + retirer + '</div></article>';
+      return '<section class="tuto-section" data-tuto-section="' + tutorielEchap(groupe.cle) + '"><div class="tuto-section-entete"><div><span class="tuto-kicker">' + tutorielBilingue('EXPLORER', 'EXPLORE') + '</span><h2>' + tutorielEchap(nom) + '</h2></div><div class="tuto-section-outils"><span class="tuto-compte">' + compte + '</span><button type="button" class="tuto-voir-tout" data-tuto-tout aria-expanded="false">' + tutorielBilingue('Voir tout','See all') + '</button></div></div><div class="tuto-grille">' + groupe.videos.map(function (item, index) {
+        var id = tutorielEchap(item.id), titre = tutorielEchap(item.titre);
+        var retirer = admin ? '<button type="button" data-tutoriel-retirer="' + id + '" class="tuto-retirer">' + tutorielBilingue('Retirer', 'Remove') + '</button>' : '';
+        var outils = admin ? '<div class="tuto-admin-outils"><span class="tuto-stats" data-tuto-compteur="' + id + '">— ' + tutorielBilingue('ouverture(s)','open(s)') + '</span><div class="tuto-ordre"><button type="button" data-tuto-monter="' + id + '" aria-label="' + tutorielBilingue('Déplacer avant','Move earlier') + '"' + (index === 0 ? ' disabled' : '') + '>↑</button><button type="button" data-tuto-descendre="' + id + '" aria-label="' + tutorielBilingue('Déplacer après','Move later') + '"' + (index === groupe.videos.length - 1 ? ' disabled' : '') + '>↓</button></div></div>' : '';
+        return '<article class="tuto-carte"><div class="tuto-video"><button type="button" class="tuto-ouvrir" data-tuto-ouvrir="' + id + '" aria-label="' + tutorielBilingue('Ouvrir la vidéo : ','Open video: ') + titre + '"><span class="tuto-video-voile" aria-hidden="true"></span><span class="tuto-play" aria-hidden="true">▶</span><span class="tuto-ouvrir-label">' + tutorielBilingue('OUVRIR LA VIDÉO','OPEN VIDEO') + '</span></button></div><div class="tuto-description"><span class="tuto-etiquette">' + tutorielBilingue('TUTORIEL VIDÉO', 'VIDEO TUTORIAL') + '</span><h3>' + titre + '</h3><div class="tuto-actions"><button type="button" class="tuto-plein-ecran" data-tutoriel-plein-ecran>' + tutorielBilingue('Plein écran', 'Full screen') + '</button>' + retirer + '</div><span class="tuto-plein-ecran-statut" role="status"></span>' + outils + '</div></article>';
       }).join('') + '</div></section>';
     }).join('');
+    liste.querySelectorAll('[data-tuto-filtre]').forEach(function (bouton) { bouton.onclick = function () { tutorielFiltreActif = bouton.getAttribute('data-tuto-filtre'); tutorielAppliquerFiltre(); }; });
+    liste.querySelectorAll('[data-tuto-tout]').forEach(function (bouton) { bouton.onclick = function () { var section=bouton.closest('.tuto-section'), grille=section && section.querySelector('.tuto-grille'); if (!grille) return; var tout=grille.classList.toggle('tuto-tout'); bouton.setAttribute('aria-expanded', tout ? 'true' : 'false'); bouton.textContent = tout ? tutorielBilingue('Réduire','Show less') : tutorielBilingue('Voir tout','See all'); }; });
+    liste.querySelectorAll('[data-tuto-ouvrir]').forEach(function (bouton) { bouton.onclick = function () {
+        var id = bouton.getAttribute('data-tuto-ouvrir');
+        var item = tutorielPublies(tutorielListe).find(function (v) { return v.id === id; });
+        var zone = bouton.closest('.tuto-video');
+        if (!item || !zone) return;
+        zone.innerHTML = tutorielLecteur(item);
+        tutorielCompterOuverture(id);
+    }; });
+    liste.querySelectorAll('[data-tutoriel-plein-ecran]').forEach(function (bouton) { bouton.onclick = function () {
+        var carte = bouton.closest('.tuto-carte'), lecteur = carte && carte.querySelector('.tuto-video');
+        var statut = carte && carte.querySelector('.tuto-plein-ecran-statut');
+        var demande = lecteur && (lecteur.requestFullscreen || lecteur.webkitRequestFullscreen);
+        function indisponible() { if (statut) statut.textContent = tutorielBilingue('Le plein écran n’est pas disponible sur cet appareil. Utilise le bouton du lecteur si présent.', 'Full screen is unavailable on this device. Use the player control if available.'); }
+        if (statut) statut.textContent = '';
+        if (!lecteur || !lecteur.querySelector('iframe,video')) { if (statut) statut.textContent = tutorielBilingue('Ouvre d’abord la vidéo.', 'Open the video first.'); return; }
+        if (!demande) { indisponible(); return; }
+        try { var resultat = demande.call(lecteur); if (resultat && typeof resultat.catch === 'function') resultat.catch(indisponible); } catch (e) { indisponible(); }
+    }; });
     if (admin) {
-        liste.querySelectorAll('[data-tutoriel-retirer]').forEach(function (bouton) {
-            bouton.onclick = function () { tutorielRetirer(bouton.getAttribute('data-tutoriel-retirer')); };
-        });
+        liste.querySelectorAll('[data-tutoriel-retirer]').forEach(function (bouton) { bouton.onclick = function () { tutorielRetirer(bouton.getAttribute('data-tutoriel-retirer')); }; });
+        liste.querySelectorAll('[data-tuto-monter]').forEach(function (bouton) { bouton.onclick = function () { tutorielDeplacerVideo(bouton.getAttribute('data-tuto-monter'), -1); }; });
+        liste.querySelectorAll('[data-tuto-descendre]').forEach(function (bouton) { bouton.onclick = function () { tutorielDeplacerVideo(bouton.getAttribute('data-tuto-descendre'), 1); }; });
+        tutorielEcouterCompteursAdmin();
+        tutorielMajCompteurs();
     }
+    tutorielAppliquerFiltre();
 }
 
 function tutorielMemoriser(liste) {
@@ -608,9 +732,15 @@ if (typeof document !== 'undefined') document.addEventListener('studyplan:langue
     var panel=document.getElementById('panelTutoriel');if(!panel)return;
     tutorielActiverInsertion();
     var intro=panel.querySelector('.tuto-intro');
-    if(intro){intro.querySelector('.tuto-kicker').textContent=tutorielBilingue('APPRENDRE À SON RYTHME','LEARN AT YOUR OWN PACE');intro.querySelector('h1').textContent=tutorielBilingue('La bibliothèque vidéo','Video library');intro.querySelector('p').textContent=tutorielBilingue('Explore les sections et découvre Studyplan, une vidéo à la fois.','Explore the sections and discover Studyplan, one video at a time.');}
-    panel.querySelectorAll('.tuto-section-entete .tuto-kicker').forEach(function(e){e.textContent=tutorielBilingue('SECTION','SECTION');});
+    if(intro){intro.querySelector('.tuto-kicker').textContent=tutorielBilingue('UN ESPACE POUR APPRENDRE','A SPACE TO LEARN');intro.querySelector('h1').textContent=tutorielBilingue('Découvre Studyplan','Discover Studyplan');intro.querySelector('p').textContent=tutorielBilingue('Des vidéos simples, classées par section, pour avancer à ton rythme.','Simple videos, organised by section, to learn at your own pace.');}
+    panel.querySelectorAll('.tuto-section-entete .tuto-kicker').forEach(function(e){e.textContent=tutorielBilingue('EXPLORER','EXPLORE');});
     panel.querySelectorAll('.tuto-etiquette').forEach(function(e){e.textContent=tutorielBilingue('TUTORIEL VIDÉO','VIDEO TUTORIAL');});
+    var introNote=panel.querySelector('.tuto-confidentialite');if(introNote)introNote.textContent=tutorielBilingue('Les ouvertures sont comptées anonymement, sans nom.','Opens are counted anonymously, without names.');
+    panel.querySelectorAll('[data-tuto-ouvrir]').forEach(function(e){var l=e.querySelector('.tuto-ouvrir-label');if(l)l.textContent=tutorielBilingue('OUVRIR LA VIDÉO','OPEN VIDEO');});
+    panel.querySelectorAll('[data-tuto-tout]').forEach(function(e){e.textContent=e.getAttribute('aria-expanded')==='true'?tutorielBilingue('Réduire','Show less'):tutorielBilingue('Voir tout','See all');});
+    var tous=panel.querySelector('[data-tuto-filtre=""]');if(tous)tous.textContent=tutorielBilingue('Tout','All');
+    tutorielMajCompteurs();
+    panel.querySelectorAll('[data-tutoriel-plein-ecran]').forEach(function(e){e.textContent=tutorielBilingue('Plein écran','Full screen');});
     panel.querySelectorAll('.tuto-section').forEach(function(e){var n=e.querySelectorAll('.tuto-carte').length;var c=e.querySelector('.tuto-compte');if(c)c.textContent=n+' '+(n>1?tutorielBilingue('vidéos','videos'):tutorielBilingue('vidéo','video'));});
     var statut=document.getElementById('tutorielStatut');
     if(statut){var avant=statut.textContent;Object.keys(tutorielMessages).some(function(fr){if(avant===fr || avant===tutorielMessages[fr]){statut.textContent=tutorielTexte(fr);return true;}return false;});}
