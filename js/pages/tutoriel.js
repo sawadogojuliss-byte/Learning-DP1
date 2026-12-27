@@ -258,7 +258,7 @@ function tutorielPoserLien() {
 function tutorielLecteur(item) {
     var embed = tutorielEmbed(item.url);
     if (embed) {
-        return '<iframe loading="lazy" src="' + tutorielEchap(embed) + '" title="' + tutorielEchap(item.titre) + '" style="width:100%;aspect-ratio:16/9;border:0;border-radius:0.85rem;background:#111827;" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen webkitallowfullscreen></iframe>';
+        return '<iframe' + (/^https:\/\/drive\.google\.com\//.test(embed) ? ' class="tuto-lecteur-drive"' : '') + ' loading="lazy" src="' + tutorielEchap(embed) + '" title="' + tutorielEchap(item.titre) + '" style="width:100%;aspect-ratio:16/9;border:0;border-radius:0.85rem;background:#111827;" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen webkitallowfullscreen></iframe>';
     }
     return '<video controls playsinline preload="metadata" src="' + tutorielEchap(item.url) + '" style="width:100%;border-radius:0.85rem;background:#111827;"></video>';
 }

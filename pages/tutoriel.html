@@ -70,6 +70,12 @@ html[data-apparence="sombre"] #panelTutoriel .tuto-stats{color:#bce3ce}html[data
 #panelTutoriel:not(.tutoriel-admin) .tuto-intro-ornement{color:#087b58;background:#e8f8ef;border-color:#d6eee0}
 #panelTutoriel .tuto-video{position:relative;overflow:hidden;width:calc(100% - 1.4rem);margin:.7rem auto 0;border-radius:.85rem;aspect-ratio:16/9}
 #panelTutoriel .tuto-video iframe,#panelTutoriel .tuto-video video{width:100%;height:100%;object-fit:contain}
+/* Drive peut imposer une taille minimale à son lecteur interne. On lui fournit
+   assez d'espace puis on l'ajuste au cadre, sans changer le cadre lui-même. */
+@supports (container-type: inline-size) and (transform: scale(calc(100cqw / max(640px, 100cqw)))) {
+ #panelTutoriel .tuto-video{container-type:inline-size}
+ #panelTutoriel .tuto-video:not(.tuto-video-agrandie) iframe.tuto-lecteur-drive{position:absolute;top:0;left:0;width:max(100%,640px)!important;height:max(100%,360px)!important;max-width:none;max-height:none;transform:scale(calc(100cqw / max(640px, 100cqw)));transform-origin:top left}
+}
 #panelTutoriel .tuto-video.tuto-video-agrandie{position:fixed;z-index:2147483000;inset:0;width:100vw;height:100dvh;max-width:none;margin:0;border-radius:0;aspect-ratio:auto;background:#071411;display:flex;align-items:center;justify-content:center}
 #panelTutoriel .tuto-video.tuto-video-agrandie iframe,#panelTutoriel .tuto-video.tuto-video-agrandie video{width:100%;height:100%;max-width:177.78dvh;max-height:56.25vw;object-fit:contain}
 #panelTutoriel .tuto-video.tuto-video-agrandie:fullscreen,#panelTutoriel .tuto-video.tuto-video-agrandie:-webkit-full-screen{position:fixed;inset:0;width:100%;height:100%;max-width:none;background:#071411}
