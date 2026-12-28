@@ -1,0 +1,418 @@
+diff --git a/css/pages/planning-panels.css b/css/pages/planning-panels.css
+index 1ce72db..9670323 100644
+--- a/css/pages/planning-panels.css
++++ b/css/pages/planning-panels.css
+@@ -314,6 +314,20 @@ body:has(.app-panel.active) {
+     justify-content: space-between;
+     gap: 0.75rem;
+ }
++/* Retour au planning, intégré à l'en-tête de la séance. */
++.focus-accueil-retour {
++    display:inline-flex; align-items:center; gap:.55rem; flex-shrink:0;
++    padding:.46rem .8rem .46rem .48rem; border:1px solid rgba(166,239,207,.28);
++    border-radius:999px; background:rgba(117,222,175,.08); color:#defbef;
++    font:600 .78rem/1.2 Inter,system-ui,sans-serif; cursor:pointer;
++    transition:background .18s,border-color .18s,transform .18s;
++}
++.focus-retour-fleche { display:grid; place-items:center; width:1.85rem; height:1.85rem;
++    border-radius:50%; background:rgba(110,231,183,.15); color:#a7f3d0; font-size:1.15rem; }
++.focus-accueil-retour:hover { background:rgba(117,222,175,.16); border-color:rgba(166,239,207,.6); transform:translateX(-2px); }
++.focus-accueil-retour:focus-visible { outline:3px solid #a7f3d0; outline-offset:3px; }
++@media (max-width: 25rem) { .focus-accueil-retour { font-size:.7rem; gap:.3rem; padding-right:.6rem; } }
++@media (prefers-reduced-motion: reduce) { .focus-accueil-retour { transition:none; } .focus-accueil-retour:hover { transform:none; } }
+ .focus-accueil-logo {
+     margin: 0;
+     font-size: 0.95rem;
+diff --git a/index.html b/index.html
+index 8959df1..7a81fdb 100644
+--- a/index.html
++++ b/index.html
+@@ -126,8 +126,8 @@
+         <div class="boot-jauge" id="boot-jauge" role="progressbar" aria-label="Chargement de Studyplan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="6"><i id="boot-jauge-fill"></i></div>
+         <p class="boot-mot">Chargement de Studyplan…</p>
+     </div>
+-<script defer src="js/registre.js?v=p-tutoriel-elegance-06"></script>
+-    <script defer src="js/boot.js?v=p-tutoriel-lecteur-07"></script>
++<script defer src="js/registre.js?v=p-tutoriel-annonce-09"></script>
++    <script defer src="js/boot.js?v=p-tutoriel-annonce-09"></script>
+     <script defer src="js/accessibilite.js?v=p-tutoriel-elegance-06"></script>
+ </body>
+ </html>
+diff --git a/js/boot.js b/js/boot.js
+index f01f185..23135d2 100644
+--- a/js/boot.js
++++ b/js/boot.js
+@@ -23,7 +23,7 @@
+         }
+     }
+ 
+-var version = 'p-tutoriel-lecteur-07';
++var version = 'p-tutoriel-annonce-09';
+ 
+     /* ── Le site se met à jour tout seul ──────────────────────────────
+        Un navigateur garde volontiers l'ancienne page : sans cela, un
+diff --git a/js/pages/i18n.js b/js/pages/i18n.js
+index e52a984..74c055f 100644
+--- a/js/pages/i18n.js
++++ b/js/pages/i18n.js
+@@ -719,7 +719,7 @@
+         "static.f165f1d4e148": "✓ Fixe-toi des créneaux 'téléphone' dans ta journée",
+         "static.f623383f0fa3": "Temps libre",
+         "static.072dd9f6a40b": "Choisis, pour chaque jour, combien de temps tu gardes pour toi. Maximum 3 h par jour.",
+-        "static.54554f58cfaf": "Le temps maximum autorisé est de 3 heures, on ne peut pas dépasser cette limite.",
++        "static.54554f58cfaf": "Le maximum d’heures que tu peux choisir est de 3 heures par jour. Merci de choisir une durée égale ou inférieure à cette limite.",
+         "static.a8066d17ba08": "Ton avancement",
+         "static.64f48369f3fd": "Mémoire et évaluations internes",
+         "static.33aa3d557c7f": "Choisis ton niveau. Rien n'est imposé : le planning suivra là où tu en es.",
+@@ -1228,7 +1228,7 @@
+         "static.f165f1d4e148": "✓ Set aside specific times for your phone",
+         "static.f623383f0fa3": "Free time",
+         "static.072dd9f6a40b": "Choose how much time to set aside for yourself each day, up to 3 hours a day.",
+-        "static.54554f58cfaf": "The maximum is 3 hours; this limit cannot be exceeded.",
++        "static.54554f58cfaf": "You can choose a maximum of 3 hours per day. Please choose a duration equal to or less than this limit.",
+         "static.a8066d17ba08": "Your progress",
+         "static.64f48369f3fd": "Extended Essay and internal assessments",
+         "static.33aa3d557c7f": "Choose your stage. Nothing is imposed: your schedule follows your progress.",
+diff --git a/js/pages/tutoriel-annonce.js b/js/pages/tutoriel-annonce.js
+new file mode 100644
+index 0000000..cf6cb75
+--- /dev/null
++++ b/js/pages/tutoriel-annonce.js
+@@ -0,0 +1,110 @@
++/* Nouveautés de tutoriels : un seul aperçu par arrivée sur le planning.
++   Les comptes synchronisent les identifiants déjà présentés ; les invités
++   les conservent uniquement sur cet appareil. Aucune vidéo n'est publiée ici. */
++(function () {
++    'use strict';
++    var cleInvite = 'studyPlanIB_tutoriels_annonces_invite_v1';
++    var occupe = false, differe = false, dialogue = null, actif = null, retourFocus = null, timer = null, authBranchee = false, identite = null;
++    function fr(a, b) { return typeof tutorielBilingue === 'function' ? tutorielBilingue(a, b) : a; }
++    function echap(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
++    function planningVisible() {
++        var planning = document.getElementById('planningModal');
++        return !!(planning && planning.classList.contains('active') && !document.querySelector('.app-panel.active'));
++    }
++    function utilisateur() {
++        try { var u = window.firebase && firebase.auth && firebase.auth().currentUser; return u && !u.isAnonymous && u.uid ? u : null; } catch(e) { return null; }
++    }
++    function lireInvite() { try { var a = JSON.parse(localStorage.getItem(cleInvite) || '[]'); return Array.isArray(a) ? a : []; } catch(e) { return []; } }
++    function lireEtat(u) {
++        if (!u) return Promise.resolve(lireInvite());
++        return firebase.firestore().collection('tutoriel_annonces_lues').doc(u.uid).get().then(function(doc) {
++            var d = doc.exists ? doc.data() : null;
++            return d && Array.isArray(d.videos) ? d.videos.filter(function(x){return typeof x === 'string';}) : [];
++        });
++    }
++    function fermer() {
++        if (!dialogue) return;
++        var d=dialogue; dialogue=null; actif=null;
++        if (d.open && d.close) d.close();
++        d.remove();
++        if (retourFocus && retourFocus.isConnected) retourFocus.focus();
++        retourFocus=null;
++    }
++    function memoriser(u, ids) {
++        if (u) {
++            var maintenant = utilisateur();
++            if (!maintenant || maintenant.uid !== u.uid) return Promise.reject(new Error('compte-change'));
++            var ajouter = firebase.firestore.FieldValue.arrayUnion.apply(null, ids);
++            return firebase.firestore().collection('tutoriel_annonces_lues').doc(u.uid).set({videos: ajouter}, {merge:true});
++        }
++        try { localStorage.setItem(cleInvite, JSON.stringify(Array.from(new Set(lireInvite().concat(ids))))); return Promise.resolve(); }
++        catch(e) { return Promise.reject(e); }
++    }
++    function ouvrir(videos, u) {
++        if (!planningVisible() || dialogue || !videos.length || typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) return;
++        retourFocus=document.activeElement;
++        var d=document.createElement('dialog'); d.className='tuto-nouveautes'; d.setAttribute('aria-labelledby','tutoNouveautesTitre');
++        var pluriel=videos.length>1;
++        var items=videos.map(function(v,i){return '<li class="tuto-nouv-item"><span class="tuto-nouv-num">'+String(i+1).padStart(2,'0')+'</span><span class="tuto-nouv-item-texte"><span class="tuto-nouv-section">'+echap(v.section || fr('Tutoriel','Tutorial'))+'</span><strong>'+echap(v.titre)+'</strong></span><span class="tuto-nouv-mini-play" aria-hidden="true">▶</span></li>';}).join('');
++        d.innerHTML='<div class="tuto-nouv-entete"><div class="tuto-nouv-marque"><span class="tuto-nouv-embleme">✦</span><span>STUDYPLAN <i> / </i> '+fr('LE GUIDE','THE GUIDE')+'</span></div><button class="tuto-nouv-fermer" type="button" aria-label="'+fr('Fermer et voir plus tard','Close and see later')+'">×</button></div>'+
++        '<div class="tuto-nouv-hero"><div class="tuto-nouv-hero-texte"><span class="tuto-nouv-kicker"><span></span>'+fr('DE NOUVELLES IDÉES POUR TOI','FRESH IDEAS FOR YOU')+'</span><h2 id="tutoNouveautesTitre">'+(pluriel?fr('Des nouveautés <em>à découvrir.</em>','New things <em>to discover.</em>'):fr('Une nouveauté <em>à découvrir.</em>','Something new <em>to discover.</em>'))+'</h2><p>'+fr('Pendant ton absence, notre guide s’est enrichi. Retrouve ici les vidéos que tu n’as pas encore découvertes.','While you were away, our guide grew. Find the videos you have not discovered yet here.')+'</p></div><div class="tuto-nouv-art" aria-hidden="true"><span class="tuto-nouv-orbite"></span><span class="tuto-nouv-film"><span>✦</span><b>▶</b><small>STUDYPLAN<br>VIDEO GUIDE</small></span></div></div>'+
++        '<div class="tuto-nouv-corps"><div class="tuto-nouv-liste-titre"><div><span>'+fr('TON ESPACE TUTORIEL','YOUR TUTORIAL SPACE')+'</span><h3>'+fr('À voir à ton rythme','Explore at your own pace')+'</h3></div><span class="tuto-nouv-compte">'+videos.length+' '+(pluriel?fr('VIDÉOS','VIDEOS'):fr('VIDÉO','VIDEO'))+'</span></div><ul class="tuto-nouv-liste">'+items+'</ul><p class="tuto-nouv-erreur" role="status" aria-live="polite"></p><div class="tuto-nouv-actions"><button type="button" class="tuto-nouv-plus-tard">'+fr('Plus tard','Maybe later')+'</button><button type="button" class="tuto-nouv-vu">'+fr('J’ai vu','Got it')+'</button><button type="button" class="tuto-nouv-voir">'+fr('Découvrir les tutoriels','Explore tutorials')+' <span aria-hidden="true">↗</span></button></div><p class="tuto-nouv-note">'+fr('À ton rythme, quand tu veux.','At your own pace, whenever you like.')+'</p></div>';
++        document.body.appendChild(d); dialogue=d; actif={videos:videos,user:u};
++        function plusTard(){ differe=true; fermer(); }
++        d.addEventListener('cancel',function(e){e.preventDefault();plusTard();});
++        d.querySelector('.tuto-nouv-fermer').onclick=plusTard;
++        d.querySelector('.tuto-nouv-plus-tard').onclick=plusTard;
++        function valider(aller){
++            var buttons=d.querySelectorAll('.tuto-nouv-actions button'); buttons.forEach(function(b){b.disabled=true;});
++            d.querySelector('.tuto-nouv-erreur').textContent='';
++            var sauvegarde=memoriser(u,videos.map(function(v){return v.id;}));
++            if (aller) {
++                // La navigation reste possible même hors ligne. En cas d'échec,
++                // les vidéos resteront annoncées lors d'une prochaine visite.
++                sauvegarde.catch(function(){});
++                differe=true; fermer();
++                if(typeof memoireAller==='function') memoireAller('tutoriel'); else if(typeof navigateTo==='function') navigateTo('tutoriel');
++                return;
++            }
++            sauvegarde.then(function(){ differe=true; fermer(); }).catch(function(){buttons.forEach(function(b){b.disabled=false;});d.querySelector('.tuto-nouv-erreur').textContent=fr('Impossible de mémoriser ton choix. Réessaie ou choisis « Plus tard ».','Could not save your choice. Try again or choose “Maybe later”.');});
++        }
++        d.querySelector('.tuto-nouv-vu').onclick=function(){valider(false);};
++        d.querySelector('.tuto-nouv-voir').onclick=function(){valider(true);};
++        d.showModal(); d.querySelector('.tuto-nouv-voir').focus();
++    }
++    function actualiser() {
++        if (timer) clearTimeout(timer);
++        timer=setTimeout(function(){
++            if (occupe || dialogue || differe || !planningVisible() || !window.tutorielCharge || typeof tutorielPublies!=='function') return;
++            var disponibles=tutorielPublies(tutorielListe).slice().sort(function(a,b){return String(b.at||'').localeCompare(String(a.at||''));});
++            if (!disponibles.length) return;
++            occupe=true;
++            Promise.resolve(typeof boiteFirebasePret==='function' ? boiteFirebasePret() : null).then(function(){
++                var u=utilisateur();
++                if (!authBranchee && window.firebase && firebase.auth) {
++                    authBranchee=true;
++                    firebase.auth().onAuthStateChanged(function(current){
++                        var id=current && !current.isAnonymous ? current.uid : '';
++                        if (identite !== null && identite !== id) { fermer(); differe=false; }
++                        identite=id;
++                        actualiser();
++                    });
++                }
++                // Un compte en cours de restauration ne doit pas être traité comme un invité.
++                if (!u && window.compteSession && window.compteSession.sub) return;
++                return lireEtat(u).then(function(vus){
++                    if ((utilisateur() && !u) || (u && (!utilisateur() || utilisateur().uid!==u.uid))) return;
++                    var deja=new Set(vus);
++                    var actuels=new Set(tutorielPublies(tutorielListe).map(function(v){return v.id;}));
++                    ouvrir(disponibles.filter(function(v){return actuels.has(v.id) && !deja.has(v.id);}),u);
++                });
++            }).catch(function(){ /* ne jamais marquer comme lu si la lecture échoue */ }).then(function(){occupe=false;});
++        },120);
++    }
++    window.TutorielAnnonce={actualiser:actualiser};
++    var observer=new MutationObserver(actualiser);
++    var planning=document.getElementById('planningModal'); if(planning) observer.observe(planning,{attributes:true,attributeFilter:['class']});
++    document.querySelectorAll('.app-panel').forEach(function(el){observer.observe(el,{attributes:true,attributeFilter:['class']});});
++    document.addEventListener('studyplan:langue',function(){ if(actif && dialogue){var v=actif.videos,u=actif.user;fermer();ouvrir(v,u);} });
++    actualiser();
++}());
+diff --git a/js/pages/tutoriel.js b/js/pages/tutoriel.js
+index 618a266..1df6b03 100644
+--- a/js/pages/tutoriel.js
++++ b/js/pages/tutoriel.js
+@@ -304,13 +304,21 @@ function tutorielAppliquerFiltre() {
+ }
+ function tutorielCompterOuverture(id) {
+     var cle = tutorielCleCompteur(id);
+-    if (!cle || tutorielOuvertsSession[cle]) return;
+-    tutorielOuvertsSession[cle] = true;
+-    if (typeof boiteFirebasePret !== 'function') return;
++    if (!cle || typeof boiteFirebasePret !== 'function') return;
+     boiteFirebasePret().then(function () {
+-        if (!firebase.firestore.FieldValue || !firebase.firestore.FieldValue.increment) return;
+-        return firebase.firestore().collection('tutoriel_compteurs').doc(cle).set({ouvertures: firebase.firestore.FieldValue.increment(1)}, {merge:true});
+-    }).catch(function () { /* Statistique facultative : ne bloque jamais la lecture. */ });
++        var user = firebase.auth && firebase.auth().currentUser;
++        if (!user || user.isAnonymous || !user.uid) return; // Les invités peuvent regarder sans être comptés.
++        var session = cle + ':' + user.uid;
++        if (tutorielOuvertsSession[session]) return;
++        tutorielOuvertsSession[session] = true;
++        var db = firebase.firestore();
++        var compteur = db.collection('tutoriel_vues_uniques').doc(cle);
++        var preuve = compteur.collection('comptes').doc(user.uid);
++        var lot = db.batch();
++        lot.set(preuve, {});
++        lot.set(compteur, {vues: firebase.firestore.FieldValue.increment(1)}, {merge:true});
++        return lot.commit().catch(function () { delete tutorielOuvertsSession[session]; });
++    }).catch(function () { /* La statistique ne bloque jamais la lecture. */ });
+ }
+ function tutorielMajCompteurs() {
+     var liste = document.getElementById('tutorielListe');
+@@ -326,9 +334,9 @@ function tutorielEcouterCompteursAdmin() {
+     tutorielCompteursEcoute = true;
+     boiteFirebasePret().then(function () {
+         if (!tutorielEstAdmin()) { tutorielCompteursEcoute = false; return; }
+-        firebase.firestore().collection('tutoriel_compteurs').onSnapshot(function (snap) {
++        firebase.firestore().collection('tutoriel_vues_uniques').onSnapshot(function (snap) {
+             tutorielCompteurs = Object.create(null);
+-            snap.forEach(function (doc) { var data = doc.data(); if (data && Number.isInteger(data.ouvertures) && data.ouvertures >= 0) tutorielCompteurs[doc.id] = data.ouvertures; });
++            snap.forEach(function (doc) { var data = doc.data(); if (data && Number.isInteger(data.vues) && data.vues >= 0) tutorielCompteurs[doc.id] = data.vues; });
+             tutorielCompteursDisponibles = true;
+             tutorielMajCompteurs();
+         }, function () { tutorielCompteursEcoute = false; tutorielCompteursDisponibles = false; tutorielMajCompteurs(); });
+@@ -416,8 +424,8 @@ function tutorielRendre() {
+     if (vide) vide.textContent = '';
+     var filtres = '<nav class="tuto-filtres" aria-label="' + tutorielBilingue('Filtrer par section', 'Filter by section') + '"><button type="button" data-tuto-filtre="" aria-pressed="true">' + tutorielBilingue('Tout', 'All') + '</button>' + groupes.map(function (g) { return '<button type="button" data-tuto-filtre="' + tutorielEchap(g.cle) + '" aria-pressed="false">' + tutorielEchap(g.nom === 'Autres tutoriels' ? tutorielBilingue('Autres tutoriels','Other tutorials') : g.nom) + '</button>'; }).join('') + '</nav>';
+     var accueil = admin
+-        ? '<div class="tuto-intro"><div><span class="tuto-kicker">' + tutorielBilingue('UN ESPACE POUR APPRENDRE', 'A SPACE TO LEARN') + '</span><h1>' + tutorielBilingue('Découvre Studyplan', 'Discover Studyplan') + '</h1><p>' + tutorielBilingue('Des vidéos simples, classées par section, pour avancer à ton rythme.', 'Simple videos, organised by section, to learn at your own pace.') + '</p><p class="tuto-confidentialite">' + tutorielBilingue('Les vues correspondent aux ouvertures anonymes du lecteur.', 'Views count anonymous player opens.') + '</p></div><span class="tuto-intro-ornement" aria-hidden="true">▶</span></div>'
+-        : '<div class="tuto-intro tuto-intro-public"><div class="tuto-intro-titre"><span class="tuto-kicker">' + tutorielBilingue('TON ESPACE STUDYPLAN', 'YOUR STUDYPLAN SPACE') + '</span><h1>' + tutorielBilingue('Tes <em>tutoriels</em>', 'Your <em>tutorials</em>') + '</h1><p>' + tutorielBilingue('Tout pour avancer, une vidéo à la fois.', 'Everything you need, one video at a time.') + '</p></div><aside class="tuto-bienvenue"><span class="tuto-bienvenue-icone" aria-hidden="true">▶</span><div><span class="tuto-bienvenue-kicker">' + tutorielBilingue('DÉCOUVRE À TON RYTHME', 'DISCOVER AT YOUR OWN PACE') + '</span><h2>' + tutorielBilingue('Bienvenue dans ton guide', 'Welcome to your guide') + '</h2><p>' + tutorielBilingue('Choisis une section et découvre les astuces qui te simplifient Studyplan.', 'Choose a section and discover tips to make Studyplan easier.') + '</p><p class="tuto-confidentialite">' + tutorielBilingue('Les vues comptent les ouvertures anonymes du lecteur.', 'Views count anonymous player opens.') + '</p></div></aside></div>';
++        ? '<div class="tuto-intro"><div><span class="tuto-kicker">' + tutorielBilingue('UN ESPACE POUR APPRENDRE', 'A SPACE TO LEARN') + '</span><h1>' + tutorielBilingue('Découvre Studyplan', 'Discover Studyplan') + '</h1><p>' + tutorielBilingue('Des vidéos simples, classées par section, pour avancer à ton rythme.', 'Simple videos, organised by section, to learn at your own pace.') + '</p><p class="tuto-confidentialite">' + tutorielBilingue('Une vue par compte connecté et par vidéo, dès l’ouverture du lecteur.', 'One view per signed-in account and video, when the player opens.') + '</p></div><span class="tuto-intro-ornement" aria-hidden="true">▶</span></div>'
++        : '<div class="tuto-intro tuto-intro-public"><div class="tuto-intro-titre"><span class="tuto-kicker">' + tutorielBilingue('TON ESPACE STUDYPLAN', 'YOUR STUDYPLAN SPACE') + '</span><h1>' + tutorielBilingue('Tes <em>tutoriels</em>', 'Your <em>tutorials</em>') + '</h1><p>' + tutorielBilingue('Tout pour avancer, une vidéo à la fois.', 'Everything you need, one video at a time.') + '</p></div><aside class="tuto-bienvenue"><span class="tuto-bienvenue-icone" aria-hidden="true">▶</span><div><span class="tuto-bienvenue-kicker">' + tutorielBilingue('DÉCOUVRE À TON RYTHME', 'DISCOVER AT YOUR OWN PACE') + '</span><h2>' + tutorielBilingue('Bienvenue dans ton guide', 'Welcome to your guide') + '</h2><p>' + tutorielBilingue('Choisis une section et découvre les astuces qui te simplifient Studyplan.', 'Choose a section and discover tips to make Studyplan easier.') + '</p><p class="tuto-confidentialite">' + tutorielBilingue('Une vue par compte connecté et par vidéo, dès l’ouverture du lecteur.', 'One view per signed-in account and video, when the player opens.') + '</p></div></aside></div>';
+     liste.innerHTML = accueil + filtres + groupes.map(function (groupe) {
+       var nom = groupe.nom === 'Autres tutoriels' ? tutorielBilingue('Autres tutoriels','Other tutorials') : groupe.nom;
+       var compte = groupe.videos.length + ' ' + (groupe.videos.length > 1 ? tutorielBilingue('vidéos', 'videos') : tutorielBilingue('vidéo', 'video'));
+@@ -462,6 +470,7 @@ function tutorielMemoriser(liste) {
+     tutorielEcrireLocal(tutorielListe);
+     tutorielMajMenu();
+     tutorielRendre();
++    if (window.TutorielAnnonce) window.TutorielAnnonce.actualiser();
+ }
+ 
+ /* Une seule requête et un seul écouteur par session pour les tutoriels.
+@@ -804,7 +813,7 @@ if (typeof document !== 'undefined') document.addEventListener('studyplan:langue
+     }
+     panel.querySelectorAll('.tuto-section-entete .tuto-kicker').forEach(function(e){e.textContent=tutorielBilingue('EXPLORER','EXPLORE');});
+     panel.querySelectorAll('.tuto-etiquette').forEach(function(e){e.textContent=tutorielBilingue('TUTORIEL VIDÉO','VIDEO TUTORIAL');});
+-    var introNote=panel.querySelector('.tuto-confidentialite');if(introNote)introNote.textContent=intro.classList.contains('tuto-intro-public')?tutorielBilingue('Les vues comptent les ouvertures anonymes du lecteur.','Views count anonymous player opens.'):tutorielBilingue('Les vues correspondent aux ouvertures anonymes du lecteur.','Views count anonymous player opens.');
++    var introNote=panel.querySelector('.tuto-confidentialite');if(introNote)introNote.textContent=intro.classList.contains('tuto-intro-public')?tutorielBilingue('Une vue par compte connecté et par vidéo, dès l’ouverture du lecteur.','One view per signed-in account and video, when the player opens.'):tutorielBilingue('Une vue par compte connecté et par vidéo, dès l’ouverture du lecteur.','One view per signed-in account and video, when the player opens.');
+     panel.querySelectorAll('[data-tuto-ouvrir]').forEach(function(e){var l=e.querySelector('.tuto-ouvrir-label');if(l)l.textContent=tutorielBilingue('OUVRIR LA VIDÉO','OPEN VIDEO');var t=e.querySelector('.tuto-apercu-type');if(t)t.textContent=tutorielBilingue('GUIDE VIDÉO','VIDEO GUIDE');});
+     panel.querySelectorAll('[data-tuto-tout]').forEach(function(e){e.textContent=e.getAttribute('aria-expanded')==='true'?tutorielBilingue('Réduire','Show less'):tutorielBilingue('Voir tout','See all');});
+     var tous=panel.querySelector('[data-tuto-filtre=""]');if(tous)tous.textContent=tutorielBilingue('Tout','All');
+diff --git a/js/registre.js b/js/registre.js
+index de3eaa9..ef3789a 100644
+--- a/js/registre.js
++++ b/js/registre.js
+@@ -77,6 +77,7 @@ window.STUDYPLAN_SCRIPTS = [
+     'js/pages/boite.js',
+     'js/pages/annonce.js',
+     'js/pages/tutoriel.js',
++    'js/pages/tutoriel-annonce.js',
+     'js/pages/statistiques.js',
+     'js/pages/minuteur-compteurs.js',
+     'js/pages/pomodoro-page.js',
+diff --git a/pages/onboarding-libre.html b/pages/onboarding-libre.html
+index 2938d74..3901c3a 100644
+--- a/pages/onboarding-libre.html
++++ b/pages/onboarding-libre.html
+@@ -48,7 +48,7 @@
+             <p id="freeTimeError" style="display: none; color: #ef4444; font-size: 0.85rem; font-weight: 600; margin-bottom: 1rem;"></p>
+ 
+             <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 1rem; padding: 0.9rem; margin-bottom: 1.25rem;">
+-                <p style="color: #166534; font-size: 0.85rem; line-height: 1.5;" data-i18n="static.54554f58cfaf">Le temps maximum autorisé est de 3 heures, on ne peut pas dépasser cette limite.</p>
++                <p style="color: #166534; font-size: 0.85rem; line-height: 1.5;" data-i18n="static.54554f58cfaf">Le maximum d’heures que tu peux choisir est de 3 heures par jour. Merci de choisir une durée égale ou inférieure à cette limite.</p>
+             </div>
+ 
+             <div class="context-buttons">
+diff --git a/pages/seances.html b/pages/seances.html
+index ee380e5..c10dd6c 100644
+--- a/pages/seances.html
++++ b/pages/seances.html
+@@ -14,6 +14,9 @@
+                     <p class="focus-accueil-logo">Studyplan</p>
+                     <p class="focus-accueil-bonjour" id="focusAccueilBonjour"></p>
+                 </div>
++                <button type="button" class="focus-accueil-retour" id="focusAccueilRetour" onclick="if (typeof memoireAller === 'function') memoireAller('planning'); else if (typeof navigateTo === 'function') navigateTo('planning')">
++                    <span class="focus-retour-fleche" aria-hidden="true">←</span><span data-i18n="work.backToSchedule">Retour au planning</span>
++                </button>
+             </div>
+             <h2 class="focus-accueil-titre" data-i18n="static.7744724013da">Séance de révision du jour</h2>
+             <p class="focus-accueil-sous" id="focusAccueilSous" data-i18n="static.3d4899f16521">Les révisions et les exercices prévus aujourd'hui. Lance uniquement la séance en cours.</p>
+diff --git a/pages/tutoriel.html b/pages/tutoriel.html
+index c18fff0..874f262 100644
+--- a/pages/tutoriel.html
++++ b/pages/tutoriel.html
+@@ -157,6 +157,33 @@ html[data-apparence="sombre"] #panelTutoriel:not(.tutoriel-admin) .tuto-carte{ba
+ html[data-apparence="sombre"] #panelTutoriel:not(.tutoriel-admin) .tuto-plein-ecran{background:#214b37;border-color:#467b5e;color:#e2ffeb}
+ @media(max-width:760px){#panelTutoriel:not(.tutoriel-admin) .tuto-apercu-haut{top:.4rem;left:.5rem;right:.5rem;font-size:.48rem}#panelTutoriel:not(.tutoriel-admin) .tuto-apercu-symbole{width:1.05rem;height:1.05rem;font-size:.65rem}#panelTutoriel:not(.tutoriel-admin) .tuto-apercu-type{font-size:.4rem;padding:.25rem .35rem}#panelTutoriel:not(.tutoriel-admin) .tuto-play{width:2.5rem;height:2.5rem;font-size:.8rem}#panelTutoriel:not(.tutoriel-admin) .tuto-ouvrir{gap:.4rem}#panelTutoriel:not(.tutoriel-admin) .tuto-ouvrir-label{font-size:.5rem}}
+ @media(prefers-reduced-motion:reduce){#panelTutoriel:not(.tutoriel-admin) .tuto-carte{transition:none}}
++
++/* Nouveautés tutoriels — une invitation calme, lisible et adaptée au mobile. */
++.tuto-nouveautes { box-sizing:border-box; width:min(680px,calc(100% - 2rem)); max-width:none; max-height:min(90dvh,850px); padding:0; border:1px solid #a6e5cf; border-radius:1.65rem; background:#f5faf7; color:#173c32; box-shadow:0 35px 110px #00281db3; font:400 15px/1.45 Inter,system-ui,sans-serif; overflow:auto; }
++.tuto-nouveautes::backdrop { background:rgba(2,20,16,.72); backdrop-filter:blur(6px); }
++.tuto-nouveautes *, .tuto-nouveautes *::before, .tuto-nouveautes *::after { box-sizing:border-box; }
++.tuto-nouv-entete { display:flex; align-items:center; justify-content:space-between; padding:1.1rem 1.5rem; background:#07392f; color:#c8f8df; }
++.tuto-nouv-marque { display:flex; align-items:center; gap:.6rem; font-size:.64rem; font-weight:800; letter-spacing:.16em; }
++.tuto-nouv-marque i { color:#76cbaa; font-style:normal; padding:0 .2rem; }
++.tuto-nouv-embleme { display:grid; place-items:center; width:1.8rem; height:1.8rem; border:1px solid #7ed9b4; border-radius:.58rem; font-size:1rem; }
++.tuto-nouv-fermer { display:grid; place-items:center; width:2.1rem; height:2.1rem; border:1px solid #ffffff40; border-radius:50%; color:#eafff4; background:#ffffff12; cursor:pointer; font:400 1.45rem/1 system-ui; }
++.tuto-nouv-hero { position:relative; overflow:hidden; display:flex; align-items:center; min-height:13rem; padding:1.5rem 1.65rem 1.8rem; background:radial-gradient(ellipse at 85% 35%,#268c6f 0%,transparent 38%),linear-gradient(125deg,#07392f,#075c47 72%,#116951); color:white; }
++.tuto-nouv-hero:before { content:""; position:absolute; inset:auto -4rem -9rem auto; width:19rem; height:19rem; border:1px solid #caffea24; border-radius:50%; box-shadow:0 0 0 2rem #caffea0b,0 0 0 4rem #caffea08; }
++.tuto-nouv-hero-texte { position:relative; z-index:1; max-width:25rem; }
++.tuto-nouv-kicker { display:inline-flex; align-items:center; gap:.48rem; color:#b5f5d5; font-size:.62rem; font-weight:800; letter-spacing:.13em; }
++.tuto-nouv-kicker span { width:.42rem; height:.42rem; border-radius:50%; background:#8cf2b9; box-shadow:0 0 0 .2rem #8cf2b930; }
++.tuto-nouv-hero h2 { margin:.8rem 0 .7rem; color:#fff; font:600 clamp(1.8rem,5vw,2.6rem)/1.05 Georgia,serif; letter-spacing:-.035em; }
++.tuto-nouv-hero h2 em { color:#a5ebc7; font-weight:400; }
++.tuto-nouv-hero p { margin:0; color:#d2ede2; font-size:.85rem; line-height:1.55; max-width:23rem; }
++.tuto-nouv-art { flex:1; display:grid; place-items:center; min-width:8.5rem; position:relative; }
++.tuto-nouv-orbite { position:absolute; width:9.8rem; height:9.8rem; border:1px solid #d6fff050; border-radius:50%; }
++.tuto-nouv-film { position:relative; display:flex; flex-direction:column; justify-content:space-between; width:7.9rem; height:9.7rem; padding:.8rem; border:1px solid #d5fff17a; border-radius:1.15rem; background:linear-gradient(155deg,#a3f3d841,#0c7058ad); box-shadow:0 14px 35px #002e2861; transform:rotate(9deg); }
++.tuto-nouv-film span { color:#d3ffed; font-size:.95rem; }.tuto-nouv-film b { align-self:center; display:grid; place-items:center; width:2.6rem; height:2.6rem; padding-left:.15rem; border:1px solid #e1fff4a3; border-radius:50%; background:#e1fff42b; font-size:.75rem; }.tuto-nouv-film small { color:#d7fff1; font-size:.48rem; line-height:1.35; font-weight:800; letter-spacing:.14em; }
++.tuto-nouv-corps { padding:1.4rem 1.65rem 1.2rem; }.tuto-nouv-liste-titre { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:.85rem; }.tuto-nouv-liste-titre div>span { color:#188360; font-size:.58rem; font-weight:850; letter-spacing:.13em; }.tuto-nouv-liste-titre h3 { margin:.18rem 0 0; font:700 1.15rem/1.25 Georgia,serif; color:#123d31; }.tuto-nouv-compte { padding:.35rem .65rem; border-radius:99px; background:#e0f4e9; color:#087754; font-size:.6rem; font-weight:800; letter-spacing:.08em; white-space:nowrap; }
++.tuto-nouv-liste { list-style:none; max-height:min(27vh,15rem); overflow:auto; margin:0; padding:0; display:grid; gap:.5rem; scrollbar-width:thin; scrollbar-color:#8ccbb1 transparent; }.tuto-nouv-item { display:flex; align-items:center; gap:.8rem; padding:.7rem .8rem; border:1px solid #d9eae0; border-radius:.9rem; background:#fff; }.tuto-nouv-num { display:grid; place-items:center; flex:none; width:2.45rem; height:2.45rem; border-radius:.72rem; color:#087653; background:#e8f7ed; font:700 .75rem Georgia,serif; }.tuto-nouv-item-texte { display:grid; gap:.13rem; min-width:0; flex:1; }.tuto-nouv-item-texte strong { color:#183e33; font-size:.86rem; line-height:1.3; overflow-wrap:anywhere; }.tuto-nouv-section { color:#188360; font-size:.59rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; overflow-wrap:anywhere; }.tuto-nouv-mini-play { color:#168363; font-size:.72rem; }
++.tuto-nouv-erreur { margin:.45rem 0 0; color:#a2352a; font-size:.78rem; }.tuto-nouv-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:.55rem; margin-top:1rem; }.tuto-nouv-actions button { border:1px solid #cce6d6; border-radius:99px; padding:.72rem 1rem; background:#fff; color:#11674b; cursor:pointer; font:700 .78rem/1.2 Inter,system-ui,sans-serif; }.tuto-nouv-actions .tuto-nouv-plus-tard { margin-right:auto; border-color:transparent; background:transparent; color:#54756a; }.tuto-nouv-actions .tuto-nouv-voir { background:#087655; border-color:#087655; color:white; box-shadow:0 5px 14px #08765533; }.tuto-nouv-actions .tuto-nouv-voir span { padding-left:.3rem; }.tuto-nouv-actions button:hover,.tuto-nouv-fermer:hover { filter:brightness(1.09); }.tuto-nouveautes button:focus-visible { outline:3px solid #35b881; outline-offset:3px; }.tuto-nouv-actions button:disabled { opacity:.6; cursor:wait; }.tuto-nouv-note { margin:.8rem 0 0; text-align:right; color:#789488; font-size:.69rem; }
++@media (max-width:480px) { .tuto-nouveautes { width:calc(100% - 1.25rem); max-height:92dvh; border-radius:1.25rem; }.tuto-nouv-entete { padding:.85rem 1rem; }.tuto-nouv-hero { padding:1.2rem 1rem 1.35rem; min-height:0; }.tuto-nouv-hero-texte { max-width:none; }.tuto-nouv-hero h2 { max-width:16rem; }.tuto-nouv-hero p { max-width:16rem; }.tuto-nouv-art { min-width:4rem; }.tuto-nouv-orbite { width:5rem; height:5rem; }.tuto-nouv-film { width:4.5rem; height:6rem; padding:.45rem; border-radius:.75rem; }.tuto-nouv-film b { width:1.8rem; height:1.8rem; }.tuto-nouv-film small { font-size:.38rem; }.tuto-nouv-corps { padding:1.1rem 1rem; }.tuto-nouv-actions { display:grid; grid-template-columns:1fr 1fr; }.tuto-nouv-actions .tuto-nouv-plus-tard { margin:0; }.tuto-nouv-actions .tuto-nouv-voir { grid-column:1 / -1; grid-row:1; }.tuto-nouv-note { text-align:center; } }
++html[data-apparence="sombre"] .tuto-nouveautes { background:#10271f; border-color:#3c7159; color:#e4f7ed; }html[data-apparence="sombre"] .tuto-nouv-liste-titre h3,html[data-apparence="sombre"] .tuto-nouv-item-texte strong { color:#e5f9ed; }html[data-apparence="sombre"] .tuto-nouv-item { background:#183b2e; border-color:#345f49; }html[data-apparence="sombre"] .tuto-nouv-num,html[data-apparence="sombre"] .tuto-nouv-compte { background:#285640; color:#b4f5cf; }html[data-apparence="sombre"] .tuto-nouv-section,html[data-apparence="sombre"] .tuto-nouv-liste-titre div>span { color:#9de8bd; }html[data-apparence="sombre"] .tuto-nouv-actions button:not(.tuto-nouv-voir) { background:#244637; border-color:#42735b; color:#ddf7e8; }
+ </style>
+ <!-- ============================================================
+      PAGE : Tutoriel
+@@ -201,7 +228,6 @@ html[data-apparence="sombre"] #panelTutoriel:not(.tutoriel-admin) .tuto-plein-ec
+             <input id="tutorielTitre" type="text" maxlength="80" autocomplete="off" placeholder="Écris le titre" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:0.9rem;padding:0.8rem 1rem;font:inherit;font-size:0.95rem;" data-i18n-placeholder="static.2bddb8d99587">
+             <div id="tutorielInsertion" style="margin-top:0.9rem;opacity:0.45;">
+                 <button type="button" id="tutorielChoisir" disabled style="width:100%;padding:0.85rem 1rem;border:1.5px solid #a7f3d0;border-radius:0.9rem;background:#f0fdf4;color:#047857;font-weight:800;cursor:pointer;" data-i18n="static.a8c34fda2403">Insérer la vidéo</button>
+-                <button type="button" id="tutorielChoisirDrive" disabled style="width:100%;margin-top:0.5rem;padding:0.85rem 1rem;border:1.5px solid #bfdbfe;border-radius:0.9rem;background:#eff6ff;color:#1d4ed8;font-weight:800;cursor:pointer;">Choisir dans Google Drive</button>
+                 <p style="font-size:0.75rem;color:#6b7280;line-height:1.4;margin:0.6rem 0;">Les vidéos choisies seront accessibles à toute personne disposant de leur lien, pour pouvoir être lues sur le site. Un compte Google et son autorisation sont nécessaires.</p>
+                 <input id="tutorielFichier" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" style="display:none;">
+                 <p style="font-size:0.75rem;color:#6b7280;text-align:center;margin:0.65rem 0;" data-i18n="static.8beaeb4c0f2e">ou colle un lien</p>
+diff --git a/tools/tester-annonce-tutoriels-navigateur.cjs b/tools/tester-annonce-tutoriels-navigateur.cjs
+new file mode 100644
+index 0000000..dd9326d
+--- /dev/null
++++ b/tools/tester-annonce-tutoriels-navigateur.cjs
+@@ -0,0 +1,22 @@
++const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
++(async()=>{let browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});try {
++ for(const width of [320,390,1440]){
++  let p=await browser.newPage({viewport:{width,height:850}});
++  await p.goto('file://' + process.cwd() + '/pages/tutoriel.html');
++  await p.setContent('<html><head>'+fs.readFileSync('pages/tutoriel.html','utf8').match(/<style>[\s\S]*?<\/style>/)[0]+'</head><body><div id="planningModal" class="active"><button id="origine">Planning</button></div><div class="app-panel" id="panelTutoriel"></div></body></html>');
++  await p.evaluate(()=>{window.state={uid:'alice',isAnonymous:false};window.db={};window.compteSession={sub:'alice'};window.tutorielCharge=true;window.tutorielListe=[{id:'a',titre:'Réviser avec soin',section:'Révisions',publie:1,at:'2026-12-25'},{id:'b',titre:'<img src=x onerror=alert(1)>',section:'Planning',publie:1,at:'2026-12-26'}];window.tutorielPublies=a=>a.filter(v=>v.publie);window.tutorielBilingue=(fr,en)=>window.langue==='en'?en:fr;window.boiteFirebasePret=()=>Promise.resolve();function store(){return{collection:()=>({doc:uid=>({get:()=>Promise.resolve({exists:!!window.db[uid],data:()=>({videos:window.db[uid]||[]})}),set:o=>{window.db[uid]=[...new Set([...(window.db[uid]||[]),...o.videos])];return Promise.resolve()}})})}}store.FieldValue={arrayUnion:(...ids)=>ids};window.firebase={auth:()=>({currentUser:window.state,onAuthStateChanged:cb=>{window.authCb=cb;cb(window.state)}}),firestore:store};window.memoireAller=x=>window.destination=x});
++  await p.addScriptTag({content:fs.readFileSync('js/pages/tutoriel-annonce.js','utf8')});await p.waitForSelector('dialog[open]');
++  assert.equal(await p.locator('.tuto-nouv-item').count(),2);assert.equal(await p.locator('.tuto-nouv-liste img').count(),0,'titre échappé');
++  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
++  if(width===390)await p.screenshot({path:'/tmp/annonce-tutoriel-mobile.png'});if(width===1440)await p.screenshot({path:'/tmp/annonce-tutoriel-desktop.png'});
++  await p.locator('.tuto-nouv-voir').click();assert.equal(await p.evaluate(()=>window.destination),'tutoriel');assert.deepEqual((await p.evaluate(()=>window.db.alice)).sort(),['a','b']);
++  await p.evaluate(()=>{window.TutorielAnnonce.actualiser()}); await p.waitForTimeout(250);assert.equal(await p.locator('dialog[open]').count(),0);
++  await p.evaluate(()=>{window.state={uid:'bob',isAnonymous:false};window.compteSession={sub:'bob'};window.authCb(window.state)});await p.waitForSelector('dialog[open]');
++  await p.evaluate(()=>{window.langue='en';document.dispatchEvent(new Event('studyplan:langue'));document.documentElement.dataset.apparence='sombre'});
++  assert.match(await p.locator('#tutoNouveautesTitre').innerText(),/discover/i);
++  assert.notEqual(await p.locator('dialog').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(245, 250, 247)','mode sombre');
++  await p.locator('.tuto-nouv-plus-tard').click();assert.equal(await p.evaluate(()=>window.db.bob),undefined,'plus tard ne marque rien');
++  await p.close();
++ }
++ console.log('Annonce : regroupement, accès, mémorisation par compte, différé, protection HTML et mobile OK (simulé).');
++}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+diff --git a/tools/tester-retour-seances-navigateur.cjs b/tools/tester-retour-seances-navigateur.cjs
+new file mode 100644
+index 0000000..5061416
+--- /dev/null
++++ b/tools/tester-retour-seances-navigateur.cjs
+@@ -0,0 +1,2 @@
++const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
++(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});try{for(const width of [320,390,1440]){const page=await browser.newPage({viewport:{width,height:850}});await page.setContent(fs.readFileSync('pages/seances.html','utf8'));await page.addStyleTag({content:fs.readFileSync('css/pages/planning-panels.css','utf8')});await page.addStyleTag({content:'#panelSeances{display:block!important}'});await page.evaluate(()=>window.memoireAller=p=>window.destination=p);const bouton=page.locator('#focusAccueilRetour');assert.equal(await bouton.isVisible(),true);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await bouton.focus();assert.equal(await bouton.evaluate(e=>document.activeElement===e),true);await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>window.destination),'planning');if(width===1440)await page.screenshot({path:'/tmp/seances-retour-test.png'});await page.close();} console.log('Retour séances : visibilité mobile, clavier et navigation vers planning OK (simulé).');}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+diff --git a/tools/tester-vues-uniques.cjs b/tools/tester-vues-uniques.cjs
+new file mode 100644
+index 0000000..4e36cee
+--- /dev/null
++++ b/tools/tester-vues-uniques.cjs
+@@ -0,0 +1,15 @@
++const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
++let user = {uid:'alice',isAnonymous:false}, writes = new Map(), markers = new Set(), commits = 0;
++const firestore = () => ({collection: name => ({doc: id => ({name,id,collection: () => ({doc: uid => ({name,id,uid})})})}), batch: () => {
++ const ops=[]; return {set(ref,data){ops.push([ref,data]);}, async commit(){commits++; const marker=ops.find(([r])=>r.uid), total=ops.find(([r])=>!r.uid); assert.equal(ops.length,2); const key=marker[0].id+':'+marker[0].uid; if(markers.has(key)) throw Error('deja vu'); markers.add(key); writes.set(total[0].id,(writes.get(total[0].id)||0)+1);}};
++}});
++firestore.FieldValue={increment:n=>({increment:n})};
++const context={console,window:{},firebase:{auth:()=>({currentUser:user}),firestore},boiteFirebasePret:()=>Promise.resolve(), setTimeout, clearTimeout}; vm.createContext(context); vm.runInContext(fs.readFileSync('js/pages/tutoriel.js','utf8'),context);
++const tick=()=>new Promise(resolve=>setImmediate(resolve));
++(async()=>{context.tutorielCompterOuverture('video');await tick();context.tutorielCompterOuverture('video');await tick(); assert.equal(writes.get('v_video'),1);assert.equal(commits,1);
++context.tutorielOuvertsSession=Object.create(null);context.tutorielCompterOuverture('video');await tick();assert.equal(writes.get('v_video'),1,'même compte après nouvelle session');
++user={uid:'bob',isAnonymous:false};context.tutorielCompterOuverture('video');await tick();assert.equal(writes.get('v_video'),2,'second compte');
++user=null;context.tutorielCompterOuverture('video');await tick();assert.equal(writes.get('v_video'),2,'visiteur non connecté');
++user={uid:'anon',isAnonymous:true};context.tutorielCompterOuverture('video');await tick();assert.equal(writes.get('v_video'),2,'compte Firebase anonyme');
++assert.ok(!fs.readFileSync('pages/tutoriel.html','utf8').includes('id="tutorielChoisirDrive"'));
++console.log('Vues uniques et retrait du bouton : OK (Firestore simulé, règles non testées).');})().catch(e=>{console.error(e);process.exitCode=1});
+diff --git a/tools/verifier-planning.js b/tools/verifier-planning.js
+index 6e74047..9cc947b 100644
+--- a/tools/verifier-planning.js
++++ b/tools/verifier-planning.js
+@@ -171,7 +171,7 @@ var sommeil = lire('pages/onboarding-sommeil.html');
+ ok(sommeil.indexOf('Choisis ton réveil et ta durée de sommeil.') !== -1, 'la description du sommeil doit rester');
+ ok(sommeil.indexOf('au moins 5 h') !== -1, 'la limite de 5 h doit rester dans le rectangle vert');
+ var libre = lire('pages/onboarding-libre.html');
+-ok(libre.indexOf('Le temps maximum autorisé est de 3 heures, on ne peut pas dépasser cette limite.') !== -1,
++ok(libre.indexOf('Le maximum d’heures que tu peux choisir est de 3 heures par jour. Merci de choisir une durée égale ou inférieure à cette limite.') !== -1,
+     'la description du temps libre doit être remplacée');
+ ok(libre.indexOf("3 h est le maximum") === -1, 'l\'ancienne phrase du temps libre doit disparaître');
+ 

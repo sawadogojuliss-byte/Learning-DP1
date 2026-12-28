@@ -32,3 +32,19 @@ match /tutoriel_vues_uniques/{video} {
     allow update, delete: if false;
   }
 }
+
+// BROUILLON séparé : état privé des annonces de tutoriels déjà présentées.
+// À ajouter au même niveau que la collection ci-dessus, après tests de règles.
+match /tutoriel_annonces_lues/{uid} {
+  function proprietaire() {
+    return request.auth != null && request.auth.uid == uid
+      && request.auth.token.firebase.sign_in_provider != 'anonymous';
+  }
+  allow get: if proprietaire();
+  allow list: if false;
+  allow create, update: if proprietaire()
+    && request.resource.data.keys().hasOnly(['videos'])
+    && request.resource.data.videos is list
+    && request.resource.data.videos.size() <= 10000;
+  allow delete: if false;
+}
