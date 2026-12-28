@@ -676,7 +676,80 @@ function tutorielEnvoyer(record) {
     });
 }
 
+/* Relecture locale : aucune donnée n'est envoyée à un service externe. */
+var tutorielRelectureEnCours = false;
+function tutorielRelire(champs, action) {
+    if (tutorielRelectureEnCours) return Promise.resolve(null);
+    var disponibles = typeof langueLocale === 'function' && tutorielBilingue('fr', 'en') === 'fr';
+    var valeurs = champs.map(function (c) { return { nom: c.nom, texte: c.texte }; });
+    function analyser() {
+        return valeurs.map(function (c) {
+            if (!disponibles) return [];
+            try { return (langueLocale(c.texte) || []).filter(function (e) { return Number.isInteger(e.debut) && Number.isInteger(e.fin) && e.debut >= 0 && e.fin > e.debut && e.fin <= c.texte.length; }); }
+            catch (e) { disponibles = false; return []; }
+        });
+    }
+    var erreurs = analyser();
+    if (disponibles && !erreurs.some(function (l) { return l.length; })) return Promise.resolve(valeurs);
+    if (typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) {
+        tutorielDire(tutorielBilingue('Relecture indisponible sur ce navigateur.', 'Proofreading is unavailable in this browser.'), true);
+        return Promise.resolve(null);
+    }
+    tutorielRelectureEnCours = true;
+    return new Promise(function (resolve) {
+        var retour = document.activeElement, d = document.createElement('dialog');
+        d.className = 'tuto-relecture'; d.setAttribute('aria-labelledby', 'tuto-relecture-titre');
+        d.innerHTML = '<div class="tuto-relecture-contenu"><span class="tuto-relecture-sur">✦ ' + tutorielBilingue('UNE DERNIÈRE RELECTURE', 'ONE LAST REVIEW') + '</span><h2 id="tuto-relecture-titre">' + tutorielBilingue('Avant de continuer', 'Before you continue') + '</h2><p class="tuto-relecture-intro"></p><div class="tuto-relecture-champs"></div><p class="tuto-relecture-note">' + tutorielBilingue('Vérification locale, limitée et sans envoi du texte à un service externe. Les suggestions peuvent se tromper.', 'Limited local check; your text is not sent to an external service. Suggestions can be wrong.') + '</p><div class="tuto-relecture-actions"><button type="button" class="tuto-relecture-retour">' + tutorielBilingue('Revenir au texte', 'Back to text') + '</button><button type="button" class="tuto-relecture-continuer"></button></div></div>';
+        document.body.appendChild(d);
+        function fermer(resultat) { d.close(); d.remove(); tutorielRelectureEnCours = false; if (retour && retour.isConnected) retour.focus(); resolve(resultat); }
+        function afficher() {
+            erreurs = analyser();
+            var nb = erreurs.reduce(function (n, list) { return n + list.length; }, 0);
+            d.querySelector('.tuto-relecture-intro').textContent = !disponibles ? tutorielBilingue('La vérification automatique est indisponible. Tu peux relire et continuer.', 'Automatic checking is unavailable. You can review and continue.') : nb ? tutorielBilingue('Des passages méritent peut-être ton attention. Choisis une suggestion ou garde ton texte.', 'Some passages may need attention. Choose a suggestion or keep your text.') : tutorielBilingue('Aucune autre faute détectée. Relis une dernière fois avant de continuer.', 'No further issues found. Review once more before continuing.');
+            var corps = d.querySelector('.tuto-relecture-champs'); corps.textContent = '';
+            valeurs.forEach(function (champ, ci) {
+                var bloc = document.createElement('section'), titre = document.createElement('h3'), texte = document.createElement('p');
+                titre.textContent = champ.nom; texte.className = 'tuto-relecture-texte'; bloc.appendChild(titre);
+                var curseur = 0;
+                erreurs[ci].forEach(function (e, ei) {
+                    if (e.debut < curseur) return;
+                    texte.appendChild(document.createTextNode(champ.texte.slice(curseur, e.debut)));
+                    var marque = document.createElement('span'); marque.className = 'tuto-relecture-souligne'; marque.textContent = champ.texte.slice(e.debut, e.fin); texte.appendChild(marque); curseur = e.fin;
+                });
+                texte.appendChild(document.createTextNode(champ.texte.slice(curseur))); bloc.appendChild(texte);
+                erreurs[ci].forEach(function (e) {
+                    var choix = document.createElement('div'); choix.className = 'tuto-relecture-suggestion';
+                    var message = document.createElement('span'); message.textContent = champ.texte.slice(e.debut, e.fin) + ' · ' + String(e.message || tutorielBilingue('Suggestion', 'Suggestion')); choix.appendChild(message);
+                    (Array.isArray(e.suggestions) ? e.suggestions : []).slice(0, 3).forEach(function (remplacement) {
+                        var bouton = document.createElement('button'); bouton.type = 'button'; bouton.textContent = String(remplacement);
+                        bouton.onclick = function () { var suivant = champ.texte.slice(0, e.debut) + remplacement + champ.texte.slice(e.fin); if (tutorielTitreValide(suivant)) { champ.texte = suivant; afficher(); } };
+                        choix.appendChild(bouton);
+                    });
+                    bloc.appendChild(choix);
+                });
+                corps.appendChild(bloc);
+            });
+            d.querySelector('.tuto-relecture-continuer').textContent = nb ? (action === 'publier' ? tutorielBilingue('Publier quand même', 'Publish anyway') : tutorielBilingue('Enregistrer quand même', 'Save anyway')) : (action === 'publier' ? tutorielBilingue('Continuer la publication', 'Continue publishing') : tutorielBilingue('Continuer', 'Continue'));
+        }
+        d.querySelector('.tuto-relecture-retour').onclick = function () { fermer(null); };
+        d.querySelector('.tuto-relecture-continuer').onclick = function () { fermer(valeurs); };
+        d.addEventListener('cancel', function (e) { e.preventDefault(); fermer(null); });
+        afficher(); d.showModal(); d.querySelector('.tuto-relecture-retour').focus();
+    });
+}
 function tutorielPublier() {
+    if (!tutorielEstAdmin() || tutorielPublicationEnCours || tutorielRelectureEnCours) return;
+    var section = document.getElementById('tutorielSection'), titre = document.getElementById('tutorielTitre'), lien = document.getElementById('tutorielLien');
+    if (!section || !titre || !tutorielTitreValide(section.value) || !tutorielPeutPublier(titre.value, lien ? lien.value : '', tutorielFichier)) { tutorielPublierSansRelecture(); return; }
+    var originalSection = section.value, originalTitre = titre.value, originalLien = lien && lien.value, fichier = tutorielFichier, drive = tutorielDriveSelection;
+    tutorielRelire([{nom:tutorielBilingue('Section','Section'),texte:tutorielTitrePropre(section.value)},{nom:tutorielBilingue('Titre de la vidéo','Video title'),texte:tutorielTitrePropre(titre.value)}], 'publier').then(function (resultat) {
+        if (!resultat || !tutorielEstAdmin()) return;
+        if (section.value !== originalSection || titre.value !== originalTitre || (lien && lien.value !== originalLien) || fichier !== tutorielFichier || drive !== tutorielDriveSelection) { tutorielDire(tutorielBilingue('Le formulaire a changé. Vérifie-le à nouveau.', 'The form changed. Please review it again.'), true); return; }
+        section.value = resultat[0].texte; titre.value = resultat[1].texte;
+        tutorielPublierSansRelecture();
+    });
+}
+function tutorielPublierSansRelecture() {
     if (!tutorielEstAdmin() || tutorielPublicationEnCours) return;
     var sectionEl = document.getElementById('tutorielSection');
     var section = tutorielTitrePropre(sectionEl ? sectionEl.value : '');
@@ -731,7 +804,7 @@ function tutorielModifierTitre(id) {
     var retour = document.activeElement, d = document.createElement('dialog');
     d.className = 'tuto-edit-dialog';
     d.setAttribute('aria-labelledby', 'tuto-edit-titre');
-    d.innerHTML = '<form class="tuto-edit-form"><h2 id="tuto-edit-titre">' + tutorielBilingue('Modifier le titre', 'Edit title') + '</h2><label for="tuto-edit-champ">' + tutorielBilingue('Titre de la vidéo', 'Video title') + '</label><input id="tuto-edit-champ" type="text" minlength="2" maxlength="80" required><p class="tuto-edit-aide">' + tutorielBilingue('Entre 2 et 80 caractères.', 'Between 2 and 80 characters.') + '</p><p class="tuto-edit-erreur" role="alert"></p><div class="tuto-edit-actions"><button type="button" class="tuto-edit-annuler">' + tutorielBilingue('Annuler', 'Cancel') + '</button><button type="submit" class="tuto-edit-enregistrer">' + tutorielBilingue('Enregistrer', 'Save') + '</button></div></form>';
+    d.innerHTML = '<form class="tuto-edit-form"><h2 id="tuto-edit-titre">' + tutorielBilingue('Modifier le titre', 'Edit title') + '</h2><label for="tuto-edit-champ">' + tutorielBilingue('Titre de la vidéo', 'Video title') + '</label><input id="tuto-edit-champ" type="text" spellcheck="true" minlength="2" maxlength="80" required><p class="tuto-edit-aide">' + tutorielBilingue('Entre 2 et 80 caractères.', 'Between 2 and 80 characters.') + '</p><p class="tuto-edit-erreur" role="alert"></p><div class="tuto-edit-actions"><button type="button" class="tuto-edit-annuler">' + tutorielBilingue('Annuler', 'Cancel') + '</button><button type="submit" class="tuto-edit-enregistrer">' + tutorielBilingue('Enregistrer', 'Save') + '</button></div></form>';
     document.body.appendChild(d);
     var champ = d.querySelector('input'), erreur = d.querySelector('.tuto-edit-erreur');
     var enCours = false;
@@ -747,15 +820,25 @@ function tutorielModifierTitre(id) {
         var courant = tutorielPublies(tutorielListe).find(function (v) { return v.id === id; });
         if (!courant || courant.at !== item.at) { erreur.textContent = tutorielBilingue('Cette vidéo a changé. Ferme cette fenêtre et réessaie.', 'This video has changed. Close this window and try again.'); return; }
         if (titre === courant.titre) { fermer(); return; }
-        var maintenant = Date.now(), precedent = Date.parse(courant.at);
-        if (Number.isFinite(precedent)) maintenant = Math.max(maintenant, precedent + 1);
-        var record = Object.assign({}, courant, {titre: titre, at: new Date(maintenant).toISOString()});
-        enCours = true; d.querySelectorAll('button').forEach(function (b) { b.disabled = true; }); champ.disabled = true; erreur.textContent = '';
-        tutorielEnvoyer(record).then(function () {
-            enCours = false; fermer(); tutorielDire(tutorielBilingue('Titre enregistré.', 'Title saved.'), false);
-        }).catch(function () {
-            enCours = false; d.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); champ.disabled = false;
-            erreur.textContent = tutorielBilingue('Impossible d’enregistrer. Vérifie ta connexion et réessaie.', 'Could not save. Check your connection and try again.');
+        var original = champ.value;
+        enCours = true;
+        tutorielRelire([{nom:tutorielBilingue('Titre de la vidéo','Video title'),texte:titre}], 'enregistrer').then(function (resultat) {
+            enCours = false;
+            if (!resultat || !tutorielEstAdmin()) return;
+            var actuel = tutorielPublies(tutorielListe).find(function (v) { return v.id === id; });
+            if (!actuel || actuel.at !== item.at || champ.value !== original) { erreur.textContent = tutorielBilingue('Cette vidéo a changé. Ferme cette fenêtre et réessaie.', 'This video has changed. Close this window and try again.'); return; }
+            titre = resultat[0].texte; champ.value = titre;
+            if (titre === actuel.titre) { fermer(); return; }
+            var maintenant = Date.now(), precedent = Date.parse(actuel.at);
+            if (Number.isFinite(precedent)) maintenant = Math.max(maintenant, precedent + 1);
+            var record = Object.assign({}, actuel, {titre: titre, at: new Date(maintenant).toISOString()});
+            enCours = true; d.querySelectorAll('button').forEach(function (b) { b.disabled = true; }); champ.disabled = true; erreur.textContent = '';
+            tutorielEnvoyer(record).then(function () {
+                enCours = false; fermer(); tutorielDire(tutorielBilingue('Titre enregistré.', 'Title saved.'), false);
+            }).catch(function () {
+                enCours = false; d.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); champ.disabled = false;
+                erreur.textContent = tutorielBilingue('Impossible d’enregistrer. Vérifie ta connexion et réessaie.', 'Could not save. Check your connection and try again.');
+            });
         });
     };
     d.showModal(); champ.focus(); champ.select();

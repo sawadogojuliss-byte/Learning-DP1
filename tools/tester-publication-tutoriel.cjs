@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const elements = Object.fromEntries(['tutorielSection','tutorielTitre','tutorielLien','tutorielChoisir','tutorielPublier','tutorielInsertion','tutorielManque','tutorielStatut','tutorielListe','tutorielVide','tutorielSections','tutorielCompose','panelTutoriel','menuTutoriel','tutorielFichierNom','tutorielApercu'].map(id => [id, {value:'',style:{},textContent:'',innerHTML:'',classList:{toggle(){}},querySelectorAll(){return []}}]));
 let sauvegarde = {}; let admin = true; let ecrire = () => Promise.resolve(true); const demandes = [];
-const c = {console, Promise, Date, URL, setTimeout(){}, window:{requestIdleCallback(){}}, document:{addEventListener(){},getElementById(id){return elements[id] || null}}, localStorage:{getItem(k){return sauvegarde[k] || null},setItem(k,v){sauvegarde[k]=v}}, boiteEstAdmin(){return admin},boiteEcrireBoite(r){demandes.push(r);return ecrire(r)},boiteListesCache:null};
+const c = {console, Promise, Date, URL, setTimeout(){}, window:{requestIdleCallback(){}}, document:{addEventListener(){},getElementById(id){return elements[id] || null}}, localStorage:{getItem(k){return sauvegarde[k] || null},setItem(k,v){sauvegarde[k]=v}}, langueLocale(){return []},boiteEstAdmin(){return admin},boiteEcrireBoite(r){demandes.push(r);return ecrire(r)},boiteListesCache:null};
 vm.createContext(c); vm.runInContext(fs.readFileSync('js/pages/tutoriel.js','utf8'),c);
 const flush = () => new Promise(resolve => setImmediate(resolve));
 (async()=>{
