@@ -160,6 +160,23 @@ html[data-apparence="sombre"] #panelTutoriel:not(.tutoriel-admin) .tuto-plein-ec
 
 /* Nouveautés tutoriels — une invitation calme, lisible et adaptée au mobile. */
 .tuto-nouveautes { box-sizing:border-box; width:min(680px,calc(100% - 2rem)); max-width:none; max-height:min(90dvh,850px); padding:0; border:1px solid #a6e5cf; border-radius:1.65rem; background:#f5faf7; color:#173c32; box-shadow:0 35px 110px #00281db3; font:400 15px/1.45 Inter,system-ui,sans-serif; overflow:auto; }
+/* Centrage dans la fenêtre, même si le site définit d'autres styles de dialogue. */
+.tuto-nouveautes { position:fixed; inset:0; margin:auto; scrollbar-width:thin; scrollbar-color:#8ccbb1 transparent; }
+.tuto-nouveautes::-webkit-scrollbar, .tuto-nouv-liste::-webkit-scrollbar { width:6px; }
+.tuto-nouveautes::-webkit-scrollbar-track, .tuto-nouv-liste::-webkit-scrollbar-track { background:transparent; margin:1rem 0; }
+.tuto-nouveautes::-webkit-scrollbar-thumb, .tuto-nouv-liste::-webkit-scrollbar-thumb { background:#8ccbb1; border-radius:99px; }
+.tuto-nouveautes::-webkit-scrollbar-thumb:hover, .tuto-nouv-liste::-webkit-scrollbar-thumb:hover { background:#56a985; }
+/* Édition du titre, réservée aux administrateurs. */
+.tuto-modifier { margin-top:.75rem; border:0; background:none; color:#087655; text-decoration:underline; cursor:pointer; font-size:.76rem; }
+.tuto-edit-dialog { position:fixed; inset:0; margin:auto; box-sizing:border-box; width:min(28rem,calc(100% - 2rem)); max-height:calc(100dvh - 2rem); overflow:auto; border:1px solid #b7e2cc; border-radius:1.25rem; padding:1.5rem; background:#f8fcfa; color:#173c32; font:400 15px/1.5 Inter,system-ui,sans-serif; box-shadow:0 25px 90px #00281d99; }
+.tuto-edit-dialog::backdrop { background:rgba(2,20,16,.72); backdrop-filter:blur(5px); }
+.tuto-edit-dialog h2 { margin:0 0 1.2rem; font:700 1.5rem Georgia,serif; color:inherit; }
+.tuto-edit-dialog label { display:block; margin-bottom:.4rem; font-weight:700; }
+.tuto-edit-dialog input { box-sizing:border-box; width:100%; padding:.8rem; border:1px solid #a7cfba; border-radius:.7rem; background:white; color:#173c32; font:inherit; }
+.tuto-edit-dialog input:focus-visible, .tuto-edit-dialog button:focus-visible { outline:3px solid #35b881; outline-offset:2px; }
+.tuto-edit-aide { margin:.4rem 0; font-size:.8rem; color:#557568; }.tuto-edit-erreur { color:#a2352a; font-size:.85rem; }
+.tuto-edit-actions { display:flex; justify-content:flex-end; gap:.6rem; margin-top:1.2rem; }.tuto-edit-actions button { border:1px solid #bddfcb; border-radius:99px; padding:.7rem 1rem; background:white; color:#11674b; cursor:pointer; font:700 .85rem Inter,system-ui,sans-serif; }.tuto-edit-actions .tuto-edit-enregistrer { background:#087655; border-color:#087655; color:white; }.tuto-edit-actions button:disabled { opacity:.6; cursor:wait; }
+html[data-apparence="sombre"] .tuto-edit-dialog { background:#10271f; color:#e4f7ed; border-color:#3c7159; }html[data-apparence="sombre"] .tuto-edit-dialog input { background:#183b2e; border-color:#42735b; color:#e4f7ed; }html[data-apparence="sombre"] .tuto-edit-aide { color:#b2d5c0; }
 .tuto-nouveautes::backdrop { background:rgba(2,20,16,.72); backdrop-filter:blur(6px); }
 .tuto-nouveautes *, .tuto-nouveautes *::before, .tuto-nouveautes *::after { box-sizing:border-box; }
 .tuto-nouv-entete { display:flex; align-items:center; justify-content:space-between; padding:1.1rem 1.5rem; background:#07392f; color:#c8f8df; }
