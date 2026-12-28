@@ -1,0 +1,117 @@
+--- a/index.html
++++ b/index.html
+@@ -126,8 +126,8 @@
+         <div class="boot-jauge" id="boot-jauge" role="progressbar" aria-label="Chargement de Studyplan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="6"><i id="boot-jauge-fill"></i></div>
+         <p class="boot-mot">Chargement de Studyplan…</p>
+     </div>
+-<script defer src="js/registre.js?v=p-tutoriel-annonce-09"></script>
+-    <script defer src="js/boot.js?v=p-tutoriel-annonce-09"></script>
++<script defer src="js/registre.js?v=p-tutoriel-edition-10"></script>
++    <script defer src="js/boot.js?v=p-tutoriel-edition-10"></script>
+     <script defer src="js/accessibilite.js?v=p-tutoriel-elegance-06"></script>
+ </body>
+ </html>
+--- a/js/boot.js
++++ b/js/boot.js
+@@ -23,7 +23,7 @@
+         }
+     }
+ 
+-var version = 'p-tutoriel-annonce-09';
++var version = 'p-tutoriel-edition-10';
+ 
+     /* ── Le site se met à jour tout seul ──────────────────────────────
+        Un navigateur garde volontiers l'ancienne page : sans cela, un
+--- a/js/pages/tutoriel.js
++++ b/js/pages/tutoriel.js
+@@ -431,10 +431,11 @@
+       var compte = groupe.videos.length + ' ' + (groupe.videos.length > 1 ? tutorielBilingue('vidéos', 'videos') : tutorielBilingue('vidéo', 'video'));
+       return '<section class="tuto-section" data-tuto-section="' + tutorielEchap(groupe.cle) + '"><div class="tuto-section-entete"><div><span class="tuto-kicker">' + tutorielBilingue('EXPLORER', 'EXPLORE') + '</span><h2>' + tutorielEchap(nom) + '</h2></div><div class="tuto-section-outils"><span class="tuto-compte">' + compte + '</span><button type="button" class="tuto-voir-tout" data-tuto-tout aria-expanded="false">' + tutorielBilingue('Voir tout','See all') + '</button></div></div><div class="tuto-grille">' + groupe.videos.map(function (item, index) {
+         var id = tutorielEchap(item.id), titre = tutorielEchap(item.titre);
+-        var retirer = admin ? '<button type="button" data-tutoriel-retirer="' + id + '" class="tuto-retirer">' + tutorielBilingue('Retirer', 'Remove') + '</button>' : '';
++        var modifier = admin ? '<button type="button" data-tutoriel-modifier="' + id + '" class="tuto-modifier">' + tutorielBilingue('Modifier le titre', 'Edit title') + '</button>' : '';
++        var retirer = admin ? '<button type="button" data-tutoriel-retirer="' + id + '" class="tuto-retirer">' + tutorielBilingue('Supprimer', 'Remove') + '</button>' : '';
+         var outils = admin ? '<div class="tuto-admin-outils"><span class="tuto-stats" data-tuto-compteur="' + id + '">— ' + tutorielBilingue('vue(s)','view(s)') + '</span><div class="tuto-ordre"><button type="button" data-tuto-monter="' + id + '" aria-label="' + tutorielBilingue('Déplacer avant','Move earlier') + '"' + (index === 0 ? ' disabled' : '') + '>↑</button><button type="button" data-tuto-descendre="' + id + '" aria-label="' + tutorielBilingue('Déplacer après','Move later') + '"' + (index === groupe.videos.length - 1 ? ' disabled' : '') + '>↓</button></div></div>' : '';
+         var habillage = admin ? '' : '<span class="tuto-apercu-haut" aria-hidden="true"><span class="tuto-apercu-marque"><span class="tuto-apercu-symbole">✦</span> STUDYPLAN</span><span class="tuto-apercu-type">' + tutorielBilingue('GUIDE VIDÉO','VIDEO GUIDE') + '</span></span>';
+-        return '<article class="tuto-carte"><div class="tuto-video"><button type="button" class="tuto-ouvrir" data-tuto-ouvrir="' + id + '" aria-label="' + tutorielBilingue('Ouvrir la vidéo : ','Open video: ') + titre + '"><span class="tuto-video-voile" aria-hidden="true"></span>' + habillage + '<span class="tuto-play" aria-hidden="true">▶</span><span class="tuto-ouvrir-label">' + tutorielBilingue('OUVRIR LA VIDÉO','OPEN VIDEO') + '</span></button></div><div class="tuto-description"><span class="tuto-etiquette">' + tutorielBilingue('TUTORIEL VIDÉO', 'VIDEO TUTORIAL') + '</span><h3>' + titre + '</h3><div class="tuto-actions"><button type="button" class="tuto-plein-ecran" data-tutoriel-plein-ecran>' + tutorielBilingue('Plein écran', 'Full screen') + '</button>' + retirer + '</div><span class="tuto-plein-ecran-statut" role="status"></span>' + outils + '</div></article>';
++        return '<article class="tuto-carte"><div class="tuto-video"><button type="button" class="tuto-ouvrir" data-tuto-ouvrir="' + id + '" aria-label="' + tutorielBilingue('Ouvrir la vidéo : ','Open video: ') + titre + '"><span class="tuto-video-voile" aria-hidden="true"></span>' + habillage + '<span class="tuto-play" aria-hidden="true">▶</span><span class="tuto-ouvrir-label">' + tutorielBilingue('OUVRIR LA VIDÉO','OPEN VIDEO') + '</span></button></div><div class="tuto-description"><span class="tuto-etiquette">' + tutorielBilingue('TUTORIEL VIDÉO', 'VIDEO TUTORIAL') + '</span><h3>' + titre + '</h3><div class="tuto-actions"><button type="button" class="tuto-plein-ecran" data-tutoriel-plein-ecran>' + tutorielBilingue('Plein écran', 'Full screen') + '</button>' + modifier + retirer + '</div><span class="tuto-plein-ecran-statut" role="status"></span>' + outils + '</div></article>';
+       }).join('') + '</div></section>';
+     }).join('');
+     liste.querySelectorAll('[data-tuto-filtre]').forEach(function (bouton) { bouton.onclick = function () { tutorielFiltreActif = bouton.getAttribute('data-tuto-filtre'); tutorielAppliquerFiltre(); }; });
+@@ -456,6 +457,7 @@
+         tutorielOuvrirPleinEcran(lecteur, bouton);
+     }; });
+     if (admin) {
++        liste.querySelectorAll('[data-tutoriel-modifier]').forEach(function (bouton) { bouton.onclick = function () { tutorielModifierTitre(bouton.getAttribute('data-tutoriel-modifier')); }; });
+         liste.querySelectorAll('[data-tutoriel-retirer]').forEach(function (bouton) { bouton.onclick = function () { tutorielRetirer(bouton.getAttribute('data-tutoriel-retirer')); }; });
+         liste.querySelectorAll('[data-tuto-monter]').forEach(function (bouton) { bouton.onclick = function () { tutorielDeplacerVideo(bouton.getAttribute('data-tuto-monter'), -1); }; });
+         liste.querySelectorAll('[data-tuto-descendre]').forEach(function (bouton) { bouton.onclick = function () { tutorielDeplacerVideo(bouton.getAttribute('data-tuto-descendre'), 1); }; });
+@@ -722,6 +724,43 @@
+     });
+ }
+ 
++function tutorielModifierTitre(id) {
++    if (!tutorielEstAdmin()) return;
++    var item = tutorielPublies(tutorielListe).find(function (v) { return v.id === id; });
++    if (!item || typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) return;
++    var retour = document.activeElement, d = document.createElement('dialog');
++    d.className = 'tuto-edit-dialog';
++    d.setAttribute('aria-labelledby', 'tuto-edit-titre');
++    d.innerHTML = '<form class="tuto-edit-form"><h2 id="tuto-edit-titre">' + tutorielBilingue('Modifier le titre', 'Edit title') + '</h2><label for="tuto-edit-champ">' + tutorielBilingue('Titre de la vidéo', 'Video title') + '</label><input id="tuto-edit-champ" type="text" minlength="2" maxlength="80" required><p class="tuto-edit-aide">' + tutorielBilingue('Entre 2 et 80 caractères.', 'Between 2 and 80 characters.') + '</p><p class="tuto-edit-erreur" role="alert"></p><div class="tuto-edit-actions"><button type="button" class="tuto-edit-annuler">' + tutorielBilingue('Annuler', 'Cancel') + '</button><button type="submit" class="tuto-edit-enregistrer">' + tutorielBilingue('Enregistrer', 'Save') + '</button></div></form>';
++    document.body.appendChild(d);
++    var champ = d.querySelector('input'), erreur = d.querySelector('.tuto-edit-erreur');
++    var enCours = false;
++    champ.value = item.titre;
++    function fermer() { if (enCours) return; d.close(); d.remove(); if (retour && retour.isConnected) retour.focus(); }
++    d.querySelector('.tuto-edit-annuler').onclick = fermer;
++    d.addEventListener('cancel', function (e) { e.preventDefault(); fermer(); });
++    d.querySelector('form').onsubmit = function (e) {
++        e.preventDefault();
++        if (enCours || !tutorielEstAdmin()) return;
++        var titre = tutorielTitrePropre(champ.value);
++        if (!tutorielTitreValide(titre)) { erreur.textContent = tutorielBilingue('Le titre doit contenir entre 2 et 80 caractères.', 'The title must contain between 2 and 80 characters.'); return; }
++        var courant = tutorielPublies(tutorielListe).find(function (v) { return v.id === id; });
++        if (!courant || courant.at !== item.at) { erreur.textContent = tutorielBilingue('Cette vidéo a changé. Ferme cette fenêtre et réessaie.', 'This video has changed. Close this window and try again.'); return; }
++        if (titre === courant.titre) { fermer(); return; }
++        var maintenant = Date.now(), precedent = Date.parse(courant.at);
++        if (Number.isFinite(precedent)) maintenant = Math.max(maintenant, precedent + 1);
++        var record = Object.assign({}, courant, {titre: titre, at: new Date(maintenant).toISOString()});
++        enCours = true; d.querySelectorAll('button').forEach(function (b) { b.disabled = true; }); champ.disabled = true; erreur.textContent = '';
++        tutorielEnvoyer(record).then(function () {
++            enCours = false; fermer(); tutorielDire(tutorielBilingue('Titre enregistré.', 'Title saved.'), false);
++        }).catch(function () {
++            enCours = false; d.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); champ.disabled = false;
++            erreur.textContent = tutorielBilingue('Impossible d’enregistrer. Vérifie ta connexion et réessaie.', 'Could not save. Check your connection and try again.');
++        });
++    };
++    d.showModal(); champ.focus(); champ.select();
++}
++
+ function tutorielRetirer(id) {
+     if (!tutorielEstAdmin() || !id) return;
+     var record = {
+--- a/pages/tutoriel.html
++++ b/pages/tutoriel.html
+@@ -166,6 +166,17 @@
+ .tuto-nouveautes::-webkit-scrollbar-track, .tuto-nouv-liste::-webkit-scrollbar-track { background:transparent; margin:1rem 0; }
+ .tuto-nouveautes::-webkit-scrollbar-thumb, .tuto-nouv-liste::-webkit-scrollbar-thumb { background:#8ccbb1; border-radius:99px; }
+ .tuto-nouveautes::-webkit-scrollbar-thumb:hover, .tuto-nouv-liste::-webkit-scrollbar-thumb:hover { background:#56a985; }
++/* Édition du titre, réservée aux administrateurs. */
++.tuto-modifier { margin-top:.75rem; border:0; background:none; color:#087655; text-decoration:underline; cursor:pointer; font-size:.76rem; }
++.tuto-edit-dialog { position:fixed; inset:0; margin:auto; box-sizing:border-box; width:min(28rem,calc(100% - 2rem)); max-height:calc(100dvh - 2rem); overflow:auto; border:1px solid #b7e2cc; border-radius:1.25rem; padding:1.5rem; background:#f8fcfa; color:#173c32; font:400 15px/1.5 Inter,system-ui,sans-serif; box-shadow:0 25px 90px #00281d99; }
++.tuto-edit-dialog::backdrop { background:rgba(2,20,16,.72); backdrop-filter:blur(5px); }
++.tuto-edit-dialog h2 { margin:0 0 1.2rem; font:700 1.5rem Georgia,serif; color:inherit; }
++.tuto-edit-dialog label { display:block; margin-bottom:.4rem; font-weight:700; }
++.tuto-edit-dialog input { box-sizing:border-box; width:100%; padding:.8rem; border:1px solid #a7cfba; border-radius:.7rem; background:white; color:#173c32; font:inherit; }
++.tuto-edit-dialog input:focus-visible, .tuto-edit-dialog button:focus-visible { outline:3px solid #35b881; outline-offset:2px; }
++.tuto-edit-aide { margin:.4rem 0; font-size:.8rem; color:#557568; }.tuto-edit-erreur { color:#a2352a; font-size:.85rem; }
++.tuto-edit-actions { display:flex; justify-content:flex-end; gap:.6rem; margin-top:1.2rem; }.tuto-edit-actions button { border:1px solid #bddfcb; border-radius:99px; padding:.7rem 1rem; background:white; color:#11674b; cursor:pointer; font:700 .85rem Inter,system-ui,sans-serif; }.tuto-edit-actions .tuto-edit-enregistrer { background:#087655; border-color:#087655; color:white; }.tuto-edit-actions button:disabled { opacity:.6; cursor:wait; }
++html[data-apparence="sombre"] .tuto-edit-dialog { background:#10271f; color:#e4f7ed; border-color:#3c7159; }html[data-apparence="sombre"] .tuto-edit-dialog input { background:#183b2e; border-color:#42735b; color:#e4f7ed; }html[data-apparence="sombre"] .tuto-edit-aide { color:#b2d5c0; }
+ .tuto-nouveautes::backdrop { background:rgba(2,20,16,.72); backdrop-filter:blur(6px); }
+ .tuto-nouveautes *, .tuto-nouveautes *::before, .tuto-nouveautes *::after { box-sizing:border-box; }
+ .tuto-nouv-entete { display:flex; align-items:center; justify-content:space-between; padding:1.1rem 1.5rem; background:#07392f; color:#c8f8df; }
+--- /dev/null
++++ b/tools/tester-edition-tutoriel-navigateur.cjs
+@@ -0,0 +1,2 @@
++const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
++(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined,args:['--no-sandbox']});try{for(const width of [320,390,1440]){let p=await b.newPage({viewport:{width,height:800}});await p.goto('file://'+process.cwd()+'/pages/tutoriel.html');await p.setContent(fs.readFileSync('pages/tutoriel.html','utf8'));await p.addStyleTag({content:'#panelTutoriel{display:block!important;position:relative!important}'});await p.evaluate(()=>{window.admin=true;window.boiteEstAdmin=()=>window.admin;window.boiteListesCache=null;window.StudyplanI18n={langue:()=>window.langue||'fr'};window.saves=[];window.boiteEcrireBoite=r=>{if(window.echec)return Promise.reject(new Error('refus'));window.saves.push(JSON.parse(JSON.stringify(r)));return Promise.resolve(true)}});await p.addScriptTag({content:fs.readFileSync('js/pages/tutoriel.js','utf8')});await p.evaluate(()=>tutorielMemoriser([{type:'tutoriel',id:'vid001',titre:'Ancien titre',section:'Révisions',url:'https://example.com/video.mp4',at:'2025-01-01T00:00:00.000Z',publie:1}]));assert.equal(await p.locator('[data-tutoriel-modifier]').count(),1);assert.equal(await p.locator('[data-tutoriel-retirer]').count(),1);await p.locator('[data-tutoriel-modifier]').click();assert.equal(await p.locator('#tuto-edit-champ').inputValue(),'Ancien titre');await p.locator('#tuto-edit-champ').fill('Nouveau titre');await p.evaluate(()=>window.echec=true);await p.locator('.tuto-edit-enregistrer').click();await p.locator('.tuto-edit-erreur').waitFor();assert.equal(await p.locator('.tuto-edit-dialog').count(),1);assert.equal(await p.evaluate(()=>saves.length),0);await p.evaluate(()=>window.echec=false);await p.locator('.tuto-edit-enregistrer').click();await p.waitForSelector('.tuto-edit-dialog',{state:'detached'});let x=await p.evaluate(()=>saves[0]);assert.equal(x.id,'vid001');assert.equal(x.titre,'Nouveau titre');assert.equal(x.url,'https://example.com/video.mp4');assert.equal(x.section,'Révisions');assert.equal(await p.locator('.tuto-carte h3').innerText(),'Nouveau titre');await p.locator('[data-tutoriel-retirer]').click();await p.waitForFunction(()=>saves.length===2);let y=await p.evaluate(()=>saves[1]);assert.equal(y.id,'vid001');assert.equal(y.retire,1);assert.equal(await p.locator('.tuto-carte').count(),0);await p.evaluate(()=>{window.admin=false;tutorielRenduCle=null;tutorielMemoriser([{type:'tutoriel',id:'v2',titre:'Video publique',section:'Planning',url:'https://example.com/video.mp4',at:'2025-01-01',publie:1}])});assert.equal(await p.locator('[data-tutoriel-modifier]').count(),0);assert.equal(await p.locator('[data-tutoriel-retirer]').count(),0);await p.close();console.log(width+' : édition, erreur, retrait et accès public OK');}}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
