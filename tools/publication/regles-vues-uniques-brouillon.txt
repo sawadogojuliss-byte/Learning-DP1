@@ -1,0 +1,34 @@
+// BROUILLON À AJOUTER dans match /databases/{database}/documents,
+// après vérification des règles réellement en production et tests à l'émulateur.
+// Ne remplace pas les règles existantes. Les anciennes ouvertures restent séparées.
+match /tutoriel_vues_uniques/{video} {
+  function compteurValide() {
+    return video.matches('^v_[A-Za-z0-9_.%~-]{1,300}$')
+      && request.auth != null
+      && request.auth.token.firebase.sign_in_provider != 'anonymous'
+      && request.resource.data.keys().hasOnly(['vues'])
+      && request.resource.data.vues is int
+      && !exists(/databases/$(database)/documents/tutoriel_vues_uniques/$(video)/comptes/$(request.auth.uid))
+      && existsAfter(/databases/$(database)/documents/tutoriel_vues_uniques/$(video)/comptes/$(request.auth.uid));
+  }
+  allow read: if estAdmin();
+  allow create: if compteurValide() && request.resource.data.vues == 1;
+  allow update: if compteurValide() && resource.data.vues is int
+    && request.resource.data.vues == resource.data.vues + 1;
+  allow delete: if false;
+
+  match /comptes/{uid} {
+    function compteurApres() {
+      return getAfter(/databases/$(database)/documents/tutoriel_vues_uniques/$(video)).data.vues;
+    }
+    allow read: if false;
+    allow create: if request.auth != null && request.auth.uid == uid
+      && request.auth.token.firebase.sign_in_provider != 'anonymous'
+      && video.matches('^v_[A-Za-z0-9_.%~-]{1,300}$')
+      && request.resource.data.keys().hasOnly([])
+      && (exists(/databases/$(database)/documents/tutoriel_vues_uniques/$(video))
+        ? compteurApres() == get(/databases/$(database)/documents/tutoriel_vues_uniques/$(video)).data.vues + 1
+        : compteurApres() == 1);
+    allow update, delete: if false;
+  }
+}
