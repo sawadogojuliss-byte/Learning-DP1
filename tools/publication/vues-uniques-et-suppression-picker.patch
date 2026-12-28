@@ -1,0 +1,123 @@
+diff --git a/index.html b/index.html
+index 8959df1..8da046f 100644
+--- a/index.html
++++ b/index.html
+@@ -127,7 +127,7 @@
+         <p class="boot-mot">Chargement de Studyplan…</p>
+     </div>
+ <script defer src="js/registre.js?v=p-tutoriel-elegance-06"></script>
+-    <script defer src="js/boot.js?v=p-tutoriel-lecteur-07"></script>
++    <script defer src="js/boot.js?v=p-tutoriel-vues-08"></script>
+     <script defer src="js/accessibilite.js?v=p-tutoriel-elegance-06"></script>
+ </body>
+ </html>
+diff --git a/js/boot.js b/js/boot.js
+index f01f185..b585508 100644
+--- a/js/boot.js
++++ b/js/boot.js
+@@ -23,7 +23,7 @@
+         }
+     }
+ 
+-var version = 'p-tutoriel-lecteur-07';
++var version = 'p-tutoriel-vues-08';
+ 
+     /* ── Le site se met à jour tout seul ──────────────────────────────
+        Un navigateur garde volontiers l'ancienne page : sans cela, un
+diff --git a/js/pages/tutoriel.js b/js/pages/tutoriel.js
+index 618a266..828bb11 100644
+--- a/js/pages/tutoriel.js
++++ b/js/pages/tutoriel.js
+@@ -304,13 +304,21 @@ function tutorielAppliquerFiltre() {
+ }
+ function tutorielCompterOuverture(id) {
+     var cle = tutorielCleCompteur(id);
+-    if (!cle || tutorielOuvertsSession[cle]) return;
+-    tutorielOuvertsSession[cle] = true;
+-    if (typeof boiteFirebasePret !== 'function') return;
++    if (!cle || typeof boiteFirebasePret !== 'function') return;
+     boiteFirebasePret().then(function () {
+-        if (!firebase.firestore.FieldValue || !firebase.firestore.FieldValue.increment) return;
+-        return firebase.firestore().collection('tutoriel_compteurs').doc(cle).set({ouvertures: firebase.firestore.FieldValue.increment(1)}, {merge:true});
+-    }).catch(function () { /* Statistique facultative : ne bloque jamais la lecture. */ });
++        var user = firebase.auth && firebase.auth().currentUser;
++        if (!user || user.isAnonymous || !user.uid) return; // Les invités peuvent regarder sans être comptés.
++        var session = cle + ':' + user.uid;
++        if (tutorielOuvertsSession[session]) return;
++        tutorielOuvertsSession[session] = true;
++        var db = firebase.firestore();
++        var compteur = db.collection('tutoriel_vues_uniques').doc(cle);
++        var preuve = compteur.collection('comptes').doc(user.uid);
++        var lot = db.batch();
++        lot.set(preuve, {});
++        lot.set(compteur, {vues: firebase.firestore.FieldValue.increment(1)}, {merge:true});
++        return lot.commit().catch(function () { delete tutorielOuvertsSession[session]; });
++    }).catch(function () { /* La statistique ne bloque jamais la lecture. */ });
+ }
+ function tutorielMajCompteurs() {
+     var liste = document.getElementById('tutorielListe');
+@@ -326,9 +334,9 @@ function tutorielEcouterCompteursAdmin() {
+     tutorielCompteursEcoute = true;
+     boiteFirebasePret().then(function () {
+         if (!tutorielEstAdmin()) { tutorielCompteursEcoute = false; return; }
+-        firebase.firestore().collection('tutoriel_compteurs').onSnapshot(function (snap) {
++        firebase.firestore().collection('tutoriel_vues_uniques').onSnapshot(function (snap) {
+             tutorielCompteurs = Object.create(null);
+-            snap.forEach(function (doc) { var data = doc.data(); if (data && Number.isInteger(data.ouvertures) && data.ouvertures >= 0) tutorielCompteurs[doc.id] = data.ouvertures; });
++            snap.forEach(function (doc) { var data = doc.data(); if (data && Number.isInteger(data.vues) && data.vues >= 0) tutorielCompteurs[doc.id] = data.vues; });
+             tutorielCompteursDisponibles = true;
+             tutorielMajCompteurs();
+         }, function () { tutorielCompteursEcoute = false; tutorielCompteursDisponibles = false; tutorielMajCompteurs(); });
+@@ -416,8 +424,8 @@ function tutorielRendre() {
+     if (vide) vide.textContent = '';
+     var filtres = '<nav class="tuto-filtres" aria-label="' + tutorielBilingue('Filtrer par section', 'Filter by section') + '"><button type="button" data-tuto-filtre="" aria-pressed="true">' + tutorielBilingue('Tout', 'All') + '</button>' + groupes.map(function (g) { return '<button type="button" data-tuto-filtre="' + tutorielEchap(g.cle) + '" aria-pressed="false">' + tutorielEchap(g.nom === 'Autres tutoriels' ? tutorielBilingue('Autres tutoriels','Other tutorials') : g.nom) + '</button>'; }).join('') + '</nav>';
+     var accueil = admin
+-        ? '<div class="tuto-intro"><div><span class="tuto-kicker">' + tutorielBilingue('UN ESPACE POUR APPRENDRE', 'A SPACE TO LEARN') + '</span><h1>' + tutorielBilingue('Découvre Studyplan', 'Discover Studyplan') + '</h1><p>' + tutorielBilingue('Des vidéos simples, classées par section, pour avancer à ton rythme.', 'Simple videos, organised by section, to learn at your own pace.') + '</p><p class="tuto-confidentialite">' + tutorielBilingue('Les vues correspondent aux ouvertures anonymes du lecteur.', 'Views count anonymous player opens.') + '</p></div><span class="tuto-intro-ornement" aria-hidden="true">▶</span></div>'
+-        : '<div class="tuto-intro tuto-intro-public"><div class="tuto-intro-titre"><span class="tuto-kicker">' + tutorielBilingue('TON ESPACE STUDYPLAN', 'YOUR STUDYPLAN SPACE') + '</span><h1>' + tutorielBilingue('Tes <em>tutoriels</em>', 'Your <em>tutorials</em>') + '</h1><p>' + tutorielBilingue('Tout pour avancer, une vidéo à la fois.', 'Everything you need, one video at a time.') + '</p></div><aside class="tuto-bienvenue"><span class="tuto-bienvenue-icone" aria-hidden="true">▶</span><div><span class="tuto-bienvenue-kicker">' + tutorielBilingue('DÉCOUVRE À TON RYTHME', 'DISCOVER AT YOUR OWN PACE') + '</span><h2>' + tutorielBilingue('Bienvenue dans ton guide', 'Welcome to your guide') + '</h2><p>' + tutorielBilingue('Choisis une section et découvre les astuces qui te simplifient Studyplan.', 'Choose a section and discover tips to make Studyplan easier.') + '</p><p class="tuto-confidentialite">' + tutorielBilingue('Les vues comptent les ouvertures anonymes du lecteur.', 'Views count anonymous player opens.') + '</p></div></aside></div>';
++        ? '<div class="tuto-intro"><div><span class="tuto-kicker">' + tutorielBilingue('UN ESPACE POUR APPRENDRE', 'A SPACE TO LEARN') + '</span><h1>' + tutorielBilingue('Découvre Studyplan', 'Discover Studyplan') + '</h1><p>' + tutorielBilingue('Des vidéos simples, classées par section, pour avancer à ton rythme.', 'Simple videos, organised by section, to learn at your own pace.') + '</p><p class="tuto-confidentialite">' + tutorielBilingue('Une vue par compte connecté et par vidéo, dès l’ouverture du lecteur.', 'One view per signed-in account and video, when the player opens.') + '</p></div><span class="tuto-intro-ornement" aria-hidden="true">▶</span></div>'
++        : '<div class="tuto-intro tuto-intro-public"><div class="tuto-intro-titre"><span class="tuto-kicker">' + tutorielBilingue('TON ESPACE STUDYPLAN', 'YOUR STUDYPLAN SPACE') + '</span><h1>' + tutorielBilingue('Tes <em>tutoriels</em>', 'Your <em>tutorials</em>') + '</h1><p>' + tutorielBilingue('Tout pour avancer, une vidéo à la fois.', 'Everything you need, one video at a time.') + '</p></div><aside class="tuto-bienvenue"><span class="tuto-bienvenue-icone" aria-hidden="true">▶</span><div><span class="tuto-bienvenue-kicker">' + tutorielBilingue('DÉCOUVRE À TON RYTHME', 'DISCOVER AT YOUR OWN PACE') + '</span><h2>' + tutorielBilingue('Bienvenue dans ton guide', 'Welcome to your guide') + '</h2><p>' + tutorielBilingue('Choisis une section et découvre les astuces qui te simplifient Studyplan.', 'Choose a section and discover tips to make Studyplan easier.') + '</p><p class="tuto-confidentialite">' + tutorielBilingue('Une vue par compte connecté et par vidéo, dès l’ouverture du lecteur.', 'One view per signed-in account and video, when the player opens.') + '</p></div></aside></div>';
+     liste.innerHTML = accueil + filtres + groupes.map(function (groupe) {
+       var nom = groupe.nom === 'Autres tutoriels' ? tutorielBilingue('Autres tutoriels','Other tutorials') : groupe.nom;
+       var compte = groupe.videos.length + ' ' + (groupe.videos.length > 1 ? tutorielBilingue('vidéos', 'videos') : tutorielBilingue('vidéo', 'video'));
+@@ -804,7 +812,7 @@ if (typeof document !== 'undefined') document.addEventListener('studyplan:langue
+     }
+     panel.querySelectorAll('.tuto-section-entete .tuto-kicker').forEach(function(e){e.textContent=tutorielBilingue('EXPLORER','EXPLORE');});
+     panel.querySelectorAll('.tuto-etiquette').forEach(function(e){e.textContent=tutorielBilingue('TUTORIEL VIDÉO','VIDEO TUTORIAL');});
+-    var introNote=panel.querySelector('.tuto-confidentialite');if(introNote)introNote.textContent=intro.classList.contains('tuto-intro-public')?tutorielBilingue('Les vues comptent les ouvertures anonymes du lecteur.','Views count anonymous player opens.'):tutorielBilingue('Les vues correspondent aux ouvertures anonymes du lecteur.','Views count anonymous player opens.');
++    var introNote=panel.querySelector('.tuto-confidentialite');if(introNote)introNote.textContent=intro.classList.contains('tuto-intro-public')?tutorielBilingue('Une vue par compte connecté et par vidéo, dès l’ouverture du lecteur.','One view per signed-in account and video, when the player opens.'):tutorielBilingue('Une vue par compte connecté et par vidéo, dès l’ouverture du lecteur.','One view per signed-in account and video, when the player opens.');
+     panel.querySelectorAll('[data-tuto-ouvrir]').forEach(function(e){var l=e.querySelector('.tuto-ouvrir-label');if(l)l.textContent=tutorielBilingue('OUVRIR LA VIDÉO','OPEN VIDEO');var t=e.querySelector('.tuto-apercu-type');if(t)t.textContent=tutorielBilingue('GUIDE VIDÉO','VIDEO GUIDE');});
+     panel.querySelectorAll('[data-tuto-tout]').forEach(function(e){e.textContent=e.getAttribute('aria-expanded')==='true'?tutorielBilingue('Réduire','Show less'):tutorielBilingue('Voir tout','See all');});
+     var tous=panel.querySelector('[data-tuto-filtre=""]');if(tous)tous.textContent=tutorielBilingue('Tout','All');
+diff --git a/pages/tutoriel.html b/pages/tutoriel.html
+index c18fff0..e96191b 100644
+--- a/pages/tutoriel.html
++++ b/pages/tutoriel.html
+@@ -201,7 +201,6 @@ html[data-apparence="sombre"] #panelTutoriel:not(.tutoriel-admin) .tuto-plein-ec
+             <input id="tutorielTitre" type="text" maxlength="80" autocomplete="off" placeholder="Écris le titre" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:0.9rem;padding:0.8rem 1rem;font:inherit;font-size:0.95rem;" data-i18n-placeholder="static.2bddb8d99587">
+             <div id="tutorielInsertion" style="margin-top:0.9rem;opacity:0.45;">
+                 <button type="button" id="tutorielChoisir" disabled style="width:100%;padding:0.85rem 1rem;border:1.5px solid #a7f3d0;border-radius:0.9rem;background:#f0fdf4;color:#047857;font-weight:800;cursor:pointer;" data-i18n="static.a8c34fda2403">Insérer la vidéo</button>
+-                <button type="button" id="tutorielChoisirDrive" disabled style="width:100%;margin-top:0.5rem;padding:0.85rem 1rem;border:1.5px solid #bfdbfe;border-radius:0.9rem;background:#eff6ff;color:#1d4ed8;font-weight:800;cursor:pointer;">Choisir dans Google Drive</button>
+                 <p style="font-size:0.75rem;color:#6b7280;line-height:1.4;margin:0.6rem 0;">Les vidéos choisies seront accessibles à toute personne disposant de leur lien, pour pouvoir être lues sur le site. Un compte Google et son autorisation sont nécessaires.</p>
+                 <input id="tutorielFichier" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" style="display:none;">
+                 <p style="font-size:0.75rem;color:#6b7280;text-align:center;margin:0.65rem 0;" data-i18n="static.8beaeb4c0f2e">ou colle un lien</p>
+diff --git a/tools/tester-vues-uniques.cjs b/tools/tester-vues-uniques.cjs
+new file mode 100644
+index 0000000..4e36cee
+--- /dev/null
++++ b/tools/tester-vues-uniques.cjs
+@@ -0,0 +1,15 @@
++const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
++let user = {uid:'alice',isAnonymous:false}, writes = new Map(), markers = new Set(), commits = 0;
++const firestore = () => ({collection: name => ({doc: id => ({name,id,collection: () => ({doc: uid => ({name,id,uid})})})}), batch: () => {
++ const ops=[]; return {set(ref,data){ops.push([ref,data]);}, async commit(){commits++; const marker=ops.find(([r])=>r.uid), total=ops.find(([r])=>!r.uid); assert.equal(ops.length,2); const key=marker[0].id+':'+marker[0].uid; if(markers.has(key)) throw Error('deja vu'); markers.add(key); writes.set(total[0].id,(writes.get(total[0].id)||0)+1);}};
++}});
++firestore.FieldValue={increment:n=>({increment:n})};
++const context={console,window:{},firebase:{auth:()=>({currentUser:user}),firestore},boiteFirebasePret:()=>Promise.resolve(), setTimeout, clearTimeout}; vm.createContext(context); vm.runInContext(fs.readFileSync('js/pages/tutoriel.js','utf8'),context);
++const tick=()=>new Promise(resolve=>setImmediate(resolve));
++(async()=>{context.tutorielCompterOuverture('video');await tick();context.tutorielCompterOuverture('video');await tick(); assert.equal(writes.get('v_video'),1);assert.equal(commits,1);
++context.tutorielOuvertsSession=Object.create(null);context.tutorielCompterOuverture('video');await tick();assert.equal(writes.get('v_video'),1,'même compte après nouvelle session');
++user={uid:'bob',isAnonymous:false};context.tutorielCompterOuverture('video');await tick();assert.equal(writes.get('v_video'),2,'second compte');
++user=null;context.tutorielCompterOuverture('video');await tick();assert.equal(writes.get('v_video'),2,'visiteur non connecté');
++user={uid:'anon',isAnonymous:true};context.tutorielCompterOuverture('video');await tick();assert.equal(writes.get('v_video'),2,'compte Firebase anonyme');
++assert.ok(!fs.readFileSync('pages/tutoriel.html','utf8').includes('id="tutorielChoisirDrive"'));
++console.log('Vues uniques et retrait du bouton : OK (Firestore simulé, règles non testées).');})().catch(e=>{console.error(e);process.exitCode=1});
