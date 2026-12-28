@@ -23,7 +23,7 @@
         }
     }
 
-var version = 'p-tutoriel-lecteur-07';
+var version = 'p-tutoriel-annonce-09';
 
     /* ── Le site se met à jour tout seul ──────────────────────────────
        Un navigateur garde volontiers l'ancienne page : sans cela, un

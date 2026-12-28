@@ -314,6 +314,20 @@ body:has(.app-panel.active) {
     justify-content: space-between;
     gap: 0.75rem;
 }
+/* Retour au planning, intégré à l'en-tête de la séance. */
+.focus-accueil-retour {
+    display:inline-flex; align-items:center; gap:.55rem; flex-shrink:0;
+    padding:.46rem .8rem .46rem .48rem; border:1px solid rgba(166,239,207,.28);
+    border-radius:999px; background:rgba(117,222,175,.08); color:#defbef;
+    font:600 .78rem/1.2 Inter,system-ui,sans-serif; cursor:pointer;
+    transition:background .18s,border-color .18s,transform .18s;
+}
+.focus-retour-fleche { display:grid; place-items:center; width:1.85rem; height:1.85rem;
+    border-radius:50%; background:rgba(110,231,183,.15); color:#a7f3d0; font-size:1.15rem; }
+.focus-accueil-retour:hover { background:rgba(117,222,175,.16); border-color:rgba(166,239,207,.6); transform:translateX(-2px); }
+.focus-accueil-retour:focus-visible { outline:3px solid #a7f3d0; outline-offset:3px; }
+@media (max-width: 25rem) { .focus-accueil-retour { font-size:.7rem; gap:.3rem; padding-right:.6rem; } }
+@media (prefers-reduced-motion: reduce) { .focus-accueil-retour { transition:none; } .focus-accueil-retour:hover { transform:none; } }
 .focus-accueil-logo {
     margin: 0;
     font-size: 0.95rem;
