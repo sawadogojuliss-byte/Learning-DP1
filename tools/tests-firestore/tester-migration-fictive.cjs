@@ -28,6 +28,18 @@ const {creerService}=require('../../services/publication-atomique-experience.cjs
   });
  }
  try{
+  // États de deux comptes fictifs : le plan ne doit pas modifier les vues
+  // individuelles ni les annonces déjà présentées.
+  const compteurVues=db.collection('tutoriel_vues_uniques').doc('v_fictive');
+  const etatsIndividuels=[
+   [compteurVues,{vues:2}],
+   [compteurVues.collection('comptes').doc('alice-fictive'),{}],
+   [compteurVues.collection('comptes').doc('bob-fictif'),{}],
+   [db.collection('tutoriel_annonces_lues').doc('alice-fictive'),{videos:['fictive']}],
+   [db.collection('tutoriel_annonces_lues').doc('bob-fictif'),{videos:[]}]
+  ];
+  for(const [ref,data] of etatsIndividuels)await ref.create(data);
+  async function verifierEtatsIndividuels(){for(const [ref,data] of etatsIndividuels)assert.deepEqual((await ref.get()).data(),data);}
   // Toute clé hors plan, dans chacune des collections, bloque le lot entier.
   for(const nom of collections){
    const inconnu=db.collection(nom).doc('document-inattendu-fictif');
@@ -45,6 +57,7 @@ const {creerService}=require('../../services/publication-atomique-experience.cjs
   for(const ref of refs.slice(0,-1))assert.equal((await ref.get()).exists,false);
   await refs[refs.length-1].delete();
   await simulation();
+  await verifierEtatsIndividuels();
   for(let i=0;i<refs.length;i++)assert.deepEqual((await refs[i].get()).data(),writes[i][2]);
   await assert.rejects(simulation(),/destination-non-vide/);
   const lireCollection=async nom=>(await db.collection(nom).get()).docs.map(x=>({cle:x.id,document:x.data()}));
@@ -67,6 +80,7 @@ const {creerService}=require('../../services/publication-atomique-experience.cjs
   const ordre=plan.ordres[0];
   assert.deepEqual((await db.collection('tutoriel_ordre_prive').doc(ordre.cle).get()).data().ordreVideos,['fictive','nouvelle-fictive']);
   assert.equal((await db.collection('tutoriel_decors_registre').doc('compteur').get()).data().prochain,6);
-  console.log('Migration fictive : destination vide, rollback, reprise refusée, publication et décor préservés : OK.');
+  await verifierEtatsIndividuels();
+  console.log('Migration fictive : destination vide, rollback, reprise refusée, publication, décor et états individuels préservés : OK.');
  }finally{await deleteApp(app);}
 })().catch(e=>{console.error(e);process.exitCode=1;});
