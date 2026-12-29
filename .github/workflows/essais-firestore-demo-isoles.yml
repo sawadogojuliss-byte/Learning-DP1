@@ -30,4 +30,11 @@ jobs:
           unzip -tq livrables/essais-firebase-officiels-v4-NE-PAS-PUBLIER.zip
           unzip -q livrables/essais-firebase-officiels-v4-NE-PAS-PUBLIER.zip -d "$dossier"
           cd "$dossier"
-          bash tools/tests-firestore/experiences/executer-tests-nouveaux-officiels.sh livrables/regles-firestore-PROPOSITION-NE-PAS-PUBLIER.rules
+          if bash tools/tests-firestore/experiences/executer-tests-nouveaux-officiels.sh livrables/regles-firestore-PROPOSITION-NE-PAS-PUBLIER.rules > "$dossier/resultat.log" 2>&1; then
+            tail -n 30 "$dossier/resultat.log"
+          else
+            cat "$dossier/resultat.log"
+            message=$(tail -n 60 "$dossier/resultat.log" | sed 's/%/%25/g; s//%0D/g' | paste -sd '|' - | cut -c1-10000)
+            printf '::error title=Diagnostic des essais fictifs::%s\n' "$message"
+            exit 1
+          fi
