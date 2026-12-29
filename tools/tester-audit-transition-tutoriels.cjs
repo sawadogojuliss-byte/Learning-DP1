@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {auditer}=require('../services/auditer-plan-transition-tutoriels.cjs');
+const date=n=>`2026-01-0${n}T00:00:00.000Z`;
+const video=(id,n,section='Planning')=>({type:'tutoriel',id,at:date(n),titre:'Vidéo '+id,section,url:'https://example.test/video.mp4',publie:1});
+const ordre=(section,ids)=>({type:'tutoriel',id:'ordresection_'+encodeURIComponent(section.toLowerCase()),at:date(5),section,ordreVideos:ids,publie:0});
+const options={evenementsFirestore:[video('a',1),video('b',2),video('c',3,'x'),ordre('Planning',['b','disparu','b']),ordre('Vide',['absent'])],evenementsFichier:[],inventaireComplet:true,horloge:Date.parse(date(9)),historiqueComplet:true,affectations:[{id:'a',numero:0},{id:'b',numero:1}]};
+const initial=JSON.stringify(options),resultat=auditer(options);
+assert.equal(JSON.stringify(options),initial);
+assert.equal(resultat.pretPourMigration,false);
+assert.deepEqual(resultat.comptes,{catalogue:3,retraits:0,ordres:2,decors:3});
+for(const type of ['ordre-doublon','ordre-element-absent-ou-autre-section','ordre-element-ajoute','ordre-sans-section-active','ordre-cree','section-par-defaut','decor-attribue']) assert(resultat.anomalies.some(x=>x.type===type),type);
+const inverse={...options,evenementsFirestore:[...options.evenementsFirestore].reverse(),affectations:[...options.affectations].reverse()};
+assert.deepEqual(auditer(inverse),resultat);
+assert.throws(()=>auditer({...options,inventaireComplet:false}),/sources-ou-horloge-incompletes/);
+assert.throws(()=>auditer({...options,historiqueComplet:false}),/historique-incomplet/);
+assert.throws(()=>auditer({...options,evenementsFirestore:[video('a',1),{...video('a',1),titre:'Différent'}]}),/evenements-ex-aequo/);
+console.log('Audit local : anomalies de transition détectées, sources inchangées, aucune écriture.');

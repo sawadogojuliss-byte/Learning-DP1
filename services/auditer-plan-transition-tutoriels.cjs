@@ -1,0 +1,38 @@
+'use strict';
+/* Diagnostic purement local. Aucune lecture distante, aucun fichier, aucune
+ * écriture et aucune validation de l'exhaustivité des sources. Les anomalies
+ * doivent être examinées avant toute migration ; ce rapport n'autorise rien. */
+const {preparer}=require('./plan-transition-tutoriels.cjs');
+
+function auditer(options){
+ const plan=preparer(options);
+ const actuels=new Map();
+ for(const e of [...options.evenementsFichier,...options.evenementsFirestore]){
+  if(e && e.type==='tutoriel' && (!actuels.has(e.id)||actuels.get(e.id).at<e.at)) actuels.set(e.id,e);
+ }
+ const ordrePlan=new Map(plan.ordres.map(x=>[x.document.id,x.document]));
+ const affectes=new Set(options.affectations.map(x=>x.id));
+ const anomalies=[];
+ for(const e of actuels.values()){
+  if(!e.id.startsWith('ordresection_')||!Array.isArray(e.ordreVideos))continue;
+  const cible=ordrePlan.get(e.id);
+  if(!cible){anomalies.push({type:'ordre-sans-section-active',id:e.id});continue;}
+  const attendus=new Set(cible.ordreVideos),vus=new Set();
+  for(const id of e.ordreVideos){
+   if(vus.has(id)) anomalies.push({type:'ordre-doublon',ordre:e.id,id});
+   else if(!attendus.has(id)) anomalies.push({type:'ordre-element-absent-ou-autre-section',ordre:e.id,id});
+   vus.add(id);
+  }
+  for(const id of cible.ordreVideos) if(!vus.has(id)) anomalies.push({type:'ordre-element-ajoute',ordre:e.id,id});
+ }
+ for(const x of plan.ordres) if(!actuels.has(x.document.id)) anomalies.push({type:'ordre-cree',ordre:x.document.id});
+ for(const x of plan.catalogue){
+  if(!affectes.has(x.document.id)) anomalies.push({type:'decor-attribue',id:x.document.id});
+  const source=actuels.get(x.document.id);
+  const section=typeof source.section==='string'?source.section.replace(/\s+/g,' ').trim():'';
+  if(section.length<2||section.length>80) anomalies.push({type:'section-par-defaut',id:x.document.id});
+ }
+ anomalies.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+ return {comptes:{catalogue:plan.catalogue.length,retraits:plan.retraits.length,ordres:plan.ordres.length,decors:plan.decors.length},anomalies,pretPourMigration:false};
+}
+module.exports=Object.freeze({auditer});
