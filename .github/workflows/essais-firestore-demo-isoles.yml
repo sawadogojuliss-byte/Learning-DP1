@@ -1,0 +1,33 @@
+name: Essais Firestore de démonstration isolés
+on:
+  push:
+    branches:
+      - arena/c81be227-learning-dp1
+permissions:
+  contents: read
+jobs:
+  essais:
+    if: contains(github.event.head_commit.message, '[essai-firestore-demo-v4]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Exécuter trois scénarios fictifs sans déploiement
+        shell: bash
+        run: |
+          set -euo pipefail
+          dossier=$(mktemp -d)
+          trap 'rm -rf -- "$dossier"' EXIT
+          unzip -tq livrables/essais-firebase-officiels-v4-NE-PAS-PUBLIER.zip
+          unzip -q livrables/essais-firebase-officiels-v4-NE-PAS-PUBLIER.zip -d "$dossier"
+          cd "$dossier"
+          bash tools/tests-firestore/experiences/executer-tests-nouveaux-officiels.sh livrables/regles-firestore-PROPOSITION-NE-PAS-PUBLIER.rules
