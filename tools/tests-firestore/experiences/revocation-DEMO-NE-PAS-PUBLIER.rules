@@ -3,10 +3,12 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function roles() { return /databases/$(database)/documents/config_roles_demo/etat; }
+    function gardeRoles() { return /databases/$(database)/documents/config_roles_demo/garde; }
     function epoque() { return get(roles()).data.epoque; }
     function admin() { return request.auth != null && request.auth.token.email_verified == true
       && request.auth.token.firebase.sign_in_provider == 'google.com'
       && exists(roles()) && get(roles()).data.epoque is int && get(roles()).data.epoque > 0
+      && exists(gardeRoles()) && get(gardeRoles()).data.epoque == get(roles()).data.epoque
       && request.auth.uid in get(roles()).data.actifs && get(roles()).data.actifs[request.auth.uid] == true; }
     function voteNouveau(v,g) { return !exists(vote(v,g,request.auth.uid)) || get(vote(v,g,request.auth.uid)).data.epoque != epoque(); }
     function voteApres(v,g) { return existsAfter(vote(v,g,request.auth.uid)) && getAfter(vote(v,g,request.auth.uid)).data == {'confirme':true,'epoque':epoque()}; }

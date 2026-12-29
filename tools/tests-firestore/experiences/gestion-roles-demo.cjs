@@ -15,13 +15,15 @@ function liste(valeur){
 }
 async function changer(db,identites){
  if(!local(process.env.FIRESTORE_EMULATOR_HOST)||!db?.app?.options?.projectId?.startsWith('demo-'))throw Error('emulateur-demo-obligatoire');
- const nouvelle=liste(identites),ref=doc(db,'config_roles_demo','etat');
+ const nouvelle=liste(identites),ref=doc(db,'config_roles_demo','etat'),garde=doc(db,'config_roles_demo','garde');
  return runTransaction(db,async tx=>{
-  const snap=await tx.get(ref);
+  const [snap,borne]=await Promise.all([tx.get(ref),tx.get(garde)]);
+  if(snap.exists()!==borne.exists())throw Error('historique-roles-incoherent');
   let epoch=0;
   if(snap.exists()){
-   const data=snap.data();
+   const data=snap.data(),historique=borne.data();
    if(!data||!Number.isSafeInteger(data.epoque)||data.epoque<1||data.epoque>=Number.MAX_SAFE_INTEGER||!data.actifs||typeof data.actifs!=='object'||Array.isArray(data.actifs))throw Error('etat-roles-invalide');
+   if(!historique||Object.keys(historique).length!==1||historique.epoque!==data.epoque)throw Error('historique-roles-incoherent');
    const clefs=Object.keys(data.actifs);
    if(clefs.some(uid=>data.actifs[uid]!==true))throw Error('etat-roles-invalide');
    const ancienne=liste(clefs);
@@ -30,6 +32,7 @@ async function changer(db,identites){
   }
   const etat={epoque:epoch+1,actifs:Object.fromEntries(nouvelle.map(uid=>[uid,true]))};
   tx.set(ref,etat);
+  tx.set(garde,{epoque:etat.epoque});
   return {epoque:etat.epoque,modifie:true};
  });
 }

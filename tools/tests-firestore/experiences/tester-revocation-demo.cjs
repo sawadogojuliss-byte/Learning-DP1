@@ -2,7 +2,7 @@
 // Essai uniquement sur émulateur et comptes fictifs. La gestion de rôles est simulée.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
-const {doc,getDoc,setDoc,writeBatch,runTransaction,serverTimestamp,Timestamp}=require('firebase/firestore');
+const {doc,getDoc,setDoc,deleteDoc,writeBatch,runTransaction,serverTimestamp,Timestamp}=require('firebase/firestore');
 const {changer}=require('./gestion-roles-demo.cjs');
 (async()=>{
  if(!/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST||''))throw Error('émulateur local obligatoire');
@@ -19,6 +19,7 @@ const {changer}=require('./gestion-roles-demo.cjs');
   await assert.rejects(env.withSecurityRulesDisabled(ctx=>changer(ctx.firestore(),['admin-a','admin-a'])),/identite-fictive-invalide/);
   await assert.rejects(env.withSecurityRulesDisabled(ctx=>changer(ctx.firestore(),['utilisateur-reel'])),/identite-fictive-invalide/);
   await assertFails(getDoc(config(anon)));await assertFails(getDoc(config(x)));
+  await assertFails(getDoc(doc(a,'config_roles_demo','garde')));
   await assertFails(setDoc(config(a),{epoque:2,actifs:{'admin-a':true}}));
   const init=writeBatch(a);init.set(video(a),{generation:1,titre:'Vidéo fictive'});init.set(gen(a),{generation:1,titre:'Vidéo fictive'});await assertSucceeds(init.commit());
   assert.equal(await assertSucceeds(confirmer(a,'admin-a')),1);
@@ -71,8 +72,17 @@ const {changer}=require('./gestion-roles-demo.cjs');
    const accomplies=resultats.filter(r=>r.status==='fulfilled').map(r=>r.value);
    assert(accomplies.length>=1);assert.equal(new Set(accomplies.map(r=>r.epoque)).size,accomplies.length);
    const actuel=(await getDoc(config(db))).data();assert.equal(actuel.epoque,Math.max(...accomplies.map(r=>r.epoque)));
+   await setDoc(config(db),{...actuel,epoque:actuel.epoque-1});
+   await assert.rejects(changer(db,['admin-a','admin-c']),/historique-roles-incoherent/);
+   await assertFails(getDoc(config(a)));
    await setDoc(config(db),{epoque:0,actifs:{'admin-a':true}});
    await assert.rejects(changer(db,['admin-a','admin-c']),/etat-roles-invalide/);
+   await deleteDoc(config(db));
+   await assert.rejects(changer(db,['admin-a','admin-c']),/historique-roles-incoherent/);
+   await setDoc(config(db),actuel);
+   await deleteDoc(doc(db,'config_roles_demo','garde'));
+   await assert.rejects(changer(db,['admin-a','admin-c']),/historique-roles-incoherent/);
+   await assertFails(getDoc(config(a)));
   });
   console.log('Révocation fictive : changement d’époque, refus ancien quorum et trois nouveaux votes : OK.');
  }finally{await env.cleanup();}
