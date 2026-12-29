@@ -1,0 +1,91 @@
+rules_version = '2';
+// EXPÉRIENCE FICTIVE SÉPARÉE : ne pas publier, fusionner ou utiliser en prod.
+// Catalogue ensemencé par le test, aucun raccordement à /publie ou aux mails.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function admin() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.uid in ['admin-a','admin-b','admin-c','admin-d'];
+    }
+    function video(v) { return /databases/$(database)/documents/catalogue_prive_demo/$(v); }
+    function demande(v) { return /databases/$(database)/documents/demandes_prive_demo/$(v); }
+    function vote(v,u) { return /databases/$(database)/documents/demandes_prive_demo/$(v)/votes/$(u); }
+    function retrait(v) { return /databases/$(database)/documents/retraits_prives_demo/$(v); }
+    function videoActive(v,version) {
+      return exists(video(v)) && get(video(v)).data.actif == true
+        && get(video(v)).data.version == version;
+    }
+    function voteValide(v,version) {
+      return !exists(vote(v,request.auth.uid)) && existsAfter(vote(v,request.auth.uid))
+        && getAfter(vote(v,request.auth.uid)).data.version == version;
+    }
+    function retraitValide(v,version) {
+      return existsAfter(retrait(v))
+        && getAfter(retrait(v)).data.keys().hasAll(['id','version','retire'])
+        && getAfter(retrait(v)).data.keys().hasOnly(['id','version','retire'])
+        && getAfter(retrait(v)).data.id == v
+        && getAfter(retrait(v)).data.version == version
+        && getAfter(retrait(v)).data.retire == true;
+    }
+    match /catalogue_prive_demo/{videoId} {
+      allow read: if admin();
+      allow write: if false;
+    }
+    match /demandes_prive_demo/{videoId} {
+      allow get: if admin();
+      allow list: if false;
+      allow create: if admin()
+        && request.resource.data.keys().hasAll(['version','compteur'])
+        && request.resource.data.keys().hasOnly(['version','compteur'])
+        && request.resource.data.version is string
+        && request.resource.data.compteur is int && request.resource.data.compteur == 1
+        && videoActive(videoId,request.resource.data.version)
+        && voteValide(videoId,request.resource.data.version)
+        && !existsAfter(retrait(videoId));
+      allow update: if admin()
+        && request.resource.data.keys().hasAll(['version','compteur'])
+        && request.resource.data.keys().hasOnly(['version','compteur'])
+        && resource.data.compteur is int && resource.data.compteur >= 1 && resource.data.compteur < 3
+        && resource.data.version is string && request.resource.data.version == resource.data.version
+        && request.resource.data.compteur is int && request.resource.data.compteur == resource.data.compteur + 1
+        && videoActive(videoId,resource.data.version)
+        && voteValide(videoId,resource.data.version)
+        && !exists(retrait(videoId))
+        && (request.resource.data.compteur < 3
+          ? !existsAfter(retrait(videoId))
+          : retraitValide(videoId,resource.data.version));
+      allow delete: if false;
+      match /votes/{uid} {
+        allow get: if admin() && request.auth.uid == uid;
+        allow list: if false;
+        allow create: if admin() && request.auth.uid == uid
+          && request.resource.data.keys().hasAll(['version'])
+          && request.resource.data.keys().hasOnly(['version'])
+          && request.resource.data.version is string
+          && videoActive(videoId,request.resource.data.version)
+          && !exists(retrait(videoId))
+          && existsAfter(demande(videoId))
+          && getAfter(demande(videoId)).data.version == request.resource.data.version
+          && (exists(demande(videoId))
+            ? getAfter(demande(videoId)).data.compteur == get(demande(videoId)).data.compteur + 1
+            : getAfter(demande(videoId)).data.compteur == 1);
+        allow update, delete: if false;
+      }
+    }
+    match /retraits_prives_demo/{videoId} {
+      allow read: if admin();
+      allow create: if admin() && !exists(retrait(videoId))
+        && request.resource.data.keys().hasAll(['id','version','retire'])
+        && request.resource.data.keys().hasOnly(['id','version','retire'])
+        && request.resource.data.id == videoId && request.resource.data.retire == true
+        && videoActive(videoId,request.resource.data.version)
+        && exists(demande(videoId)) && get(demande(videoId)).data.compteur == 2
+        && get(demande(videoId)).data.version == request.resource.data.version
+        && existsAfter(demande(videoId)) && getAfter(demande(videoId)).data.compteur == 3
+        && getAfter(demande(videoId)).data.version == request.resource.data.version
+        && voteValide(videoId,request.resource.data.version);
+      allow update, delete: if false;
+    }
+  }
+}
