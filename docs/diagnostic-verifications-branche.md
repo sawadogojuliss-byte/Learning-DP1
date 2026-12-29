@@ -16,3 +16,11 @@ Le commit de production connu `a8cc21524cd3a776b2cb483f494220c85a528998` contien
 Un essai **hors du dépôt** de fusion à trois voies, utilisant comme ancêtre `c48f28763cdddbfd0eda054b51e6e928572d94a2`, n'a produit aucun conflit textuel pour les deux premiers fichiers mais a détecté 6 conflits dans `statistiques.js` et 10 dans `pomodoro-page.js`. Aucun fichier fusionné n'a été appliqué au site. Ces conflits mêlent notamment suivi de durée, traduction et fonctions du lecteur ; une fusion manuelle suivie de tests de synchronisation, statistiques, thèmes, langues et navigation est nécessaire. Une absence de conflit textuel ne prouve pas l'absence de régression.
 
 La correction de ces vérifications ne termine pas la migration Firestore, l'identification et la révocation réelles des administrateurs, l'intégration du quorum ni la protection des anciens chemins `/publie`. Les règles de démonstration ne doivent pas être publiées.
+
+## Essais complémentaires isolés
+
+Une nouvelle exécution complète sur un export propre de la branche a donné **57 vérifications réussies sur 58** ; le seul échec était le scénario de synchronisation à deux téléphones cité ci-dessus. Ce résultat porte sur cet export et non sur l'ensemble des modifications locales non committées.
+
+Dans une copie temporaire seulement, cinq fichiers issus ou réconciliés avec le commit de production (`compte`, `synchro`, `memoire`, `statistiques` et `pomodoro-page`) ont permis au scénario deux téléphones de réussir 34/34. Toutefois cette copie n'est pas publiable : d'autres essais signalent des décors manquants, une différence de comportement de reprise du minuteur et d'autres dépendances d'interface. Aucun de ces cinq fichiers n'a été remplacé dans la branche sur la base de ce résultat.
+
+Enfin, une simulation Git de fusion complète avec le commit de production connu a détecté 42 fichiers en conflit. Elle n'a modifié ni la branche ni les fichiers de travail. Il faut réconcilier notamment les pages, les traductions, le minuteur et les tutoriels, puis tester le site assemblé ; recopier quelques fichiers ou ignorer les échecs masquerait des régressions.
