@@ -19,6 +19,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
  c.tutorielPublier(); await flush(); assert.match(elements.tutorielStatut.textContent,/pas pu/); assert(!c.tutorielListe.some(x=>x.titre==='Échec')); assert.equal(elements.tutorielTitre.value,'Échec');
  ecrire=()=>Promise.resolve(false); c.tutorielPublier(); await flush(); assert.match(elements.tutorielStatut.textContent,/pas pu/);
  let resolve; ecrire=()=>new Promise(r=>{resolve=r}); c.tutorielPublier(); c.tutorielPublier(); await flush(); assert.equal(demandes.length,4,'double clic ignoré'); resolve(true); await flush();
- ecrire=()=>Promise.reject(new Error('refus')); const before=c.tutorielListe.length; c.tutorielRetirer(demandes[0].id); await flush(); assert.equal(c.tutorielListe.length,before); assert.match(elements.tutorielStatut.textContent,/retrait/);
+ const before=c.tutorielListe.length, nb=demandes.length; c.tutorielRetirer(demandes[0].id); await flush(); assert.equal(c.tutorielListe.length,before); assert.equal(demandes.length,nb); assert.match(elements.tutorielStatut.textContent,/temporairement indisponible/);
+ await assert.rejects(c.tutorielEnvoyer({type:'tutoriel',id:demandes[0].id,retire:1,publie:0})); assert.equal(demandes.length,nb);
  console.log('Publication, échec distant, double clic, sections, anciennes vidéos et retrait : OK (services simulés).');
 })().catch(e=>{console.error(e);process.exitCode=1});

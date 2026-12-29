@@ -339,6 +339,9 @@ function tutorielDeposerFichier(fichier) {
 function tutorielEnvoyer(record) {
     // Une publication n'est confirmée qu'après écriture distante : pas de
     // file hors ligne qui pourrait republier une action annoncée en échec.
+    // L'ancien chemin ne doit jamais créer un événement de retrait. Ceci ne
+    // remplace pas la protection côté serveur, nécessaire pour les anciens clients.
+    if (!record || record.type !== 'tutoriel' || record.retire || record.publie !== 1) return Promise.reject(new Error('opération tutoriel interdite'));
     if (typeof boiteEcrireBoite !== 'function') return Promise.reject(new Error('service indisponible'));
     return boiteEcrireBoite(record).then(function (ok) {
         if (!ok) throw new Error('publication non confirmée');
@@ -395,21 +398,8 @@ function tutorielPublier() {
 
 function tutorielRetirer(id) {
     if (!tutorielEstAdmin() || !id) return;
-    var record = {
-        type: 'tutoriel',
-        id: id,
-        at: new Date().toISOString(),
-        retire: 1,
-        publie: 0,
-        titre: '',
-        url: ''
-    };
-    tutorielEnvoyer(record).then(function () {
-        tutorielDire('Vidéo retirée.', false);
-        tutorielMajMenu();
-    }).catch(function () {
-        tutorielDire('Le retrait n\'a pas abouti. Réessaie.', true);
-    });
+    // Suspension de l'ancien retrait direct tant que le quorum n'est pas raccordé.
+    tutorielDire('Le retrait est temporairement indisponible : la confirmation par trois administrateurs est en préparation.', true);
 }
 
 function initTutoriel() {
