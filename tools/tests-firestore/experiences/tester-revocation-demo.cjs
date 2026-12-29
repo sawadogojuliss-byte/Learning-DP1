@@ -3,6 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
 const {doc,getDoc,setDoc,writeBatch,runTransaction,serverTimestamp}=require('firebase/firestore');
+const {changer}=require('./gestion-roles-demo.cjs');
 (async()=>{
  if(!/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST||''))throw Error('émulateur local obligatoire');
  const env=await initializeTestEnvironment({projectId:'demo-revocation-quorum',firestore:{rules:fs.readFileSync(path.join(__dirname,'revocation-DEMO-NE-PAS-PUBLIER.rules'),'utf8')}});
@@ -10,10 +11,13 @@ const {doc,getDoc,setDoc,writeBatch,runTransaction,serverTimestamp}=require('fir
  const a=admin('admin-a'),b=admin('admin-b'),c=admin('admin-c'),d=admin('admin-d'),x=admin('intrus'),anon=env.unauthenticatedContext().firestore();
  const config=db=>doc(db,'config_roles_demo','etat'),video=db=>doc(db,'videos_generations_demo','video'),gen=db=>doc(db,'videos_generations_demo','video','generations','1');
  const demande=db=>doc(db,'videos_generations_demo','video','generations','1','demande','etat'),vote=(db,u)=>doc(db,'videos_generations_demo','video','generations','1','votes',u),retrait=db=>doc(db,'retraits_generations_demo','video'),event=db=>doc(db,'evenements_generations_demo','video');
- async function roles(epoque,actifs){await env.withSecurityRulesDisabled(ctx=>setDoc(config(ctx.firestore()),{epoque,actifs:Object.fromEntries(actifs.map(u=>[u,true]))}));}
+ async function roles(epoque,actifs){let resultat;await env.withSecurityRulesDisabled(async ctx=>{resultat=await changer(ctx.firestore(),actifs);});assert.equal(resultat.epoque,epoque);return resultat;}
  async function confirmer(db,u){return runTransaction(db,async tx=>{const [r,v,p]=await Promise.all([tx.get(config(db)),tx.get(demande(db)),tx.get(vote(db,u))]);const e=r.data().epoque;if(p.exists()&&p.data().epoque===e)return v.data().compteur;const n=v.exists()&&v.data().epoque===e?v.data().compteur+1:1;tx.set(demande(db),{compteur:n,epoque:e});tx.set(vote(db,u),{confirme:true,epoque:e});if(n===3){tx.set(retrait(db),{generation:1,retire:true});tx.set(event(db),{generation:1,retire:true,at:serverTimestamp()});}return n;});}
  try{
-  await roles(1,['admin-a','admin-b','admin-c','admin-d']);
+  assert.deepEqual(await roles(1,['admin-a','admin-b','admin-c','admin-d']),{epoque:1,modifie:true});
+  assert.deepEqual(await roles(1,['admin-d','admin-b','admin-a','admin-c']),{epoque:1,modifie:false});
+  await assert.rejects(env.withSecurityRulesDisabled(ctx=>changer(ctx.firestore(),['admin-a','admin-a'])),/identite-fictive-invalide/);
+  await assert.rejects(env.withSecurityRulesDisabled(ctx=>changer(ctx.firestore(),['utilisateur-reel'])),/identite-fictive-invalide/);
   await assertFails(getDoc(config(anon)));await assertFails(getDoc(config(x)));
   await assertFails(setDoc(config(a),{epoque:2,actifs:{'admin-a':true}}));
   const init=writeBatch(a);init.set(video(a),{generation:1,titre:'Vidéo fictive'});init.set(gen(a),{generation:1,titre:'Vidéo fictive'});await assertSucceeds(init.commit());
@@ -45,6 +49,20 @@ const {doc,getDoc,setDoc,writeBatch,runTransaction,serverTimestamp}=require('fir
   assert.deepEqual((await getDoc(retrait(a))).data(),{generation:1,retire:true});
   assert.equal((await getDoc(event(anon))).exists(),true);
   await assertFails(setDoc(config(a),{epoque:1,actifs:{'admin-a':true,'admin-b':true}}));
+  // Les mises à jour privilégiées concurrentes ne doivent pas réutiliser
+  // la même époque. Une transaction peut échouer et doit alors être revue.
+  const resultats=[];
+  await env.withSecurityRulesDisabled(async ctx=>{
+   const db=ctx.firestore();
+   resultats.push(...await Promise.allSettled([
+    changer(db,['admin-a','admin-c']),changer(db,['admin-a','admin-d'])
+   ]));
+   const accomplies=resultats.filter(r=>r.status==='fulfilled').map(r=>r.value);
+   assert(accomplies.length>=1);assert.equal(new Set(accomplies.map(r=>r.epoque)).size,accomplies.length);
+   const actuel=(await getDoc(config(db))).data();assert.equal(actuel.epoque,Math.max(...accomplies.map(r=>r.epoque)));
+   await setDoc(config(db),{epoque:0,actifs:{'admin-a':true}});
+   await assert.rejects(changer(db,['admin-a','admin-c']),/etat-roles-invalide/);
+  });
   console.log('Révocation fictive : changement d’époque, refus ancien quorum et trois nouveaux votes : OK.');
  }finally{await env.cleanup();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
