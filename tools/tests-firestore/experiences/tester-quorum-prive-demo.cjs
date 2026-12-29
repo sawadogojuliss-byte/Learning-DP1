@@ -14,8 +14,9 @@ const local=s=>/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(s||'');
  const intrus=admin('intrus'),anonyme=env.unauthenticatedContext().firestore();
  const nonVerifie=env.authenticatedContext('admin-a',{...claims,email_verified:false}).firestore();
  const autreProvider=env.authenticatedContext('admin-a',{email_verified:true,firebase:{sign_in_provider:'anonymous'}}).firestore();
- const video='video-fictive',version='version-fictive';
- const counter=(db,id=video)=>doc(db,'demandes_prive_demo',id),vote=(db,uid,id=video)=>doc(db,'demandes_prive_demo',id,'votes',uid),retrait=(db,id=video)=>doc(db,'retraits_prives_demo',id);
+ const video='video-fictive',version='2026-01-01T00:00:00.000Z',dateRetrait='2026-01-02T00:00:00.000Z';
+ const counter=(db,id=video)=>doc(db,'demandes_prive_demo',id),vote=(db,uid,id=video)=>doc(db,'demandes_prive_demo',id,'votes',uid),retrait=(db,id=video)=>doc(db,'retraits_prives_demo',id),publie=(db,id=video)=>doc(db,'publie_demo','retrait_'+id);
+ const evenement=id=>({type:'tutoriel',id,at:dateRetrait,version,retire:1,publie:0,titre:'',url:''});
  const payload={id:video,version,retire:true};
  async function confirmer(db,uid,id=video){
   return runTransaction(db,async tx=>{
@@ -23,7 +24,7 @@ const local=s=>/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(s||'');
    if(v.exists())return {compteur:s.data().compteur,deja:true};
    const n=s.exists()?s.data().compteur+1:1;
    tx.set(vote(db,uid,id),{version});tx.set(counter(db,id),{version,compteur:n});
-   if(n===3)tx.set(retrait(db,id),{id,version,retire:true});
+   if(n===3){tx.set(retrait(db,id),{id,version,retire:true});tx.set(publie(db,id),evenement(id));}
    return {compteur:n,deja:false};
   });
  }
@@ -36,6 +37,8 @@ const local=s=>/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(s||'');
   await assertFails(setDoc(counter(a),{version,compteur:1})); // compteur sans vote
   await assertFails(setDoc(vote(a,'admin-a'),{version})); // vote sans compteur
   await assertFails(setDoc(retrait(a),payload)); // pas de quorum
+  await assertFails(setDoc(publie(a),evenement(video))); // retrait public direct interdit
+  await assertFails(setDoc(doc(a,'publie_demo','contournement'),{...evenement(video),retire:0,publie:1}));
   const forge=writeBatch(a);forge.set(counter(a),{version,compteur:1});forge.set(vote(a,'admin-b'),{version});await assertFails(forge.commit());
   const faux=writeBatch(a);faux.set(counter(a),{version:'autre',compteur:1});faux.set(vote(a,'admin-a'),{version:'autre'});await assertFails(faux.commit());
   assert.deepEqual(await assertSucceeds(confirmer(a,'admin-a')),{compteur:1,deja:false});
@@ -47,8 +50,12 @@ const local=s=>/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(s||'');
   assert.deepEqual(await assertSucceeds(confirmer(b,'admin-b')),{compteur:2,deja:false});
   const sansRetrait=writeBatch(c);sansRetrait.set(vote(c,'admin-c'),{version});sansRetrait.set(counter(c),{version,compteur:3});await assertFails(sansRetrait.commit());
   await assertFails(setDoc(retrait(c),payload));
-  const fauxRetrait=writeBatch(c);fauxRetrait.set(vote(c,'admin-c'),{version});fauxRetrait.set(counter(c),{version,compteur:3});fauxRetrait.set(retrait(c),{...payload,id:'autre'});await assertFails(fauxRetrait.commit());
+  const fauxRetrait=writeBatch(c);fauxRetrait.set(vote(c,'admin-c'),{version});fauxRetrait.set(counter(c),{version,compteur:3});fauxRetrait.set(retrait(c),{...payload,id:'autre'});fauxRetrait.set(publie(c),evenement(video));await assertFails(fauxRetrait.commit());
+  const sansPublic=writeBatch(c);sansPublic.set(vote(c,'admin-c'),{version});sansPublic.set(counter(c),{version,compteur:3});sansPublic.set(retrait(c),payload);await assertFails(sansPublic.commit());
+  const datePasse=writeBatch(c);datePasse.set(vote(c,'admin-c'),{version});datePasse.set(counter(c),{version,compteur:3});datePasse.set(retrait(c),payload);datePasse.set(publie(c),{...evenement(video),at:version});await assertFails(datePasse.commit());
   assert.deepEqual(await assertSucceeds(confirmer(d,'admin-d')),{compteur:3,deja:false});
+  assert.deepEqual((await assertSucceeds(getDoc(publie(anonyme)))).data(),evenement(video));
+  await assertFails(updateDoc(publie(a),{retire:0}));await assertFails(deleteDoc(publie(a)));
   assert.equal((await assertSucceeds(getDoc(counter(c)))).data().compteur,3);
   assert.deepEqual((await assertSucceeds(getDoc(retrait(c)))).data(),payload);
   await assertFails(confirmer(c,'admin-c'));
