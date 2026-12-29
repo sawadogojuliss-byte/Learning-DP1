@@ -15,14 +15,16 @@ const {creerService}=require('../../services/publication-atomique-experience.cjs
  const plan=preparer(source);assert.equal(plan.pretPourMigration,false);
  const writes=[...plan.catalogue.map(x=>['tutoriel_catalogue_prive',x.cle,x.document]),...plan.retraits.map(x=>['tutoriel_catalogue_prive',x.cle,x.document]),...plan.ordres.map(x=>['tutoriel_ordre_prive',x.cle,x.document]),...plan.decors.map(x=>['tutoriel_decors',x.cle,x.document]),['tutoriel_decors_registre','compteur',plan.compteur]];
  const refs=writes.map(([collection,id])=>db.collection(collection).doc(id));
- const collections=[...new Set(writes.map(([nom])=>nom))];
- async function simulation(){
+ // Même une collection sans écriture prévue fait partie du contrôle initial.
+ const collections=['tutoriel_catalogue_prive','tutoriel_ordre_prive','tutoriel_decors','tutoriel_decors_registre'];
+ async function simulation(lot=writes){
+  const cibles=lot.map(([collection,id])=>db.collection(collection).doc(id));
   return db.runTransaction(async tx=>{
    // Tester toute collection et pas uniquement les clés prévues : un document
    // inattendu doit aussi empêcher l'initialisation, avant toute écriture.
    const scans=await Promise.all(collections.map(nom=>tx.get(db.collection(nom).limit(1))));
    if(scans.some(s=>!s.empty))throw Error('destination-non-vide');
-   writes.forEach(([, ,doc],i)=>tx.create(refs[i],doc));
+   lot.forEach(([, ,doc],i)=>tx.create(cibles[i],doc));
   });
  }
  try{
@@ -31,6 +33,8 @@ const {creerService}=require('../../services/publication-atomique-experience.cjs
    const inconnu=db.collection(nom).doc('document-inattendu-fictif');
    await inconnu.create({id:'document-inattendu-fictif'});
    await assert.rejects(simulation(),/destination-non-vide/);
+   // Même si le plan ne prévoit aucune écriture dans cette collection.
+   await assert.rejects(simulation(writes.filter(([collection])=>collection!==nom)),/destination-non-vide/);
    for(const ref of refs)assert.equal((await ref.get()).exists,false);
    assert.deepEqual((await inconnu.get()).data(),{id:'document-inattendu-fictif'});
    await inconnu.delete();
@@ -44,8 +48,13 @@ const {creerService}=require('../../services/publication-atomique-experience.cjs
   for(let i=0;i<refs.length;i++)assert.deepEqual((await refs[i].get()).data(),writes[i][2]);
   await assert.rejects(simulation(),/destination-non-vide/);
   const lireCollection=async nom=>(await db.collection(nom).get()).docs.map(x=>({cle:x.id,document:x.data()}));
-  const lireDestination=async()=>({lectureComplete:true,catalogue:await lireCollection('tutoriel_catalogue_prive'),ordres:await lireCollection('tutoriel_ordre_prive'),decors:await lireCollection('tutoriel_decors'),compteur:(await db.collection('tutoriel_decors_registre').doc('compteur').get()).data()});
+  const lireDestination=async()=>({lectureComplete:true,catalogue:await lireCollection('tutoriel_catalogue_prive'),ordres:await lireCollection('tutoriel_ordre_prive'),decors:await lireCollection('tutoriel_decors'),registre:await lireCollection('tutoriel_decors_registre')});
   assert.equal(verifier({sources:source,destinations:await lireDestination()}).pretPourMigration,false);
+  const registreInconnu=db.collection('tutoriel_decors_registre').doc('document-inattendu');
+  await registreInconnu.create({prochain:999});
+  const registreAltere=await lireDestination();
+  assert.throws(()=>verifier({sources:source,destinations:registreAltere}),/destination-incoherente/);
+  await registreInconnu.delete();
   // Une altération, même sur un document existant, doit être détectée.
   await refs[0].update({titre:'Altération fictive'});
   const instantaneAlt=await lireDestination();
