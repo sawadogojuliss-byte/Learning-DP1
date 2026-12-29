@@ -41,7 +41,10 @@ const local=s=>/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(s||'');
   await assertFails(setDoc(publie(a),evenement(video,'2026-01-02T00:00:00.000Z'))); // retrait public direct interdit
   await assertFails(setDoc(doc(a,'publie_demo','contournement'),{...evenement(video,'2026-01-02T00:00:00.000Z'),retire:0,publie:1}));
   await assertFails(setDoc(horloge(c,'admin-a'),{at:serverTimestamp()}));
+  await assertFails(getDoc(horloge(anonyme,'admin-a')));
+  await assertFails(getDocs(collection(a,'horloges_prive_demo')));
   await assertFails(setDoc(horloge(c,'admin-c'),{at:Timestamp.fromMillis(0)}));
+  await assertFails(setDoc(horloge(c,'admin-c'),{at:serverTimestamp(),extra:true}));
   const forge=writeBatch(a);forge.set(counter(a),{version,compteur:1});forge.set(vote(a,'admin-b'),{version});await assertFails(forge.commit());
   const faux=writeBatch(a);faux.set(counter(a),{version:'autre',compteur:1});faux.set(vote(a,'admin-a'),{version:'autre'});await assertFails(faux.commit());
   assert.deepEqual(await assertSucceeds(confirmer(a,'admin-a')),{compteur:1,deja:false});
@@ -74,6 +77,45 @@ const local=s=>/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(s||'');
    const db=ctx.firestore();await setDoc(doc(db,'catalogue_prive_demo','video-inactive'),{actif:false,version});
   });
   const inactive=writeBatch(a);inactive.set(doc(a,'demandes_prive_demo','video-inactive'),{version,compteur:1});inactive.set(doc(a,'demandes_prive_demo','video-inactive','votes','admin-a'),{version});await assertFails(inactive.commit());
+  // Une modification du catalogue entre deux votes bloque les votes portant
+  // sur l'ancienne version et ne doit laisser aucune écriture partielle.
+  const changee='video-modifiee', nouvelleVersion='2026-02-01T00:00:00.000Z';
+  await env.withSecurityRulesDisabled(async ctx=>{await setDoc(doc(ctx.firestore(),'catalogue_prive_demo',changee),{actif:true,version});});
+  assert.equal((await assertSucceeds(confirmer(a,'admin-a',changee))).compteur,1);
+  await env.withSecurityRulesDisabled(async ctx=>{await updateDoc(doc(ctx.firestore(),'catalogue_prive_demo',changee),{version:nouvelleVersion});});
+  await assertFails(confirmer(b,'admin-b',changee));
+  assert.equal((await assertSucceeds(getDoc(counter(a,changee)))).data().compteur,1);
+  assert.equal((await assertSucceeds(getDoc(vote(b,'admin-b',changee)))).exists(),false);
+  assert.equal((await assertSucceeds(getDoc(retrait(a,changee)))).exists(),false);
+  assert.equal((await assertSucceeds(getDoc(publie(anonyme,changee)))).exists(),false);
+  // Le prototype ne sait pas réinitialiser une demande après édition : il
+  // faut une stratégie de génération et d'annulation avant toute intégration.
+  const nouvelleDemande=writeBatch(b);
+  nouvelleDemande.set(counter(b,changee),{version:nouvelleVersion,compteur:2});
+  nouvelleDemande.set(vote(b,'admin-b',changee),{version:nouvelleVersion});
+  await assertFails(nouvelleDemande.commit());
+  // Une ancienne date catalogue située dans le futur ne doit pas permettre
+  // un événement trompeur : le troisième vote entier est refusé.
+  const futur='video-date-future', versionFuture='2099-12-31T23:59:59.000Z';
+  await env.withSecurityRulesDisabled(async ctx=>{
+   const db=ctx.firestore();
+   await setDoc(doc(db,'catalogue_prive_demo',futur),{actif:true,version:versionFuture});
+   await setDoc(counter(db,futur),{version:versionFuture,compteur:2});
+   await setDoc(vote(db,'admin-a',futur),{version:versionFuture});
+   await setDoc(vote(db,'admin-b',futur),{version:versionFuture});
+  });
+  await setDoc(horloge(c,'admin-c'),{at:serverTimestamp()});
+  const dateReelle=(await getDoc(horloge(c,'admin-c'))).data().at.toDate().toISOString();
+  const blocFutur=writeBatch(c);
+  blocFutur.set(vote(c,'admin-c',futur),{version:versionFuture});
+  blocFutur.set(counter(c,futur),{version:versionFuture,compteur:3});
+  blocFutur.set(retrait(c,futur),{id:futur,version:versionFuture,retire:true});
+  blocFutur.set(publie(c,futur),{...evenement(futur,dateReelle),version:versionFuture});
+  await assertFails(blocFutur.commit());
+  assert.equal((await getDoc(counter(c,futur))).data().compteur,2);
+  assert.equal((await getDoc(vote(c,'admin-c',futur))).exists(),false);
+  assert.equal((await getDoc(retrait(c,futur))).exists(),false);
+  assert.equal((await getDoc(publie(anonyme,futur))).exists(),false);
   // Deux confirmations concurrentes : un conflit peut être refusé et doit
   // alors être rafraîchi ; on ne répète jamais automatiquement un résultat incertain.
   const course='video-course';
