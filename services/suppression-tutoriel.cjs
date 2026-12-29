@@ -20,11 +20,12 @@ function validerDemande(demande, videoId) {
 }
 function creerService({autoriser, stockage} = {}) {
   if (typeof autoriser !== 'function' || !stockage || typeof stockage.transaction !== 'function') throw new Error('service-indisponible');
-  async function confirmer({contexte, videoId, confirmation} = {}) {
+  async function confirmer({contexte, videoId, confirmation, atAttendu} = {}) {
     // L'interface confirme explicitement avant l'appel ; l'autorisation réelle
     // et l'identité proviennent exclusivement du service d'authentification.
     identifiant(videoId,'video-invalide');
     if (confirmation !== true) throw new Error('confirmation-requise');
+    if (typeof atAttendu !== 'string' || !atAttendu || atAttendu.length > 50) throw new Error('version-requise');
     const uid = await autoriser(contexte);
     if (!uid) throw new Error('admin-requis');
     identifiant(uid,'identite-admin-invalide');
@@ -37,6 +38,7 @@ function creerService({autoriser, stockage} = {}) {
       }
       const video = await tx.lireVideo(videoId);
       if (!video || video.id !== videoId || video.publie !== true || video.retire !== false) throw new Error('video-indisponible');
+      if (video.at !== atAttendu) throw new Error('version-perimee');
       const confirmations = ancienne ? ancienne.confirmations.slice() : [];
       if (confirmations.includes(uid)) return {statut:'en_attente',confirmations:confirmations.length,dejaConfirme:true};
       confirmations.push(uid);
