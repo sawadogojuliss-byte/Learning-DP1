@@ -9,6 +9,14 @@ service cloud.firestore {
     function generation(v,g) { return /databases/$(database)/documents/videos_generations_demo/$(v)/generations/$(g); }
     function demande(v,g) { return /databases/$(database)/documents/videos_generations_demo/$(v)/generations/$(g)/demande/etat; }
     function vote(v,g,u) { return /databases/$(database)/documents/videos_generations_demo/$(v)/generations/$(g)/votes/$(u); }
+    function retrait(v) { return /databases/$(database)/documents/retraits_generations_demo/$(v); }
+    function evenement(v) { return /databases/$(database)/documents/evenements_generations_demo/$(v); }
+    function retraitValide(v,g) {
+      return courante(v,g) && existsAfter(retrait(v))
+        && getAfter(retrait(v)).data == {'generation':get(video(v)).data.generation,'retire':true}
+        && existsAfter(evenement(v)) && getAfter(evenement(v)).data ==
+          {'generation':get(video(v)).data.generation,'retire':true,'at':request.time};
+    }
     function champsVideo(d) { return d.keys().hasAll(['generation','titre']) && d.keys().hasOnly(['generation','titre'])
       && d.generation is int && d.generation > 0 && d.generation <= 1000000
       && d.titre is string && d.titre.size() > 0 && d.titre.size() <= 200; }
@@ -17,14 +25,36 @@ service cloud.firestore {
     function courante(v,g) { return exists(video(v)) && existsAfter(video(v))
       && string(get(video(v)).data.generation) == g
       && string(getAfter(video(v)).data.generation) == g; }
+    function troisiemeVote(v,g) {
+      return courante(v,g) && !exists(retrait(v)) && !exists(evenement(v))
+        && exists(demande(v,g)) && get(demande(v,g)).data.compteur == 2
+        && existsAfter(demande(v,g)) && getAfter(demande(v,g)).data.compteur == 3
+        && !exists(vote(v,g,request.auth.uid)) && existsAfter(vote(v,g,request.auth.uid))
+        && getAfter(vote(v,g,request.auth.uid)).data == {'confirme':true};
+    }
+    match /retraits_generations_demo/{v} {
+      allow get: if admin();
+      allow list: if false;
+      allow create: if admin() && request.resource.data.generation is int
+        && troisiemeVote(v,string(request.resource.data.generation))
+        && retraitValide(v,string(request.resource.data.generation));
+      allow update, delete: if false;
+    }
+    match /evenements_generations_demo/{v} {
+      allow read: if true;
+      allow create: if admin() && request.resource.data.generation is int
+        && troisiemeVote(v,string(request.resource.data.generation))
+        && retraitValide(v,string(request.resource.data.generation));
+      allow update, delete: if false;
+    }
     match /videos_generations_demo/{v} {
       allow get: if admin();
       allow list: if false;
       allow create: if admin() && champsVideo(request.resource.data)
         && request.resource.data.generation == 1 && !exists(generation(v,'1'))
         && versionApres(v,'1',request.resource.data);
-      allow update: if admin() && champsVideo(request.resource.data)
-        && request.resource.data.generation == resource.data.generation + 1
+      allow update: if admin() && champsVideo(request.resource.data) && !exists(retrait(v))
+        && !existsAfter(retrait(v)) && request.resource.data.generation == resource.data.generation + 1
         && !exists(generation(v,string(request.resource.data.generation)))
         && versionApres(v,string(request.resource.data.generation),request.resource.data);
       allow delete: if false;
@@ -40,7 +70,8 @@ service cloud.firestore {
         match /demande/{id} {
           allow get: if admin() && id == 'etat';
           allow list: if false;
-          allow create, update: if admin() && id == 'etat' && courante(v,g)
+          allow create, update: if admin() && id == 'etat' && courante(v,g) && !exists(retrait(v))
+            && (request.resource.data.compteur == 3 ? retraitValide(v,g) : !existsAfter(retrait(v)))
             && request.resource.data.keys().hasOnly(['compteur'])
             && request.resource.data.keys().hasAll(['compteur'])
             && request.resource.data.compteur is int

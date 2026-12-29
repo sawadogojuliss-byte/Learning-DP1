@@ -2,7 +2,7 @@
 // Test isolé : pas de connexion ni d'écriture sur un projet réel.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
-const {doc,collection,getDoc,getDocs,setDoc,updateDoc,deleteDoc,writeBatch,runTransaction}=require('firebase/firestore');
+const {doc,collection,getDoc,getDocs,setDoc,updateDoc,deleteDoc,writeBatch,runTransaction,serverTimestamp,Timestamp}=require('firebase/firestore');
 (async()=>{
  if(!/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST||''))throw Error('émulateur local obligatoire');
  const env=await initializeTestEnvironment({projectId:'demo-generations-quorum',firestore:{rules:fs.readFileSync(path.join(__dirname,'generations-DEMO-NE-PAS-PUBLIER.rules'),'utf8')}});
@@ -14,7 +14,8 @@ const {doc,collection,getDoc,getDocs,setDoc,updateDoc,deleteDoc,writeBatch,runTr
  const demande=(db,g)=>doc(db,'videos_generations_demo','video','generations',String(g),'demande','etat');
  const vote=(db,g,u)=>doc(db,'videos_generations_demo','video','generations',String(g),'votes',u);
  async function editer(db,n,titre){const batch=writeBatch(db),data={generation:n,titre};batch.set(video(db),data);batch.set(gen(db,n),data);return batch.commit();}
- async function confirmer(db,g,u){return runTransaction(db,async tx=>{const [v,d,p]=await Promise.all([tx.get(video(db)),tx.get(demande(db,g)),tx.get(vote(db,g,u))]);if(v.data().generation!==g)throw Error('version modifiée');if(p.exists())return d.data().compteur;const n=(d.exists()?d.data().compteur:0)+1;tx.set(demande(db,g),{compteur:n});tx.set(vote(db,g,u),{confirme:true});return n;});}
+ const retrait=db=>doc(db,'retraits_generations_demo','video'),event=db=>doc(db,'evenements_generations_demo','video');
+ async function confirmer(db,g,u){return runTransaction(db,async tx=>{const [v,d,p]=await Promise.all([tx.get(video(db)),tx.get(demande(db,g)),tx.get(vote(db,g,u))]);if(v.data().generation!==g)throw Error('version modifiée');if(p.exists())return d.data().compteur;const n=(d.exists()?d.data().compteur:0)+1;tx.set(demande(db,g),{compteur:n});tx.set(vote(db,g,u),{confirme:true});if(n===3){tx.set(retrait(db),{generation:g,retire:true});tx.set(event(db),{generation:g,retire:true,at:serverTimestamp()});}return n;});}
  try {
   await assertFails(setDoc(video(a),{generation:1,titre:'Première'}));
   await assertFails(setDoc(gen(a,1),{generation:1,titre:'Première'}));
@@ -38,8 +39,11 @@ const {doc,collection,getDoc,getDocs,setDoc,updateDoc,deleteDoc,writeBatch,runTr
   assert.equal((await getDoc(vote(b,1,'admin-b'))).exists(),false);
   assert.equal(await assertSucceeds(confirmer(a,2,'admin-a')),1);
   assert.equal(await assertSucceeds(confirmer(b,2,'admin-b')),2);
-  assert.equal(await assertSucceeds(confirmer(c,2,'admin-c')),3);
-  await assertFails(confirmer(admin('admin-d'),2,'admin-d'));
+  await assertFails(setDoc(retrait(c),{generation:2,retire:true}));
+  await assertFails(setDoc(event(c),{generation:2,retire:true,at:serverTimestamp()}));
+  const sansEvent=writeBatch(c);sansEvent.set(demande(c,2),{compteur:3});sansEvent.set(vote(c,2,'admin-c'),{confirme:true});sansEvent.set(retrait(c),{generation:2,retire:true});await assertFails(sansEvent.commit());
+  const dateFausse=writeBatch(c);dateFausse.set(demande(c,2),{compteur:3});dateFausse.set(vote(c,2,'admin-c'),{confirme:true});dateFausse.set(retrait(c),{generation:2,retire:true});dateFausse.set(event(c),{generation:2,retire:true,at:Timestamp.fromMillis(0)});await assertFails(dateFausse.commit());
+  assert.equal((await getDoc(demande(a,2))).data().compteur,2);
   await assertFails(editer(a,1,'Première'));
   // Deux éditeurs utilisant la même génération ne peuvent pas écraser
   // silencieusement l'historique : au plus un des deux lots est accepté.
@@ -48,7 +52,14 @@ const {doc,collection,getDoc,getDocs,setDoc,updateDoc,deleteDoc,writeBatch,runTr
   const etat=(await getDoc(video(a))).data(),historique=(await getDoc(gen(a,3))).data();
   assert.deepEqual(etat,historique);assert.equal(etat.generation,3);
   assert.equal(await assertSucceeds(confirmer(c,3,'admin-c')),1);
-  assert.equal((await getDoc(demande(a,2))).data().compteur,3);
-  console.log('Générations fictives : édition atomique, invalidation et nouveau quorum : OK.');
+  assert.equal((await getDoc(demande(a,2))).data().compteur,2);
+  assert.equal(await assertSucceeds(confirmer(a,3,'admin-a')),2);
+  assert.equal(await assertSucceeds(confirmer(b,3,'admin-b')),3);
+  assert.deepEqual((await getDoc(retrait(a))).data(),{generation:3,retire:true});
+  const publicEvent=(await getDoc(event(anon))).data();assert.equal(publicEvent.generation,3);assert.equal(publicEvent.retire,true);assert(publicEvent.at instanceof Timestamp);
+  await assertFails(confirmer(admin('admin-d'),3,'admin-d'));
+  await assertFails(editer(a,4,'Réouverture non autorisée'));
+  await assertFails(updateDoc(event(a),{retire:false}));await assertFails(deleteDoc(retrait(a)));
+  console.log('Générations fictives : édition, quorum et retrait horodaté atomique : OK.');
  }finally{await env.cleanup();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
