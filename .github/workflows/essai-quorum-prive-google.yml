@@ -21,17 +21,35 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - name: Essayer les règles fictives
+      - name: Préparer les dépendances isolées
         shell: bash
         run: |
           set -euo pipefail
-          d=$(mktemp -d)
-          trap 'rm -rf -- "$d"' EXIT
+          d="$RUNNER_TEMP/quorum-demo"
+          mkdir -p "$d"
           printf '%s\n' '{"emulators":{"firestore":{"port":8189},"ui":{"enabled":false}}}' > "$d/firebase.json"
           npm install --prefix "$d/deps" --no-save --no-audit --no-fund firebase-tools@16.0.1 firebase@12.11.0 @firebase/rules-unit-testing@5.0.0 playwright-core@1.66.1
-          export NODE_PATH="$d/deps/node_modules"
-          CHROMIUM_PATH=$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)
-          export CHROMIUM_PATH
-          test -n "$CHROMIUM_PATH" && test -x "$CHROMIUM_PATH"
-          node tools/tester-interface-suppression-tutoriel.cjs
-          "$d/deps/node_modules/.bin/firebase" emulators:exec --project demo-quorum-prive --config "$d/firebase.json" --only firestore "node '$GITHUB_WORKSPACE/tools/tests-firestore/experiences/tester-quorum-prive-demo.cjs' && node '$GITHUB_WORKSPACE/tools/tests-firestore/experiences/tester-generations-demo.cjs' && node '$GITHUB_WORKSPACE/tools/tests-firestore/experiences/tester-revocation-demo.cjs' && node '$GITHUB_WORKSPACE/tools/tests-firestore/experiences/tester-client-prive-roles-demo.cjs' && node '$GITHUB_WORKSPACE/tools/tests-firestore/experiences/tester-ui-prive-roles-demo.cjs'"
+          echo "NODE_PATH=$d/deps/node_modules" >> "$GITHUB_ENV"
+          chrome=$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)
+          test -n "$chrome" && test -x "$chrome"
+          echo "CHROMIUM_PATH=$chrome" >> "$GITHUB_ENV"
+      - name: Tester l'interface seule
+        run: node tools/tester-interface-suppression-tutoriel.cjs
+      - name: Tester les règles et la révocation sur émulateur officiel
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/quorum-demo"
+          "$d/deps/node_modules/.bin/firebase" emulators:exec --project demo-quorum-prive --config "$d/firebase.json" --only firestore "node '$GITHUB_WORKSPACE/tools/tests-firestore/experiences/tester-quorum-prive-demo.cjs' && node '$GITHUB_WORKSPACE/tools/tests-firestore/experiences/tester-generations-demo.cjs' && node '$GITHUB_WORKSPACE/tools/tests-firestore/experiences/tester-revocation-demo.cjs'"
+      - name: Tester le client privé sur émulateur officiel
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/quorum-demo"
+          "$d/deps/node_modules/.bin/firebase" emulators:exec --project demo-quorum-prive --config "$d/firebase.json" --only firestore "node '$GITHUB_WORKSPACE/tools/tests-firestore/experiences/tester-client-prive-roles-demo.cjs'"
+      - name: Tester le client et l'interface sur émulateur officiel
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/quorum-demo"
+          "$d/deps/node_modules/.bin/firebase" emulators:exec --project demo-quorum-prive --config "$d/firebase.json" --only firestore "node '$GITHUB_WORKSPACE/tools/tests-firestore/experiences/tester-ui-prive-roles-demo.cjs'"
