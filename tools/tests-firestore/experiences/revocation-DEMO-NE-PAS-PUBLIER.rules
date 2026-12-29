@@ -54,7 +54,9 @@ service cloud.firestore {
       && string(get(video(v)).data.generation) == g
       && string(getAfter(video(v)).data.generation) == g; }
     function troisiemeVote(v,g) {
-      return courante(v,g) && !exists(retrait(v)) && !exists(evenement(v))
+      // Appelé uniquement pour une création de retrait : ce document n'existe
+      // donc pas avant l'opération. L'événement doit aussi être nouveau.
+      return courante(v,g) && !exists(evenement(v))
         && exists(demande(v,g)) && get(demande(v,g)).data.epoque == epoque() && get(demande(v,g)).data.compteur == 2
         && existsAfter(demande(v,g)) && getAfter(demande(v,g)).data.epoque == epoque() && getAfter(demande(v,g)).data.compteur == 3
         && voteNouveau(v,g) && voteApres(v,g);
@@ -62,15 +64,19 @@ service cloud.firestore {
     match /retraits_generations_demo/{v} {
       allow get: if admin();
       allow list: if false;
+      // Le nouvel événement est obligatoire. Sa propre règle vérifie la forme,
+      // l'horloge et le retrait ; aucune écriture existante ne peut le remplacer.
       allow create: if admin() && request.resource.data.generation is int
         && troisiemeVote(v,string(request.resource.data.generation))
-        && retraitValide(v,string(request.resource.data.generation));
+        && existsAfter(evenement(v));
       allow update, delete: if false;
     }
     match /evenements_generations_demo/{v} {
       allow read: if true;
+      // Exiger un retrait NOUVEAU lie cet événement à la règle de création
+      // ci-dessus, qui vérifie le troisième vote et le compteur atomiquement.
       allow create: if admin() && request.resource.data.generation is int
-        && troisiemeVote(v,string(request.resource.data.generation))
+        && !exists(retrait(v))
         && retraitValide(v,string(request.resource.data.generation));
       allow update, delete: if false;
     }

@@ -53,6 +53,7 @@ const {verifierRetrait}=require('./verifier-lecteurs.cjs');
   await assertFails(getDoc(horloge(anon,'admin-d')));
   await setDoc(horloge(d,'admin-d'),{at:serverTimestamp()});
   const dateServeur=(await getDoc(horloge(d,'admin-d'))).data().at.toDate().toISOString();
+  await assertFails(setDoc(event(d),{generation:1,type:'tutoriel',id:'video',at:dateServeur,publie:0,retire:1,titre:'',url:''}));
   const mauvaiseVideo=writeBatch(d);mauvaiseVideo.set(demande(d),{epoque:2,compteur:3});mauvaiseVideo.set(vote(d,'admin-d'),{confirme:true,epoque:2});mauvaiseVideo.set(retrait(d),{generation:1,retire:true});mauvaiseVideo.set(event(d),{generation:1,type:'tutoriel',id:'autre',at:dateServeur,publie:0,retire:1,titre:'',url:''});await assertFails(mauvaiseVideo.commit());
   const sansEvenement=writeBatch(d);sansEvenement.set(demande(d),{epoque:2,compteur:3});sansEvenement.set(vote(d,'admin-d'),{confirme:true,epoque:2});sansEvenement.set(retrait(d),{generation:1,retire:true});await assertFails(sansEvenement.commit());
   const fauxTemps=writeBatch(d);fauxTemps.set(demande(d),{epoque:2,compteur:3});fauxTemps.set(vote(d,'admin-d'),{confirme:true,epoque:2});fauxTemps.set(retrait(d),{generation:1,retire:true});fauxTemps.set(event(d),{generation:1,type:'tutoriel',id:'video',at:'2099-01-01T00:00:00.000Z',publie:0,retire:1,titre:'',url:''});await assertFails(fauxTemps.commit());
