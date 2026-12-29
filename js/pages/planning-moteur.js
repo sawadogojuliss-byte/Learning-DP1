@@ -322,7 +322,7 @@ function trajetRetire(dayIndex, id) {
         var ov = v3FindOverride(id, dayIndex);
         if (ov && ov.deleted) return true;
     }
-    if (typeof holidayDroppedIds === 'function') {
+    if (!holidayBypass && typeof holidayMode === 'function' && holidayMode(dayIndex) === 'light' && typeof holidayDroppedIds === 'function') {
         var dropped = holidayDroppedIds(dayIndex) || [];
         if (dropped.indexOf(id) !== -1) return true;
     }
@@ -741,7 +741,7 @@ function emploiFaitsSignature() {
             return p ? { id: p.id, text: p.text, done: !!p.done } : null;
         }),
         iaPlans: typeof iaPlans !== 'undefined' ? iaPlans : {},
-        reglesPlanning: '20261019a',
+        reglesPlanning: '20261211a',
         customEvents: liste(typeof customEvents !== 'undefined' ? customEvents.filter(function (e) { return e && !e.date; }) : [], function (e) {
             if (!e || e.date || e.id === 'boite-garde') return null;
             return {
@@ -2050,7 +2050,7 @@ function planningCompleterPages(events, dayIndex, wakeupTime, bedtime) {
     var bed = planningMinutes(bedtime);
     if (bed <= wake) bed += 1440;
     planningManquesDuJour(list, dayIndex).forEach(function (bloc) {
-        if (typeof holidayMode === 'function' && holidayMode(dayIndex) === 'light' &&
+        if (!holidayBypass && typeof holidayMode === 'function' && holidayMode(dayIndex) === 'light' &&
             typeof holidayDroppedIds === 'function' && holidayDroppedIds(dayIndex).indexOf(bloc.id) !== -1) return;
         if (bloc.type === 'activity') {
             /* Une activité choisie ne se recrée pas dans un trou arbitraire
@@ -2311,10 +2311,17 @@ function academicGapBlocks(start, end, dayIndex, seq) {
     return blocks;
 }
 
-function normalDayEvents(dayIndex) {
+function normalDayEvents(dayIndex, date) {
+    var precedent = holidayBypass;
     holidayBypass = true;
-    try { return generateDayEvents(dayIndex); }
-    finally { holidayBypass = false; }
+    /* Une date explicite évite de lire ou de contaminer le cache figé
+       avec un planning calculé sans tenir compte du jour férié. */
+    try {
+        var cible = date instanceof Date && !isNaN(date.getTime()) ? date :
+            (typeof holidayDateDuJour === 'function' ? holidayDateDuJour(dayIndex, 0) : getWeekDates(new Date())[dayIndex].date);
+        return generateDayEvents(dayIndex, cible);
+    }
+    finally { holidayBypass = precedent; }
 }
 
 // Ordonnancement : les créneaux fixes/fixés gardent leur heure, les créneaux
