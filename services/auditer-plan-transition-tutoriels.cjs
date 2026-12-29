@@ -13,6 +13,15 @@ function auditer(options){
  const ordrePlan=new Map(plan.ordres.map(x=>[x.document.id,x.document]));
  const affectes=new Set(options.affectations.map(x=>x.id));
  const anomalies=[];
+ // Le plan reconstruit des documents limités, il ne recopie pas toutes les
+ // métadonnées. Signaler les champs absents sans recopier leurs valeurs.
+ for(const e of actuels.values()){
+  const ordre=Array.isArray(e.ordreVideos);
+  const retenus=new Set(ordre ? ['type','id','at','section','ordreVideos'] :
+   e.retire ? ['type','id','at','publie','retire'] : ['type','id','at','titre','section','url','publie','retire']);
+  const champs=Object.keys(e).filter(cle=>!retenus.has(cle)).sort();
+  if(champs.length)anomalies.push({type:'champs-non-repris',id:e.id,champs});
+ }
  for(const e of actuels.values()){
   if(!e.id.startsWith('ordresection_')||!Array.isArray(e.ordreVideos))continue;
   const cible=ordrePlan.get(e.id);

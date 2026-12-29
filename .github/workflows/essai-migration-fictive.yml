@@ -26,6 +26,8 @@ jobs:
         run: |
           set -euo pipefail
           node tools/tester-verification-transition-tutoriels.cjs
+          node tools/tester-audit-transition-tutoriels.cjs
+          node tools/tester-plan-transition-tutoriels.cjs
           node tools/tester-plan-migration-tutoriels.cjs
           node tools/tester-audit-caches-tutoriels.cjs
           node tools/tester-fusion-identifiants-tutoriels.cjs

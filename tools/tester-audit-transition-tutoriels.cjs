@@ -16,6 +16,14 @@ assert.deepEqual(auditer(inverse),resultat);
 // « INTRO » ne produit pas la même clé en français et en turc.
 const locale=auditer({...options,evenementsFirestore:[video('a',1,'INTRO')],affectations:[{id:'a',numero:0}]});
 assert(locale.anomalies.some(x=>x.type==='section-cle-depend-de-langue'));
+// Les champs non recopiés doivent être visibles dans le rapport, sans valeurs.
+const avecMetadonnees={...video('a',1),nom:'Nom fictif confidentiel',description:'Texte fictif confidentiel'};
+const metadonnees=auditer({...options,evenementsFirestore:[avecMetadonnees],affectations:[{id:'a',numero:0}]});
+assert.deepEqual(metadonnees.anomalies.find(x=>x.type==='champs-non-repris'),{type:'champs-non-repris',id:'a',champs:['description','nom']});
+assert(!JSON.stringify(metadonnees).includes('fictif confidentiel'));
+const retrait={type:'tutoriel',id:'r',at:date(2),publie:0,retire:1,titre:'',url:''};
+const auditRetrait=auditer({...options,evenementsFirestore:[retrait],affectations:[{id:'r',numero:0}]});
+assert.deepEqual(auditRetrait.anomalies.find(x=>x.type==='champs-non-repris').champs,['titre','url']);
 assert.throws(()=>auditer({...options,inventaireComplet:false}),/sources-ou-horloge-incompletes/);
 assert.throws(()=>auditer({...options,historiqueComplet:false}),/historique-incomplet/);
 assert.throws(()=>auditer({...options,evenementsFirestore:[video('a',1),{...video('a',1),titre:'Différent'}]}),/evenements-ex-aequo/);
