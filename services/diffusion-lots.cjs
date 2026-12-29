@@ -20,13 +20,23 @@ function verifierTexte(x, max, erreur) {
 function creerService({depot, fournisseur, verifierEligibilite, horloge} = {}) {
   if (!depot || typeof depot.transaction !== 'function' || !fournisseur || typeof fournisseur.quotaRestant !== 'function'
       || typeof fournisseur.envoyer !== 'function' || typeof verifierEligibilite !== 'function' || typeof horloge !== 'function') throw new Error('service-indisponible');
+  function messageValide(m) {
+    if (!m || typeof m !== 'object') throw new Error('message-invalide');
+    return {sujet:verifierTexte(m.sujet,180,'message-invalide'),texte:verifierTexte(m.texte,100000,'message-invalide'),html:verifierTexte(m.html,400000,'message-invalide')};
+  }
   async function enregistrer(campagne) {
     if (!campagne || campagne.listeComplete !== true || campagne.confirmee !== true || !Array.isArray(campagne.destinataires)) throw new Error('campagne-non-confirmee-ou-liste-incomplete');
     const id=verifierTexte(campagne.id,128,'campagne-invalide');
     if (id !== id.trim()) throw new Error('campagne-invalide');
-    const sujet=verifierTexte(campagne.sujet,180,'message-invalide');
-    const texte=verifierTexte(campagne.texte,100000,'message-invalide');
-    const html=verifierTexte(campagne.html,400000,'message-invalide');
+    const type=campagne.type === undefined ? 'annonce' : campagne.type;
+    const mode=campagne.mode === undefined ? 'commun' : campagne.mode;
+    if (!['annonce','tutoriel','reponse','autre'].includes(type) || !['commun','personnalise','recontrole'].includes(mode)) throw new Error('type-ou-mode-invalide');
+    // Les tutoriels doivent être recomposés après revérification des vues ;
+    // une réponse privée ne doit jamais être diffusée à plusieurs personnes.
+    if (type==='tutoriel' && mode!=='recontrole') throw new Error('recontrole-tutoriel-requis');
+    if (type==='reponse' && mode!=='personnalise') throw new Error('reponse-individuelle-requise');
+    if (mode==='recontrole' && typeof fournisseur.preparerMessage!=='function') throw new Error('composition-indisponible');
+    const message=mode==='commun' ? messageValide(campagne) : null;
     const ids=new Set(), emails=new Set(), destinataires=[];
     campagne.destinataires.forEach(d=>{
       if (!d || typeof d.id !== 'string' || !d.id.trim() || d.id !== d.id.trim() || d.id.length > 128 || ids.has(d.id) || typeof d.autorise !== 'boolean') throw new Error('destinataire-invalide');
@@ -35,9 +45,11 @@ function creerService({depot, fournisseur, verifierEligibilite, horloge} = {}) {
       const email=typeof d.email === 'string'?d.email.trim().toLowerCase():'';
       if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || emails.has(email)) throw new Error('adresse-invalide-ou-dupliquee');
       emails.add(email);
-      destinataires.push({id:d.id,email,etat:'attente',tentativeLe:null});
+      const contenu=mode==='personnalise' ? messageValide(d.message) : null;
+      destinataires.push({id:d.id,email,message:contenu,etat:'attente',tentativeLe:null});
     });
-    const nouveau={id,sujet,texte,html,destinataires};
+    if (type==='reponse' && destinataires.length!==1) throw new Error('reponse-individuelle-requise');
+    const nouveau={id,type,mode,message,destinataires};
     return depot.transaction(etat=>{
       if (!etat || !Array.isArray(etat.campagnes)) throw new Error('stockage-invalide');
       if (etat.campagnes.some(c=>c.id === id)) throw new Error('campagne-existante');
@@ -50,7 +62,10 @@ function creerService({depot, fournisseur, verifierEligibilite, horloge} = {}) {
       if (!etat || !Array.isArray(etat.campagnes)) throw new Error('stockage-invalide');
       const tentatives=[]; let enAttente=false, aVerifier=false;
       for (const c of etat.campagnes) {
-        if (!Array.isArray(c.destinataires)) throw new Error('stockage-invalide');
+        if (!Array.isArray(c.destinataires) || !['annonce','tutoriel','reponse','autre'].includes(c.type)
+            || !['commun','personnalise','recontrole'].includes(c.mode)
+            || (c.type==='tutoriel' && c.mode!=='recontrole')
+            || (c.type==='reponse' && (c.mode!=='personnalise' || c.destinataires.length!==1))) throw new Error('stockage-invalide');
         for (const d of c.destinataires) {
           if (!['attente','reserve','accepte','refuse','resultat_inconnu','ignore'].includes(d.etat)) throw new Error('stockage-invalide');
           if (d.etat !== 'attente') {
@@ -69,7 +84,7 @@ function creerService({depot, fournisseur, verifierEligibilite, horloge} = {}) {
         const d=c.destinataires.find(x=>x.etat==='attente');
         if (d) {
           d.etat='reserve';d.tentativeLe=maintenant;
-          return {statut:'reserve',campagneId:c.id,destinataireId:d.id,email:d.email,sujet:c.sujet,texte:c.texte,html:c.html,tentativeLe:maintenant};
+          return {statut:'reserve',campagneId:c.id,type:c.type,mode:c.mode,destinataireId:d.id,email:d.email,message:c.mode==='commun'?copier(c.message):copier(d.message),tentativeLe:maintenant};
         }
       }
       return {statut:'termine'};
@@ -96,12 +111,19 @@ function creerService({depot, fournisseur, verifierEligibilite, horloge} = {}) {
       try {
         // La préférence peut avoir changé depuis la création de la campagne.
         // Une réponse incertaine interrompt ce destinataire sans envoi.
-        const eligible=await verifierEligibilite({id:r.destinataireId,email:r.email});
+        const eligible=await verifierEligibilite({id:r.destinataireId,email:r.email,type:r.type});
         if (eligible === false) resultat='ignore';
         else if (eligible !== true) resultat='resultat_inconnu';
         else {
-          const reponse=await fournisseur.envoyer({to:r.email,sujet:r.sujet,texte:r.texte,html:r.html});
-          resultat=reponse && reponse.accepte===true?'accepte':reponse && reponse.refuse===true && reponse.certain===true?'refuse':'resultat_inconnu';
+          // L'adaptateur serveur recompose après lecture fiable et actuelle des
+          // vues ; null signifie qu'aucune vidéo ne reste à annoncer.
+          const brut=r.mode==='recontrole' ? await fournisseur.preparerMessage({campagneId:r.campagneId,destinataireId:r.destinataireId,email:r.email,type:r.type}) : r.message;
+          if (brut===null && r.mode==='recontrole') resultat='ignore';
+          else {
+            const m=messageValide(brut);
+            const reponse=await fournisseur.envoyer({to:r.email,sujet:m.sujet,texte:m.texte,html:m.html});
+            resultat=reponse && reponse.accepte===true?'accepte':reponse && reponse.refuse===true && reponse.certain===true?'refuse':'resultat_inconnu';
+          }
         }
       } catch (_) { resultat='resultat_inconnu'; }
       // Si ce stockage échoue ou si le worker s'arrête, la réservation reste
