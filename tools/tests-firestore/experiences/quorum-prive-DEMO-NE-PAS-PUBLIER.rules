@@ -14,6 +14,14 @@ service cloud.firestore {
     function vote(v,u) { return /databases/$(database)/documents/demandes_prive_demo/$(v)/votes/$(u); }
     function retrait(v) { return /databases/$(database)/documents/retraits_prives_demo/$(v); }
     function evenement(v) { return /databases/$(database)/documents/publie_demo/$( 'retrait_' + v ); }
+    function horloge(uid) { return /databases/$(database)/documents/horloges_prive_demo/$(uid); }
+    function deux(n) { return n < 10 ? '0' + string(n) : string(n); }
+    function trois(n) { return n < 10 ? '00' + string(n) : (n < 100 ? '0' + string(n) : string(n)); }
+    function iso(t) {
+      return string(t.year()) + '-' + deux(t.month()) + '-' + deux(t.day())
+        + 'T' + deux(t.hours()) + ':' + deux(t.minutes()) + ':' + deux(t.seconds() % 60)
+        + '.' + trois(t.toMillis() % 1000) + 'Z';
+    }
     function videoActive(v,version) {
       return exists(video(v)) && get(video(v)).data.actif == true
         && get(video(v)).data.version == version;
@@ -37,8 +45,21 @@ service cloud.firestore {
         && e.keys().hasOnly(['type','id','at','version','retire','publie','titre','url'])
         && e.type == 'tutoriel' && e.id == v && e.version == version
         && e.retire == 1 && e.publie == 0 && e.titre == '' && e.url == ''
-        && e.at is string && e.at.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$')
+        && exists(horloge(request.auth.uid))
+        && get(horloge(request.auth.uid)).data.at is timestamp
+        && get(horloge(request.auth.uid)).data.at <= request.time
+        && get(horloge(request.auth.uid)).data.at >= request.time - duration.value(30, 's')
+        && e.at is string && e.at == iso(get(horloge(request.auth.uid)).data.at)
         && e.at > version;
+    }
+    match /horloges_prive_demo/{uid} {
+      allow get: if admin() && request.auth.uid == uid;
+      allow list: if false;
+      allow create, update: if admin() && request.auth.uid == uid
+        && request.resource.data.keys().hasAll(['at'])
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time;
+      allow delete: if false;
     }
     match /catalogue_prive_demo/{videoId} {
       allow read: if admin();

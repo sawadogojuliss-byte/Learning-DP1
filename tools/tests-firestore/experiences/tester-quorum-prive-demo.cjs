@@ -2,7 +2,7 @@
 /* Émulateur local et identités fictives exclusivement. Ce n'est pas le site. */
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
-const {doc,getDoc,getDocs,collection,setDoc,updateDoc,deleteDoc,writeBatch,runTransaction}=require('firebase/firestore');
+const {doc,getDoc,getDocs,collection,setDoc,updateDoc,deleteDoc,writeBatch,runTransaction,serverTimestamp,Timestamp}=require('firebase/firestore');
 const local=s=>/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(s||'');
 (async()=>{
  if(!local(process.env.FIRESTORE_EMULATOR_HOST))throw Error('émulateur local obligatoire');
@@ -14,17 +14,18 @@ const local=s=>/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(s||'');
  const intrus=admin('intrus'),anonyme=env.unauthenticatedContext().firestore();
  const nonVerifie=env.authenticatedContext('admin-a',{...claims,email_verified:false}).firestore();
  const autreProvider=env.authenticatedContext('admin-a',{email_verified:true,firebase:{sign_in_provider:'anonymous'}}).firestore();
- const video='video-fictive',version='2026-01-01T00:00:00.000Z',dateRetrait='2026-01-02T00:00:00.000Z';
- const counter=(db,id=video)=>doc(db,'demandes_prive_demo',id),vote=(db,uid,id=video)=>doc(db,'demandes_prive_demo',id,'votes',uid),retrait=(db,id=video)=>doc(db,'retraits_prives_demo',id),publie=(db,id=video)=>doc(db,'publie_demo','retrait_'+id);
- const evenement=id=>({type:'tutoriel',id,at:dateRetrait,version,retire:1,publie:0,titre:'',url:''});
+ const video='video-fictive',version='2026-01-01T00:00:00.000Z';
+ const counter=(db,id=video)=>doc(db,'demandes_prive_demo',id),vote=(db,uid,id=video)=>doc(db,'demandes_prive_demo',id,'votes',uid),retrait=(db,id=video)=>doc(db,'retraits_prives_demo',id),publie=(db,id=video)=>doc(db,'publie_demo','retrait_'+id),horloge=(db,uid)=>doc(db,'horloges_prive_demo',uid);
+ const evenement=(id,at)=>({type:'tutoriel',id,at,version,retire:1,publie:0,titre:'',url:''});
  const payload={id:video,version,retire:true};
  async function confirmer(db,uid,id=video){
+  await setDoc(horloge(db,uid),{at:serverTimestamp()});
   return runTransaction(db,async tx=>{
-   const [s,v]=await Promise.all([tx.get(counter(db,id)),tx.get(vote(db,uid,id))]);
+   const [s,v,h]=await Promise.all([tx.get(counter(db,id)),tx.get(vote(db,uid,id)),tx.get(horloge(db,uid))]);
    if(v.exists())return {compteur:s.data().compteur,deja:true};
    const n=s.exists()?s.data().compteur+1:1;
    tx.set(vote(db,uid,id),{version});tx.set(counter(db,id),{version,compteur:n});
-   if(n===3){tx.set(retrait(db,id),{id,version,retire:true});tx.set(publie(db,id),evenement(id));}
+   if(n===3){tx.set(retrait(db,id),{id,version,retire:true});tx.set(publie(db,id),evenement(id,h.data().at.toDate().toISOString()));}
    return {compteur:n,deja:false};
   });
  }
@@ -37,8 +38,10 @@ const local=s=>/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(s||'');
   await assertFails(setDoc(counter(a),{version,compteur:1})); // compteur sans vote
   await assertFails(setDoc(vote(a,'admin-a'),{version})); // vote sans compteur
   await assertFails(setDoc(retrait(a),payload)); // pas de quorum
-  await assertFails(setDoc(publie(a),evenement(video))); // retrait public direct interdit
-  await assertFails(setDoc(doc(a,'publie_demo','contournement'),{...evenement(video),retire:0,publie:1}));
+  await assertFails(setDoc(publie(a),evenement(video,'2026-01-02T00:00:00.000Z'))); // retrait public direct interdit
+  await assertFails(setDoc(doc(a,'publie_demo','contournement'),{...evenement(video,'2026-01-02T00:00:00.000Z'),retire:0,publie:1}));
+  await assertFails(setDoc(horloge(c,'admin-a'),{at:serverTimestamp()}));
+  await assertFails(setDoc(horloge(c,'admin-c'),{at:Timestamp.fromMillis(0)}));
   const forge=writeBatch(a);forge.set(counter(a),{version,compteur:1});forge.set(vote(a,'admin-b'),{version});await assertFails(forge.commit());
   const faux=writeBatch(a);faux.set(counter(a),{version:'autre',compteur:1});faux.set(vote(a,'admin-a'),{version:'autre'});await assertFails(faux.commit());
   assert.deepEqual(await assertSucceeds(confirmer(a,'admin-a')),{compteur:1,deja:false});
@@ -50,11 +53,18 @@ const local=s=>/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(s||'');
   assert.deepEqual(await assertSucceeds(confirmer(b,'admin-b')),{compteur:2,deja:false});
   const sansRetrait=writeBatch(c);sansRetrait.set(vote(c,'admin-c'),{version});sansRetrait.set(counter(c),{version,compteur:3});await assertFails(sansRetrait.commit());
   await assertFails(setDoc(retrait(c),payload));
-  const fauxRetrait=writeBatch(c);fauxRetrait.set(vote(c,'admin-c'),{version});fauxRetrait.set(counter(c),{version,compteur:3});fauxRetrait.set(retrait(c),{...payload,id:'autre'});fauxRetrait.set(publie(c),evenement(video));await assertFails(fauxRetrait.commit());
+  await assertSucceeds(setDoc(horloge(c,'admin-c'),{at:serverTimestamp()}));
+  const dateCertifiee=(await assertSucceeds(getDoc(horloge(c,'admin-c')))).data().at.toDate().toISOString();
+  const fauxRetrait=writeBatch(c);fauxRetrait.set(vote(c,'admin-c'),{version});fauxRetrait.set(counter(c),{version,compteur:3});fauxRetrait.set(retrait(c),{...payload,id:'autre'});fauxRetrait.set(publie(c),evenement(video,dateCertifiee));await assertFails(fauxRetrait.commit());
   const sansPublic=writeBatch(c);sansPublic.set(vote(c,'admin-c'),{version});sansPublic.set(counter(c),{version,compteur:3});sansPublic.set(retrait(c),payload);await assertFails(sansPublic.commit());
-  const datePasse=writeBatch(c);datePasse.set(vote(c,'admin-c'),{version});datePasse.set(counter(c),{version,compteur:3});datePasse.set(retrait(c),payload);datePasse.set(publie(c),{...evenement(video),at:version});await assertFails(datePasse.commit());
+  const datePasse=writeBatch(c);datePasse.set(vote(c,'admin-c'),{version});datePasse.set(counter(c),{version,compteur:3});datePasse.set(retrait(c),payload);datePasse.set(publie(c),evenement(video,version));await assertFails(datePasse.commit());
+  const dateFuture=writeBatch(c);dateFuture.set(vote(c,'admin-c'),{version});dateFuture.set(counter(c),{version,compteur:3});dateFuture.set(retrait(c),payload);dateFuture.set(publie(c),evenement(video,'2099-12-31T23:59:59.000Z'));await assertFails(dateFuture.commit());
+  await env.withSecurityRulesDisabled(async ctx=>{await setDoc(horloge(ctx.firestore(),'admin-c'),{at:Timestamp.fromMillis(Date.now()-120000)});});
+  const dateExpiree=(await getDoc(horloge(c,'admin-c'))).data().at.toDate().toISOString();
+  const horlogeExpiree=writeBatch(c);horlogeExpiree.set(vote(c,'admin-c'),{version});horlogeExpiree.set(counter(c),{version,compteur:3});horlogeExpiree.set(retrait(c),payload);horlogeExpiree.set(publie(c),evenement(video,dateExpiree));await assertFails(horlogeExpiree.commit());
   assert.deepEqual(await assertSucceeds(confirmer(d,'admin-d')),{compteur:3,deja:false});
-  assert.deepEqual((await assertSucceeds(getDoc(publie(anonyme)))).data(),evenement(video));
+  const dateServeur=(await assertSucceeds(getDoc(horloge(d,'admin-d')))).data().at.toDate().toISOString();
+  assert.deepEqual((await assertSucceeds(getDoc(publie(anonyme)))).data(),evenement(video,dateServeur));
   await assertFails(updateDoc(publie(a),{retire:0}));await assertFails(deleteDoc(publie(a)));
   assert.equal((await assertSucceeds(getDoc(counter(c)))).data().compteur,3);
   assert.deepEqual((await assertSucceeds(getDoc(retrait(c)))).data(),payload);
