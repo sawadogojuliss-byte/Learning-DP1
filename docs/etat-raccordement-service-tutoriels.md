@@ -126,3 +126,6 @@ Un deuxième essai local, avec Wrangler 4.50.0 et Firebase Admin 13.6.0, ne dém
 
 ### Vérification complémentaire de cohérence des sections
 Le plan refuse désormais deux libellés de sections qui produisent la même clé après passage en minuscules mais ne sont pas strictement identiques : le service expérimental compare en effet les libellés strictement et un tel regroupement rendrait l'index inutilisable. Les deux ordres d'inventaire et les suites de planification/audit ont réussi en local. Cette vérification reste préparatoire : les données réelles et le gel d'écriture n'ont pas été obtenus et aucun document n'a été migré.
+
+### Simulation atomique de migration
+`tools/tests-firestore/tester-migration-fictive.cjs` utilise exclusivement des données codées en dur, un projet `demo-migration-fictive` et exige un émulateur local. Sur Fireemu, l'initialisation d'une petite destination vide, l'arrêt sans écritures partielles en cas de collision, le refus d'une seconde initialisation et une publication ultérieure conservant le décor ont réussi. Ce banc n'est pas un outil de migration réelle : il n'inventorie ni ne sauvegarde la production, ne gèle pas les écritures et ne vérifie ni les règles ni les limites d'une migration volumineuse. Workflow séparé `essai-migration-fictive.yml` prévu pour l'émulateur officiel.
