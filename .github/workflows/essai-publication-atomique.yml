@@ -29,12 +29,13 @@ jobs:
           trap 'rm -rf -- "$d"' EXIT
           unzip -tq livrables/essais-firebase-officiels-v5-NE-PAS-PUBLIER.zip
           unzip -q livrables/essais-firebase-officiels-v5-NE-PAS-PUBLIER.zip -d "$d/site"
-          cp services/publication-atomique-experience.cjs services/ordre-reconciliation.cjs services/decors-planifier-publication.cjs services/stockage-suppression-ordre-experience.cjs "$d/site/services/"
-          cp tools/tests-firestore/publication-atomique-experience.cjs tools/tests-firestore/suppression-ordre-experience.cjs "$d/site/tools/tests-firestore/"
+          cp services/publication-atomique-experience.cjs services/ordre-reconciliation.cjs services/decors-planifier-publication.cjs services/stockage-suppression-ordre-experience.cjs services/api-tutoriels-securisee.cjs "$d/site/services/"
+          cp tools/tests-firestore/publication-atomique-experience.cjs tools/tests-firestore/suppression-ordre-experience.cjs tools/tests-firestore/tester-raccord-integre.cjs "$d/site/tools/tests-firestore/"
           printf '%s\n' '{"emulators":{"firestore":{"port":8189},"ui":{"enabled":false}}}' > "$d/firebase.json"
           npm install --prefix "$d/deps" --no-save --no-audit --no-fund firebase-tools@16.0.1 firebase-admin@14.7.0
           export NODE_PATH="$d/deps/node_modules"
           cd "$d"
           "$d/deps/node_modules/.bin/firebase" emulators:exec --project demo-publication-atomique --config "$d/firebase.json" --only firestore "node '$d/site/tools/tests-firestore/publication-atomique-experience.cjs'"
           "$d/deps/node_modules/.bin/firebase" emulators:exec --project demo-suppression-ordre --config "$d/firebase.json" --only firestore "node '$d/site/tools/tests-firestore/suppression-ordre-experience.cjs'"
+          "$d/deps/node_modules/.bin/firebase" emulators:exec --project demo-raccord-integre --config "$d/firebase.json" --only firestore "node '$d/site/tools/tests-firestore/tester-raccord-integre.cjs'"
           echo 'Expériences fictives terminées : aucune publication ni aucun envoi.'
