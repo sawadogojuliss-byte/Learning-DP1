@@ -15,14 +15,26 @@ const {creerService}=require('../../services/publication-atomique-experience.cjs
  const plan=preparer(source);assert.equal(plan.pretPourMigration,false);
  const writes=[...plan.catalogue.map(x=>['tutoriel_catalogue_prive',x.cle,x.document]),...plan.retraits.map(x=>['tutoriel_catalogue_prive',x.cle,x.document]),...plan.ordres.map(x=>['tutoriel_ordre_prive',x.cle,x.document]),...plan.decors.map(x=>['tutoriel_decors',x.cle,x.document]),['tutoriel_decors_registre','compteur',plan.compteur]];
  const refs=writes.map(([collection,id])=>db.collection(collection).doc(id));
+ const collections=[...new Set(writes.map(([nom])=>nom))];
  async function simulation(){
   return db.runTransaction(async tx=>{
-   const snapshots=await Promise.all(refs.map(ref=>tx.get(ref)));
-   if(snapshots.some(s=>s.exists))throw Error('destination-non-vide');
+   // Tester toute collection et pas uniquement les clés prévues : un document
+   // inattendu doit aussi empêcher l'initialisation, avant toute écriture.
+   const scans=await Promise.all(collections.map(nom=>tx.get(db.collection(nom).limit(1))));
+   if(scans.some(s=>!s.empty))throw Error('destination-non-vide');
    writes.forEach(([, ,doc],i)=>tx.create(refs[i],doc));
   });
  }
  try{
+  // Toute clé hors plan, dans chacune des collections, bloque le lot entier.
+  for(const nom of collections){
+   const inconnu=db.collection(nom).doc('document-inattendu-fictif');
+   await inconnu.create({id:'document-inattendu-fictif'});
+   await assert.rejects(simulation(),/destination-non-vide/);
+   for(const ref of refs)assert.equal((await ref.get()).exists,false);
+   assert.deepEqual((await inconnu.get()).data(),{id:'document-inattendu-fictif'});
+   await inconnu.delete();
+  }
   // Conflit préexistant : le lot entier doit rester inchangé.
   await refs[refs.length-1].create({schema:1,prochain:99});
   await assert.rejects(simulation(),/destination-non-vide/);
