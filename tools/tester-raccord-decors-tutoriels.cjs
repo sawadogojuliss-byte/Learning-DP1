@@ -31,8 +31,10 @@ const root = path.resolve(__dirname, '..');
       assert.equal(await page.locator('[data-tuto-decor-partage]').count(),12);
       const image = async id => page.locator(`[data-tuto-ouvrir="${id}"]`).evaluate(el=>el.style.backgroundImage);
       const original = await image('v04');
-      assert.match(original, /146, 62, 104|#923e68/i, 'palette rose réellement appliquée');
-      assert.match(await image('v05'), /100, 75, 140|#644b8c/i, 'palette violette réellement appliquée');
+      assert.match(await image('v00'), /9, 108, 83|#096c53/i, 'premier vert de la capture');
+      assert.match(await image('v01'), /26, 120, 97|#1a7861/i, 'deuxième vert de la capture');
+      assert.match(await image('v02'), /52, 123, 96|#347b60/i, 'troisième vert de la capture');
+      assert.match(await image('v03'), /9, 110, 88|#096e58/i, 'quatrième vert de la capture');
       assert.equal(new Set(await page.locator('[data-tuto-ouvrir]').evaluateAll(xs=>xs.map(x=>x.style.backgroundImage))).size,12);
       const videosMail=videos.map(v=>({id:v.id,titre:v.titre,description:'Description fictive.',descriptionValidee:true,publie:true,retire:false}));
       const etats=Object.fromEntries(videos.map(v=>[v.id, v.id==='v04'?'non_vu':'vu']));
@@ -59,8 +61,16 @@ const root = path.resolve(__dirname, '..');
       await page.evaluate(() => { try {StudyplanTutorielDecorsInterface.installer([{id:'x',numero:0},{id:'y',numero:0}]);} catch(e) {window.erreurDecor=e.message;} });
       assert.equal(await page.evaluate(()=>window.erreurDecor),'affectations-dupliquees');
       assert.equal(await page.locator('.tuto-video video').count(),1);
+      // Les administrateurs gardent les couleurs de leur interface d'origine.
+      await page.evaluate(()=>{window.boiteEstAdmin=()=>true;tutorielRendre();});
+      assert.equal(await page.locator('[data-tuto-decor-partage]').count(),0);
+      const adminAvant=await page.locator('[data-tuto-ouvrir="v00"]').evaluate(el=>getComputedStyle(el).backgroundImage);
+      await page.evaluate(()=>StudyplanTutorielDecorsInterface.reinitialiser());
+      assert.equal(await page.locator('[data-tuto-ouvrir="v00"]').evaluate(el=>getComputedStyle(el).backgroundImage),adminAvant);
+      await page.evaluate(a=>{window.boiteEstAdmin=()=>false;tutorielRendre();StudyplanTutorielDecorsInterface.installer(a);},affectations);
+      assert.equal(await image('v04'),original,'retour utilisateur : couleur conservée');
       await page.close();
-      console.log(width + ' px : décors site/mail identiques, filtres, ordre et lecteur OK');
+      console.log(width + ' px : verts site/mail, couleurs admin, filtres, ordre et lecteur OK');
     }
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});

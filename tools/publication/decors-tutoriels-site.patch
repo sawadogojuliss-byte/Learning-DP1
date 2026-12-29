@@ -62,7 +62,7 @@
      "style_v2.css",
 --- /dev/null
 +++ b/js/services/tutoriel-decors.js
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,72 @@
 +/* Décors partagés entre catalogue et mails. Aucune lecture réseau.
 +   Les affectations doivent être conservées par une source commune : ne jamais
 +   les recalculer à partir d'une liste filtrée ou personnalisée. */
@@ -71,16 +71,17 @@
 +    else root.StudyplanTutorielDecors = factory();
 +})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
 +    'use strict';
-+    // Fonds foncés pour garder les libellés blancs lisibles, dont rose et violet.
++    // Palette publique verte de la page Tutoriel ; les quatre premiers
++    // mélanges reprennent les couleurs de l'aperçu existant.
 +    var palettes = [
-+        ['#093f3c','#08785d','#1c4d67','#76e4b9'],
-+        ['#1c3857','#416c88','#173d52','#9dbce3'],
-+        ['#49334b','#86516d','#4f526e','#e2beae'],
-+        ['#414a36','#8a6b40','#33564e','#f2d89c'],
-+        ['#49243b','#923e68','#594058','#ffafd0'],
-+        ['#30264e','#644b8c','#42335e','#ccb5ff'],
-+        ['#1e4046','#276b75','#34476a','#a2e6de'],
-+        ['#4c3434','#885444','#504158','#ffd0a5']
++        ['#073f35','#096c53','#0e5a52','#78e4b943',78],
++        ['#10473c','#1a7861','#315e5a','#8dd8bc42',80],
++        ['#204e41','#347b60','#246451','#a9debd45',80],
++        ['#10483c','#096e58','#2a635b','#75dfb642',80],
++        ['#0c493b','#25765a','#285e4d','#98e2bc42',76],
++        ['#164a40','#24735e','#165b55','#8fddc142',82],
++        ['#15463a','#2d7056','#20594c','#a4dfb842',75],
++        ['#0d443d','#16705d','#305d53','#7edbb842',84]
 +    ];
 +    function verifierNumero(n) {
 +        if (!Number.isSafeInteger(n) || n < 0 || n > 14399) throw new Error('numero-decor-invalide');
@@ -116,12 +117,13 @@
 +        var p = palettes[numero % palettes.length], tour = Math.floor(numero / palettes.length);
 +        // La variation de direction et de point lumineux évite une répétition
 +        // exacte après épuisement de la palette, sans garantir une perception unique.
-+        var angle = (135 + (tour * 37) % 360) % 360;
-+        var x = 62 + (tour * 7) % 30, y = 6 + (tour * 11) % 24;
-+        var stop = 46 + (tour * 13) % 25;
++        var angle = tour === 0 ? 135 : (135 + (tour * 37) % 360) % 360;
++        var x = tour === 0 ? p[4] : 62 + (tour * 7) % 30;
++        var y = tour === 0 ? 5 : 6 + (tour * 11) % 24;
++        var stop = tour === 0 ? 60 : 46 + (tour * 13) % 25;
 +        return {
 +            fond: p[0],
-+            image: 'radial-gradient(ellipse at ' + x + '% ' + y + '%,' + p[3] + '80,transparent 40%),linear-gradient(' + angle + 'deg,' + p[0] + ',' + p[1] + ' ' + stop + '%,' + p[2] + ')'
++            image: 'radial-gradient(ellipse at ' + x + '% ' + y + '%,' + p[3] + ',transparent 42%),linear-gradient(' + angle + 'deg,' + p[0] + ' 0%,' + p[1] + ' ' + stop + '%,' + p[2] + ' 100%)'
 +        };
 +    }
 +    function pourId(id, affectations) {
@@ -135,7 +137,7 @@
 +});
 --- /dev/null
 +++ b/js/services/tutoriel-decors-interface.js
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,43 @@
 +/* Raccordement optionnel des décors canoniques aux cartes du catalogue.
 +   La source de confiance appellera installer() avec le même registre complet
 +   que pour les mails. Aucune base, aucun cache local et aucun accès réseau ici. */
@@ -149,9 +151,12 @@
 +    function appliquer(liste) {
 +        if (!liste || typeof liste.querySelectorAll !== 'function') return;
 +        derniereListe = liste;
++        // Les comptes administrateurs conservent leurs aperçus existants.
++        var panneau = typeof liste.closest === 'function' ? liste.closest('#panelTutoriel') : null;
++        var publicActif = !!panneau && !panneau.classList.contains('tutoriel-admin');
 +        liste.querySelectorAll('[data-tuto-ouvrir]').forEach(function (bouton) {
 +            var id = bouton.getAttribute('data-tuto-ouvrir');
-+            if (numeros && numeros.has(id)) {
++            if (publicActif && numeros && numeros.has(id)) {
 +                var decor = decors.style(numeros.get(id));
 +                bouton.style.background = decor.fond;
 +                bouton.style.backgroundImage = decor.image;

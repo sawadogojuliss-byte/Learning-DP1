@@ -11,9 +11,12 @@
     function appliquer(liste) {
         if (!liste || typeof liste.querySelectorAll !== 'function') return;
         derniereListe = liste;
+        // Les comptes administrateurs conservent leurs aperçus existants.
+        var panneau = typeof liste.closest === 'function' ? liste.closest('#panelTutoriel') : null;
+        var publicActif = !!panneau && !panneau.classList.contains('tutoriel-admin');
         liste.querySelectorAll('[data-tuto-ouvrir]').forEach(function (bouton) {
             var id = bouton.getAttribute('data-tuto-ouvrir');
-            if (numeros && numeros.has(id)) {
+            if (publicActif && numeros && numeros.has(id)) {
                 var decor = decors.style(numeros.get(id));
                 bouton.style.background = decor.fond;
                 bouton.style.backgroundImage = decor.image;

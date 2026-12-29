@@ -10,8 +10,10 @@ const avant = decors.pourId('video-3', affectations);
 const nouveau = decors.attribuer(['video-3', 'aaa-nouvelle'], affectations);
 assert.deepEqual(decors.pourId('video-3', nouveau), avant);
 assert.deepEqual(decors.attribuer(['video-3'], nouveau), nouveau, 'conserver les anciens numéros réservés');
-assert.match(decors.style(4).image, /#923e68/); // rose
-assert.match(decors.style(5).image, /#644b8c/); // violet
+assert.match(decors.style(0).image, /#073f35 0%,#096c53 60%,#0e5a52 100%/);
+assert.match(decors.style(1).image, /#10473c 0%,#1a7861 60%,#315e5a 100%/);
+assert.match(decors.style(2).image, /#204e41 0%,#347b60 60%,#246451 100%/);
+assert.match(decors.style(3).image, /#10483c 0%,#096e58 60%,#2a635b 100%/);
 assert.throws(() => decors.attribuer(['x','x'], []), /duplique/);
 assert.throws(() => decors.attribuer([], [{id:'a',numero:0},{id:'b',numero:0}]), /duplique/);
 assert.throws(() => decors.pourId('absente', []), /decor-manquant/);
@@ -19,4 +21,4 @@ assert.throws(() => decors.style(-1), /invalide/);
 assert.throws(() => decors.style(14400), /invalide/);
 assert.equal(new Set(Array.from({length:14400}, (_, i) => decors.style(i).image)).size, 14400);
 assert.throws(() => decors.style('1; color:red'), /invalide/);
-console.log('Décors : 200 affectations, variations, rose et violet, stabilité et validation : OK.');
+console.log('Décors : 200 affectations, verts publics, variations, stabilité et validation : OK.');

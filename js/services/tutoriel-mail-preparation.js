@@ -63,9 +63,11 @@
             if (!numeros.has(item.id)) throw new Error('decor-manquant');
             var decor = decors.style(numeros.get(item.id));
             return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0 0;border:1px solid #dce8de;border-radius:20px;background:#ffffff;"><tr><td style="padding:16px;">'
-                + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:16px;background:' + decor.fond + ';background-image:' + decor.image + ';"><tr><td align="center" style="padding:25px 12px 20px;">'
-                + '<div style="width:70px;height:70px;line-height:70px;border:2px solid #eee6d4;border-radius:50%;background:rgba(255,255,255,0.14);color:#ffffff;font-size:29px;text-align:center;">&#9654;</div>'
-                + '<p style="margin:14px 0 0;font:700 12px Arial,sans-serif;letter-spacing:0.14em;color:#ffffff;">TUTORIEL VIDÉO</p></td></tr></table>'
+                + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:16px;background:' + decor.fond + ';background-image:' + decor.image + ';"><tr><td style="padding:14px 16px 22px;">'
+                + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="color:#e2ffec;font:800 11px Arial,sans-serif;letter-spacing:.05em;">✦ &nbsp; STUDYPLAN</td><td align="right" style="color:#e2ffec;font:800 10px Arial,sans-serif;">GUIDE VIDÉO</td></tr></table>'
+                + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:12px 0 0;">'
+                + '<div style="width:70px;height:70px;line-height:70px;border:6px solid rgba(255,255,255,.15);border-radius:50%;background:#f0f7f3;color:#087654;font-size:25px;text-align:center;">&#9654;</div>'
+                + '<p style="margin:14px 0 0;font:800 12px Arial,sans-serif;letter-spacing:0.1em;color:#e6fff0;">OUVRIR LA VIDÉO</p></td></tr></table></td></tr></table>'
                 + '<p style="margin:22px 4px 8px;font:700 12px Arial,sans-serif;letter-spacing:0.14em;color:#00835e;">TUTORIEL VIDÉO</p>'
                 + '<p style="margin:0 4px;font:700 23px/1.2 Arial,sans-serif;color:#123e34;">' + echapper(item.titre) + '</p>'
                 + '<p style="margin:10px 4px 4px;font:15px/1.5 Arial,sans-serif;color:#4b625b;">' + echapper(item.description) + '</p></td></tr></table>';
