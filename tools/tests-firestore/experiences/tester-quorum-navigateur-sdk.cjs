@@ -1,0 +1,55 @@
+'use strict';
+/* Firebase SDK exécuté dans Chromium, exclusivement contre l'émulateur local.
+ * Les comptes et rôles sont fictifs ; aucun site réel n'est ouvert. */
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
+const {initializeTestEnvironment}=require('@firebase/rules-unit-testing');
+const {changer}=require('./gestion-roles-demo.cjs');
+const root=path.resolve(__dirname,'../../..'),firebaseRoot=path.dirname(require.resolve('firebase/package.json'));
+(async()=>{
+ const host=process.env.FIRESTORE_EMULATOR_HOST||'';
+ if(!/^(localhost|127\.0\.0\.1):\d+$/.test(host))throw Error('émulateur local requis');
+ const [hostname,port]=host.split(':'),projectId='demo-quorum-browser-sdk';
+ const env=await initializeTestEnvironment({projectId,firestore:{rules:fs.readFileSync(path.join(__dirname,'revocation-DEMO-NE-PAS-PUBLIER.rules'),'utf8')}});
+ const serveur=http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end('<!doctype html><html lang="fr"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><main id="app"></main></body></html>');});
+ await new Promise(resolve=>serveur.listen(0,'127.0.0.1',resolve));
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
+ try{
+  await env.withSecurityRulesDisabled(async ctx=>{
+   const db=ctx.firestore();await changer(db,['admin-a','admin-b','admin-c']);
+   const v=db.collection('videos_generations_demo').doc('video-browser'),batch=db.batch(),data={generation:1,titre:'Vidéo fictive',versionAt:'2020-01-01T00:00:00.000Z'};
+   batch.set(v,data);batch.set(v.collection('generations').doc('1'),data);await batch.commit();
+  });
+  async function pageAdmin(uid,width){
+   const page=await browser.newPage({viewport:{width,height:850}}),erreurs=[];
+   page.on('pageerror',e=>erreurs.push(e.message));
+   await page.route('**/*',route=>{const h=new URL(route.request().url()).hostname;if(h==='127.0.0.1'||h==='localhost')return route.continue();return route.abort();});
+   await page.goto(`http://127.0.0.1:${serveur.address().port}/`);
+   for(const fichier of [path.join(firebaseRoot,'firebase-app-compat.js'),path.join(firebaseRoot,'firebase-firestore-compat.js'),path.join(root,'js/services/tutoriel-quorum-firestore.js'),path.join(root,'js/services/tutoriel-quorum-raccord.js'),path.join(root,'js/pages/tutoriel-suppression-admin.js')])await page.addScriptTag({content:fs.readFileSync(fichier,'utf8')});
+   await page.addStyleTag({content:fs.readFileSync(path.join(root,'css/pages/tutoriel-suppression-admin.css'),'utf8')});
+   await page.evaluate(async ({uid,hostname,port,projectId})=>{
+    const app=firebase.initializeApp({apiKey:'fictif',projectId,appId:'app-fictive'}),db=app.firestore();
+    db.useEmulator(hostname,Number(port),{mockUserToken:{sub:uid,user_id:uid,email_verified:true,firebase:{sign_in_provider:'google.com'}}});
+    const auth={currentUser:{uid,isAnonymous:false}},collections={roles:'config_roles_demo',videos:'videos_generations_demo',retraits:'retraits_generations_demo',evenements:'evenements_generations_demo',horloges:'horloges_roles_demo'};
+    window.client=StudyplanTutorielQuorumFirestore.creerClient({db,auth,collections,serverTimestamp:()=>firebase.firestore.FieldValue.serverTimestamp()});
+    await StudyplanTutorielQuorumRaccord.monter({conteneur:document.querySelector('#app'),videos:[{id:'video-browser',titre:'Vidéo fictive',at:'2020-01-01T00:00:00.000Z'}],client:window.client,interfaceSuppression:StudyplanTutorielSuppressionAdmin});
+   },{uid,hostname,port,projectId});
+   return {page,erreurs};
+  }
+  async function voter(client,n){
+   await client.page.locator('.tsa-supprimer').click();await client.page.locator('.tsa-confirmer').click();
+   await client.page.waitForFunction(n=>document.querySelector('.tsa-statut').textContent.includes(n===3?'3 confirmations sur 3':`${n} sur 3`),n,{timeout:20000});
+   assert.equal(await client.page.locator('.tsa-supprimer').isDisabled(),true);
+  }
+  const a=await pageAdmin('admin-a',320);await a.page.locator('.tsa-supprimer').click();await a.page.locator('.tsa-annuler').click();
+  await voter(a,1);
+  const aRecharge=await pageAdmin('admin-a',320);
+  assert.equal(await aRecharge.page.locator('.tsa-supprimer').isDisabled(),true);
+  assert.match(await aRecharge.page.locator('.tsa-statut').textContent(),/1 sur 3/);
+  const b=await pageAdmin('admin-b',390);await voter(b,2);const c=await pageAdmin('admin-c',1440);await voter(c,3);
+  for(const x of [a,aRecharge,b,c]){assert.deepEqual(x.erreurs,[]);assert.equal(await x.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await x.page.close();}
+  const publicDb=env.unauthenticatedContext().firestore(),evenement=(await publicDb.collection('evenements_generations_demo').doc('video-browser').get()).data();
+  assert.equal(evenement.id,'video-browser');assert.equal(evenement.retire,1);assert.equal(evenement.publie,0);
+  console.log('Navigateur + SDK Firestore : annulation puis trois votes, interface et événement fictifs : OK.');
+ }finally{await browser.close();await new Promise(resolve=>serveur.close(resolve));await env.cleanup();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
