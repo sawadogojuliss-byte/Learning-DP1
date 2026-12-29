@@ -4,7 +4,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const {initializeTestEnvironment}=require('@firebase/rules-unit-testing');
 const {doc,getDoc,setDoc,writeBatch,runTransaction,serverTimestamp}=require('firebase/firestore');
-const {creerClient}=require('./client-prive-roles-demo.cjs'),{changer}=require('./gestion-roles-demo.cjs');
+const firebase=require('firebase/compat/app');require('firebase/compat/firestore');
+const {creerClient}=require('../../../js/services/tutoriel-quorum-firestore.js'),{changer}=require('./gestion-roles-demo.cjs');
 (async()=>{
  if(!/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST||''))throw Error('émulateur local obligatoire');
  const root=path.resolve(__dirname,'../../..');
@@ -13,7 +14,8 @@ const {creerClient}=require('./client-prive-roles-demo.cjs'),{changer}=require('
  const claims={email_verified:true,firebase:{sign_in_provider:'google.com'}};
  const db=u=>env.authenticatedContext(u,claims).firestore();
  const dbA=db('admin-a'),dbB=db('admin-b'),dbC=db('admin-c'),dbD=db('admin-d');
- const make=(base,u)=>creerClient({db:base,auth:{currentUser:{uid:u}},doc,runTransaction,setDoc,serverTimestamp});
+ const collections={roles:'config_roles_demo',videos:'videos_generations_demo',retraits:'retraits_generations_demo',evenements:'evenements_generations_demo',horloges:'horloges_roles_demo'};
+ const make=(base,u)=>creerClient({db:base,auth:{currentUser:{uid:u,isAnonymous:false}},collections,serverTimestamp:()=>firebase.firestore.FieldValue.serverTimestamp()});
  const a=make(dbA,'admin-a'),b=make(dbB,'admin-b'),c=make(dbC,'admin-c'),d=make(dbD,'admin-d');
  const id='video-ui',video=(x)=>doc(x,'videos_generations_demo',id),generation=(x,g)=>doc(x,'videos_generations_demo',id,'generations',String(g)),demande=(x,g)=>doc(x,'videos_generations_demo',id,'generations',String(g),'demande','etat'),vote=(x,g,u)=>doc(x,'videos_generations_demo',id,'generations',String(g),'votes',u);
  async function roles(ids){await env.withSecurityRulesDisabled(ctx=>changer(ctx.firestore(),ids));}

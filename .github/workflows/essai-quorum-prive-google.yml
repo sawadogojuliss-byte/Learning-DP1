@@ -56,6 +56,21 @@ jobs:
             exit 1
           fi
           cat "$journal"
+      - name: Tester le client compatible avec le site
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/quorum-demo"
+          journal="$RUNNER_TEMP/quorum-compat.log"
+          if ! "$d/deps/node_modules/.bin/firebase" emulators:exec --project demo-compat-quorum --config "$d/firebase.json" --only firestore "node '$GITHUB_WORKSPACE/tools/tests-firestore/experiences/tester-client-quorum-compat.cjs'" > "$journal" 2>&1; then
+            detail=$(tail -n 25 "$journal")
+            detail=${detail//'%'/'%25'}
+            detail=${detail//$'\r'/'%0D'}
+            detail=${detail//$'\n'/'%0A'}
+            echo "::error title=Échec client compatible quorum::$detail"
+            exit 1
+          fi
+          cat "$journal"
       - name: Tester le client et l'interface sur émulateur officiel
         shell: bash
         run: |
