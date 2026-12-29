@@ -34,7 +34,7 @@ jobs:
             tail -n 30 "$dossier/resultat.log"
           else
             cat "$dossier/resultat.log"
-            message=$(tail -n 60 "$dossier/resultat.log" | sed 's/%/%25/g; s//%0D/g' | paste -sd '|' - | cut -c1-10000)
+            message=$(tail -n 60 "$dossier/resultat.log" | tr -d '\r' | sed 's/%/%25/g' | paste -sd '|' - | cut -c1-10000)
             printf '::error title=Diagnostic des essais fictifs::%s\n' "$message"
             exit 1
           fi
