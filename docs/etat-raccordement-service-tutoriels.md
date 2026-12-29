@@ -129,3 +129,10 @@ Le plan refuse désormais deux libellés de sections qui produisent la même cl�
 
 ### Simulation atomique de migration
 `tools/tests-firestore/tester-migration-fictive.cjs` utilise exclusivement des données codées en dur, un projet `demo-migration-fictive` et exige un émulateur local. Sur Fireemu, l'initialisation d'une petite destination vide, l'arrêt sans écritures partielles en cas de collision, le refus d'une seconde initialisation et une publication ultérieure conservant le décor ont réussi. Ce banc n'est pas un outil de migration réelle : il n'inventorie ni ne sauvegarde la production, ne gèle pas les écritures et ne vérifie ni les règles ni les limites d'une migration volumineuse. Workflow séparé `essai-migration-fictive.yml` prévu pour l'émulateur officiel.
+
+### Essai Wrangler local avec bundling officiel
+Le prototype isolé `tools/essai-cloudflare-fictif/` a été assemblé avec Wrangler 4.50.0 et Firebase Admin 13.6.0, sans déploiement. Le dry-run réussit ; une transaction vers Fireemu local retourne HTTP 500 (`Cannot read properties of undefined (reading 'credentials')`) au démarrage du chemin gRPC pour l'émulateur sans TLS, même avec `preferRest`. Le code et le résultat sont documentés pour reproduction, mais cet échec précis ne prouve pas une incompatibilité du SDK avec Firebase réel en TLS. Identité, CPU gratuit et production ne sont pas validés. Les deux serveurs fictifs ont été arrêtés.
+
+Précision sur Render Free : sa documentation indique que **sans moyen de paiement ajouté**, un dépassement de bande passante suspend les services gratuits et un dépassement de minutes de build suspend les nouveaux builds au lieu d'entraîner une facturation. Toutefois Render déconseille l'offre gratuite en production, avec veille et disque éphémère. Aucune inscription, configuration ou déploiement n'a été réalisé. Sources : https://render.com/docs/free et https://render.com/docs/faq .
+
+L'essai de migration fictive GitHub Actions `52570666357` s'est achevé avec succès sur l'émulateur officiel ; aucune migration réelle n'a été effectuée.

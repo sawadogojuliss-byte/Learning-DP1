@@ -1,0 +1,7 @@
+{
+  // Strictement pour wrangler dev --local / deploy --dry-run, pas de déploiement.
+  "name": "dp1-fictif-ne-pas-deployer",
+  "main": "worker.js",
+  "compatibility_date": "2025-10-24",
+  "compatibility_flags": ["nodejs_compat"]
+}
