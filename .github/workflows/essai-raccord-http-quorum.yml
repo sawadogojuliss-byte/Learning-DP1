@@ -29,8 +29,8 @@ jobs:
           trap 'rm -rf -- "$d"' EXIT
           unzip -tq livrables/essais-firebase-officiels-v5-NE-PAS-PUBLIER.zip
           unzip -q livrables/essais-firebase-officiels-v5-NE-PAS-PUBLIER.zip -d "$d/site"
-          cp tools/tests-firestore/tester-raccord-http-quorum.cjs "$d/site/tools/tests-firestore/"
-          printf '%s\n' '{"emulators":{"firestore":{"port":8189},"ui":{"enabled":false}}}' > "$d/firebase.json"
+          cp tools/tests-firestore/tester-raccord-http-quorum.cjs tools/tests-firestore/tester-raccord-auth-http-quorum.cjs "$d/site/tools/tests-firestore/"
+          printf '%s\n' '{"emulators":{"firestore":{"port":8189},"auth":{"port":9198},"ui":{"enabled":false}}}' > "$d/firebase.json"
           npm install --prefix "$d/deps" --no-save --no-audit --no-fund firebase-tools@16.0.1 firebase-admin@14.7.0 playwright-core@1.66.1
           export NODE_PATH="$d/deps/node_modules"
           CHROMIUM_PATH=$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)
@@ -38,4 +38,5 @@ jobs:
           test -n "$CHROMIUM_PATH" && test -x "$CHROMIUM_PATH"
           cd "$d"
           "$d/deps/node_modules/.bin/firebase" emulators:exec --project demo-studyplan-http-quorum --config "$d/firebase.json" --only firestore "node '$d/site/tools/tests-firestore/tester-raccord-http-quorum.cjs'"
+          "$d/deps/node_modules/.bin/firebase" emulators:exec --project demo-studyplan-auth-http --config "$d/firebase.json" --only firestore,auth "node '$d/site/tools/tests-firestore/tester-raccord-auth-http-quorum.cjs'"
           echo 'Raccord fictif testé : aucun déploiement, aucun envoi.'
