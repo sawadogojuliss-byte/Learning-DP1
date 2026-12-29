@@ -30,4 +30,4 @@ jobs:
           printf '%s\n' '{"emulators":{"firestore":{"port":8189},"ui":{"enabled":false}}}' > "$d/firebase.json"
           npm install --prefix "$d/deps" --no-save --no-audit --no-fund firebase-tools@16.0.1 firebase@12.11.0 @firebase/rules-unit-testing@5.0.0
           export NODE_PATH="$d/deps/node_modules"
-          "$d/deps/node_modules/.bin/firebase" emulators:exec --project demo-quorum-prive --config "$d/firebase.json" --only firestore "node '$GITHUB_WORKSPACE/tools/tests-firestore/experiences/tester-quorum-prive-demo.cjs' && node '$GITHUB_WORKSPACE/tools/tests-firestore/experiences/tester-generations-demo.cjs'"
+          "$d/deps/node_modules/.bin/firebase" emulators:exec --project demo-quorum-prive --config "$d/firebase.json" --only firestore "node '$GITHUB_WORKSPACE/tools/tests-firestore/experiences/tester-quorum-prive-demo.cjs' && node '$GITHUB_WORKSPACE/tools/tests-firestore/experiences/tester-generations-demo.cjs' && node '$GITHUB_WORKSPACE/tools/tests-firestore/experiences/tester-revocation-demo.cjs'"
