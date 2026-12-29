@@ -12,6 +12,10 @@ assert.deepEqual(resultat.comptes,{catalogue:3,retraits:0,ordres:2,decors:3});
 for(const type of ['ordre-doublon','ordre-element-absent-ou-autre-section','ordre-element-ajoute','ordre-sans-section-active','ordre-cree','section-par-defaut','decor-attribue']) assert(resultat.anomalies.some(x=>x.type===type),type);
 const inverse={...options,evenementsFirestore:[...options.evenementsFirestore].reverse(),affectations:[...options.affectations].reverse()};
 assert.deepEqual(auditer(inverse),resultat);
+// Le site calcule ses clés avec la locale du navigateur : une section comme
+// « INTRO » ne produit pas la même clé en français et en turc.
+const locale=auditer({...options,evenementsFirestore:[video('a',1,'INTRO')],affectations:[{id:'a',numero:0}]});
+assert(locale.anomalies.some(x=>x.type==='section-cle-depend-de-langue'));
 assert.throws(()=>auditer({...options,inventaireComplet:false}),/sources-ou-horloge-incompletes/);
 assert.throws(()=>auditer({...options,historiqueComplet:false}),/historique-incomplet/);
 assert.throws(()=>auditer({...options,evenementsFirestore:[video('a',1),{...video('a',1),titre:'Différent'}]}),/evenements-ex-aequo/);

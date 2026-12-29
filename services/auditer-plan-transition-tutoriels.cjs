@@ -25,7 +25,14 @@ function auditer(options){
   }
   for(const id of cible.ordreVideos) if(!vus.has(id)) anomalies.push({type:'ordre-element-ajoute',ordre:e.id,id});
  }
- for(const x of plan.ordres) if(!actuels.has(x.document.id)) anomalies.push({type:'ordre-cree',ordre:x.document.id});
+ for(const x of plan.ordres){
+  if(!actuels.has(x.document.id)) anomalies.push({type:'ordre-cree',ordre:x.document.id});
+  // Le site historique emploie toLocaleLowerCase() sans locale explicite.
+  // Comparer quelques locales ne couvre pas toutes les configurations, mais
+  // permet de signaler une clé dont la valeur changerait selon l'appareil.
+  const variantes=new Set(['fr','en','tr','az'].map(langue=>x.document.section.toLocaleLowerCase(langue)));
+  if(variantes.size>1) anomalies.push({type:'section-cle-depend-de-langue',ordre:x.document.id});
+ }
  for(const x of plan.catalogue){
   if(!affectes.has(x.document.id)) anomalies.push({type:'decor-attribue',id:x.document.id});
   const source=actuels.get(x.document.id);
