@@ -1,0 +1,69 @@
+rules_version = '2';
+// Prototype isolé : ni production, ni événement public, ni révocation réelle.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function admin() { return request.auth != null && request.auth.token.email_verified == true
+      && request.auth.token.firebase.sign_in_provider == 'google.com'
+      && request.auth.uid in ['admin-a','admin-b','admin-c','admin-d']; }
+    function video(v) { return /databases/$(database)/documents/videos_generations_demo/$(v); }
+    function generation(v,g) { return /databases/$(database)/documents/videos_generations_demo/$(v)/generations/$(g); }
+    function demande(v,g) { return /databases/$(database)/documents/videos_generations_demo/$(v)/generations/$(g)/demande/etat; }
+    function vote(v,g,u) { return /databases/$(database)/documents/videos_generations_demo/$(v)/generations/$(g)/votes/$(u); }
+    function champsVideo(d) { return d.keys().hasAll(['generation','titre']) && d.keys().hasOnly(['generation','titre'])
+      && d.generation is int && d.generation > 0 && d.generation <= 1000000
+      && d.titre is string && d.titre.size() > 0 && d.titre.size() <= 200; }
+    function versionApres(v,g,d) { return existsAfter(generation(v,g))
+      && getAfter(generation(v,g)).data == d; }
+    function courante(v,g) { return exists(video(v)) && existsAfter(video(v))
+      && string(get(video(v)).data.generation) == g
+      && string(getAfter(video(v)).data.generation) == g; }
+    match /videos_generations_demo/{v} {
+      allow get: if admin();
+      allow list: if false;
+      allow create: if admin() && champsVideo(request.resource.data)
+        && request.resource.data.generation == 1 && !exists(generation(v,'1'))
+        && versionApres(v,'1',request.resource.data);
+      allow update: if admin() && champsVideo(request.resource.data)
+        && request.resource.data.generation == resource.data.generation + 1
+        && !exists(generation(v,string(request.resource.data.generation)))
+        && versionApres(v,string(request.resource.data.generation),request.resource.data);
+      allow delete: if false;
+      match /generations/{g} {
+        allow get: if admin();
+        allow list: if false;
+        allow create: if admin() && champsVideo(request.resource.data)
+          && g == string(request.resource.data.generation)
+          && existsAfter(video(v)) && getAfter(video(v)).data == request.resource.data
+          && (exists(video(v)) ? request.resource.data.generation == get(video(v)).data.generation + 1
+            : request.resource.data.generation == 1);
+        allow update, delete: if false;
+        match /demande/{id} {
+          allow get: if admin() && id == 'etat';
+          allow list: if false;
+          allow create, update: if admin() && id == 'etat' && courante(v,g)
+            && request.resource.data.keys().hasOnly(['compteur'])
+            && request.resource.data.keys().hasAll(['compteur'])
+            && request.resource.data.compteur is int
+            && (resource == null ? request.resource.data.compteur == 1
+              : resource.data.compteur >= 1 && resource.data.compteur < 3
+                && request.resource.data.compteur == resource.data.compteur + 1)
+            && !exists(vote(v,g,request.auth.uid)) && existsAfter(vote(v,g,request.auth.uid))
+            && getAfter(vote(v,g,request.auth.uid)).data == {'confirme':true};
+          allow delete: if false;
+        }
+        match /votes/{uid} {
+          allow get: if admin() && request.auth.uid == uid;
+          allow list: if false;
+          allow create: if admin() && request.auth.uid == uid && courante(v,g)
+            && request.resource.data == {'confirme':true}
+            && existsAfter(demande(v,g))
+            && (exists(demande(v,g))
+              ? get(demande(v,g)).data.compteur < 3
+                && getAfter(demande(v,g)).data.compteur == get(demande(v,g)).data.compteur + 1
+              : getAfter(demande(v,g)).data.compteur == 1);
+          allow update, delete: if false;
+        }
+      }
+    }
+  }
+}
