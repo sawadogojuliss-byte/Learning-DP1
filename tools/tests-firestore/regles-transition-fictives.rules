@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function estAdmin() {
+      return request.auth != null && request.auth.uid == 'admin-fictif'
+        && request.auth.token.email_verified == true;
+    }
+    function messageValide() {
+      return request.resource.data.type is string && request.resource.data.id is string
+        && request.resource.data.at is string && request.resource.data.size() < 80;
+    }
+    match /publie/{message} {
+      allow read: if true;
+      allow create: if estAdmin() && messageValide()
+        && request.resource.data.type in ['annonce', 'tutoriel'];
+      allow update, delete: if false;
+    }
+    match /tutoriel_vues_uniques/{video} { allow read, write: if false; }
+    match /tutoriel_annonces_lues/{uid} { allow read, write: if false; }
+    /* Secret mail : les cinq admins seulement ; écriture dans la console. */
+    match /config/{doc} { allow read, write: if false; }
+  }
+}

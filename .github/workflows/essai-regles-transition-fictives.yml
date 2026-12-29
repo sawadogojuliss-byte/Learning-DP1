@@ -1,0 +1,36 @@
+name: Essai règles transition fictives
+on:
+  push:
+    branches:
+      - arena/c81be227-learning-dp1
+permissions:
+  contents: read
+jobs:
+  essai:
+    if: contains(github.event.head_commit.message, '[essai-regles-transition]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Tester les règles fictives
+        shell: bash
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d)
+          trap 'rm -rf -- "$d"' EXIT
+          python3 tools/tests-firestore/tester-generateur-regles.py
+          python3 tools/publication/preparer-regles-firebase.py --base tools/tests-firestore/regles-transition-fictives.rules --sortie "$d/proposition.rules"
+          printf '%s\n' '{"emulators":{"firestore":{"port":8189},"ui":{"enabled":false}}}' > "$d/firebase.json"
+          npm install --prefix "$d/deps" --no-save --no-audit --no-fund firebase-tools@16.0.1 firebase@12.11.0 @firebase/rules-unit-testing@5.0.0
+          export NODE_PATH="$d/deps/node_modules"
+          export RULES_FILE="$d/proposition.rules"
+          "$d/deps/node_modules/.bin/firebase" emulators:exec --project demo-regles-transition --config "$d/firebase.json" --only firestore "node '$GITHUB_WORKSPACE/tools/tests-firestore/tester-proposition-publie-prive.cjs'"
