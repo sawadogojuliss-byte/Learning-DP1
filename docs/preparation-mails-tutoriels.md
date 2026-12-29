@@ -19,3 +19,11 @@ Cette préparation n'est **pas** le bouton d'envoi. Il reste à concevoir et vé
 5. Des tests d'intégration avec données fictives, règles de sécurité réellement en vigueur et un fournisseur d'e-mail simulé. Aucun changement de règles, déploiement ou envoi réel ne doit être fait avant revue.
 
 Les comptes sans historique initial vérifiable (par exemple, premières vues avant l'activation du suivi) ne peuvent pas être qualifiés rétrospectivement de « jamais vus » avec certitude.
+
+## Décors partagés — travail local, pas encore raccordé au site
+
+`js/services/tutoriel-decors.js` contient les palettes (y compris rose et violet), leur mélange et un allocateur pur. L'allocateur conserve toutes les affectations fournies, même pour les vidéos retirées, et attribue un numéro global distinct aux nouvelles vidéos. L'ordre d'affichage, le filtre et la liste de vidéos vue par un destinataire ne doivent jamais servir de source de couleur. Il accepte au maximum 14 400 numéros ; les mélanges sont distincts dans le code, mais leur différence visuelle ne peut pas être garantie à cette échelle.
+
+Le prototype de mail exige désormais ces affectations en quatrième argument de `composer` pour les vidéos sélectionnées ; une affectation manquante bloque la préparation. Le même `style(numero)` devra servir au rendu du catalogue. Ces données ne sont **pas encore partagées ni persistées** : avant de raccorder l'application et l'envoi, prévoir une source canonique fiable, persistante et une attribution atomique évitant les doublons lors de publications simultanées. Ne pas déduire les numéros du seul catalogue personnalisé ou d'un cache navigateur. Une copie locale initialisée à partir d'une liste triée ne suffit pas à garantir la stabilité lorsque le catalogue évolue.
+
+Les dégradés CSS ont une couleur de secours unie pour les logiciels de messagerie qui ne les prennent pas en charge ; l'identité visuelle exacte entre navigateur et messagerie ne peut être promise sans tester les clients ciblés ou fournir une image compatible. Les visuels de la galerie restent fictifs. `node tools/tester-decors-tutoriels.cjs` et `node tools/tester-preparation-mails-tutoriels.cjs` exécutent les tests locaux sans Firebase ni envoi.

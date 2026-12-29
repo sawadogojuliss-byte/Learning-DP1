@@ -3,9 +3,9 @@
    « non_vu » doit être établi par une lecture complète des preuves de vues.
    Une lecture impossible ou incomplète doit être signalée « inconnu ». */
 (function (root, factory) {
-    if (typeof module === 'object' && module.exports) module.exports = factory();
-    else root.StudyplanTutorielMailPreparation = factory();
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+    if (typeof module === 'object' && module.exports) module.exports = factory(require('./tutoriel-decors.js'));
+    else root.StudyplanTutorielMailPreparation = factory(root.StudyplanTutorielDecors);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (decors) {
     'use strict';
     var LIEN_TUTORIELS = 'https://sawadogojuliss-byte.github.io/Learning-DP1/#tutoriel';
     var FORMULE = 'Besoin d’un coup de main supplémentaire ? Tu peux simplement répondre à ce mail. Nous serons ravis de t’aider.';
@@ -46,19 +46,29 @@
             throw new Error('historique-indisponible');
         });
     }
-    function composer(videos, etats, prenom) {
+    function composer(videos, etats, prenom, affectations) {
         var liste = selectionner(videos, etats);
         if (!liste.length) return null; // Ne pas envoyer de mail vide.
         var nom = texte(prenom);
         if (nom.length > 48) throw new Error('nom-invalide');
         var salutation = nom ? 'Bonjour ' + nom + ',' : 'Bonjour,';
-        var intro = 'Voici les tutoriels que tu n’as pas encore ouverts :';
+        var intro = 'Voici les nouvelles vidéos tutorielles disponibles sur Studyplan :';
         var lignes = liste.map(function (item) { return '• ' + item.titre + '\n  ' + item.description; }).join('\n\n');
-        var text = salutation + '\n\n' + intro + '\n\n' + lignes + '\n\nVoir les tutoriels : ' + LIEN_TUTORIELS + '\n\n' + FORMULE + '\n\nÀ bientôt,\nL’équipe Studyplan';
+        var text = salutation + '\n\n' + intro + '\n\n' + lignes + '\n\nVoir les nouvelles vidéos : ' + LIEN_TUTORIELS + '\n\n' + FORMULE + '\n\nÀ bientôt,\nL’équipe Studyplan';
+        if (!decors) throw new Error('module-decors-indisponible');
+        // L'affectation vient du catalogue complet partagé, jamais de la seule
+        // sélection personnalisée ; sinon deux comptes verraient des couleurs différentes.
+        var numeros = new Map(decors.attribuer([], affectations).map(function (entree) { return [entree.id, entree.numero]; }));
         var cartes = liste.map(function (item) {
-            return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0;background:#f7f8f7;border-radius:12px;"><tr><td style="padding:16px 18px;border-left:3px solid #34d399;">'
-                + '<p style="margin:0 0 6px;font-size:15px;font-weight:700;color:#047857;">' + echapper(item.titre) + '</p>'
-                + '<p style="margin:0;font-size:15px;line-height:1.5;color:#4b5563;">' + echapper(item.description) + '</p></td></tr></table>';
+            if (!numeros.has(item.id)) throw new Error('decor-manquant');
+            var decor = decors.style(numeros.get(item.id));
+            return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0 0;border:1px solid #dce8de;border-radius:20px;background:#ffffff;"><tr><td style="padding:16px;">'
+                + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:16px;background:' + decor.fond + ';background-image:' + decor.image + ';"><tr><td align="center" style="padding:25px 12px 20px;">'
+                + '<div style="width:70px;height:70px;line-height:70px;border:2px solid #eee6d4;border-radius:50%;background:rgba(255,255,255,0.14);color:#ffffff;font-size:29px;text-align:center;">&#9654;</div>'
+                + '<p style="margin:14px 0 0;font:700 12px Arial,sans-serif;letter-spacing:0.14em;color:#ffffff;">TUTORIEL VIDÉO</p></td></tr></table>'
+                + '<p style="margin:22px 4px 8px;font:700 12px Arial,sans-serif;letter-spacing:0.14em;color:#00835e;">TUTORIEL VIDÉO</p>'
+                + '<p style="margin:0 4px;font:700 23px/1.2 Arial,sans-serif;color:#123e34;">' + echapper(item.titre) + '</p>'
+                + '<p style="margin:10px 4px 4px;font:15px/1.5 Arial,sans-serif;color:#4b625b;">' + echapper(item.description) + '</p></td></tr></table>';
         }).join('');
         var html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">'
             + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6;"><tr><td align="center" style="padding:24px 12px;">'
@@ -70,7 +80,7 @@
             + '<p style="margin:4px 0 0;font:13px/1.3 Arial,sans-serif;color:#d1fae5;">Des vidéos à découvrir</p></td></tr></table></td></tr>'
             + '<tr><td style="padding:32px 28px 28px;font:16px/1.6 Arial,sans-serif;color:#1f2937;"><p style="margin:0 0 18px;font-size:18px;font-weight:700;color:#111827;">' + echapper(salutation) + '</p>'
             + '<p style="margin:0;">' + echapper(intro) + '</p>' + cartes
-            + '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px;"><tr><td style="border-radius:10px;background:#059669;"><a href="' + LIEN_TUTORIELS + '" style="display:inline-block;padding:13px 20px;color:#ffffff;font:700 14px Arial,sans-serif;text-decoration:none;">Voir les tutoriels →</a></td></tr></table>'
+            + '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px;"><tr><td style="border-radius:10px;background:#059669;"><a href="' + LIEN_TUTORIELS + '" style="display:inline-block;padding:13px 20px;color:#ffffff;font:700 14px Arial,sans-serif;text-decoration:none;">Voir les nouvelles vidéos →</a></td></tr></table>'
             + '<p style="margin:22px 0 0;">' + echapper(FORMULE) + '</p><p style="margin:28px 0 0;">À bientôt,</p><p style="margin:4px 0 0;font-weight:700;color:#047857;">L’équipe Studyplan</p></td></tr></table></td></tr></table></body></html>';
         return { sujet: 'Des tutoriels à découvrir — Studyplan', text: text, html: html, videoIds: liste.map(function (v) { return v.id; }) };
     }
