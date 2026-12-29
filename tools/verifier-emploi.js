@@ -49,7 +49,7 @@ ok(moteurJs.indexOf('function emploiScolaireSujets') !== -1, 'l\'extraction des 
 ok(planningMoteur.indexOf('cours-reel-') !== -1, 'le planning n\'utilise pas les vrais cours');
 ok(planningMoteur.indexOf('function emploiScolaireProgramme') !== -1, 'le planning doit suivre le programme des matières vues');
 ok(planningMoteur.indexOf('emploiScolaireCompact') !== -1, 'l\'emploi du temps doit faire partie des faits (reconstruction)');
-ok(planningMoteur.indexOf("'20261019a'") !== -1, 'les règles du planning doivent être versionnées pour reconstruire les plannings figés');
+ok(planningMoteur.indexOf("reglesPlanning: '20261211a'") !== -1, 'les règles du planning doivent être versionnées pour reconstruire les plannings figés');
 const fonctionContinuer = emploiJs.slice(emploiJs.indexOf('function validateEmploiTemps'));
 ok(fonctionContinuer.indexOf("classList.remove('active')") !== -1, 'Continuer doit fermer la page Emploi du temps (elle restait au-dessus du planning)');
 const fonctionRetour = emploiJs.slice(emploiJs.indexOf('function goBackFromEmploi'));

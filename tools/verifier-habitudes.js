@@ -49,7 +49,9 @@ assert(moteur.indexOf('habitudesRepas') !== -1, 'le moteur doit lire les repas s
 assert(moteur.indexOf('habitudesDureeMatin') !== -1, 'le moteur doit lire la préparation du matin');
 assert(moteur.indexOf('poserPreparationSoir') !== -1, 'le moteur doit placer la préparation du soir');
 assert(moteur.indexOf('faits.habitudes') !== -1, 'la signature ne doit inclure les habitudes que si elles sont validées');
-assert(moteur.indexOf("reglesPlanning: '20261019a'") !== -1, 'ne pas forcer la reconstruction de tous les emplois');
+/* La correction des jours fériés a volontairement changé cette version :
+   les anciens caches sont invalidés une fois, voir verifier-feries.js. */
+assert(moteur.indexOf("reglesPlanning: '20261211a'") !== -1, 'la version des règles doit correspondre à la correction des jours fériés');
 
 var page = lire('pages/onboarding-habitudes.html');
 assert(page.indexOf('Tes habitudes') !== -1, 'titre manquant');
