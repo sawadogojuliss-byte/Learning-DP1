@@ -1,0 +1,11 @@
+--- a/js/pages/planning-moteur.js
++++ b/js/pages/planning-moteur.js
+@@ -1846,7 +1846,7 @@
+     }
+     var travaux = document.getElementById('panelEEia');
+     if (travaux && travaux.classList.contains('active') && typeof renderEEia === 'function') {
+-        try { renderEEia(); } catch (e) {}
++        try { if (typeof eeRendreAvecBrouillons === 'function') eeRendreAvecBrouillons(); else renderEEia(); } catch (e) {}
+     }
+     var exo = document.getElementById('panelExercices');
+     if (exo && exo.classList.contains('active') && typeof renderPlanifier === 'function') {

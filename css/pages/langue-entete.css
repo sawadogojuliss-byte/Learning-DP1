@@ -1,0 +1,37 @@
+/* Un petit écrin pour changer de langue sans quitter son espace. */
+.langue-entete {
+    display: inline-flex; align-items: center; flex: 0 0 auto; gap: 3px;
+    padding: 3px; border: 1px solid #bcebd5; border-radius: 999px;
+    background: #effbf5; box-shadow: 0 2px 8px rgba(5, 110, 72, .07);
+}
+.langue-entete button {
+    display: grid; place-items: center; width: 39px; height: 36px; padding: 0;
+    border: 1px solid transparent; border-radius: 999px; background: transparent;
+    cursor: pointer; transition: background .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.langue-entete button:hover { background: #d5f6e5; }
+.langue-entete button[aria-pressed="true"] { background: #fff; border-color: #a4e6c4; box-shadow: 0 2px 6px rgba(6, 95, 70, .16); }
+.langue-entete button:focus-visible { outline: 3px solid #087a55; outline-offset: 2px; }
+.langue-entete svg { display: block; width: 25px; height: 18px; border-radius: 5px; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
+html[data-apparence="sombre"] .langue-entete { background: #122e24; border-color: #48745b; box-shadow: none; }
+html[data-apparence="sombre"] #planningModal > header .langue-entete button,
+html[data-apparence="sombre"] .langue-entete button { background: transparent !important; border-color: transparent !important; }
+html[data-apparence="sombre"] #planningModal > header .langue-entete button[aria-pressed="true"],
+html[data-apparence="sombre"] .langue-entete button[aria-pressed="true"] { background: #315c46 !important; border-color: #8dd5ad !important; box-shadow: 0 0 0 1px #8dd5ad; }
+html[data-apparence="sombre"] .langue-entete button:focus-visible { outline-color: #a5f3cf; }
+@media (max-width: 540px) {
+    #planningModal > header .langue-ligne-entete { flex-wrap: wrap; gap: .55rem; }
+    #planningModal > header .langue-marque-entete { width: 100%; min-width: 0; }
+    #planningModal > header .langue-actions-entete { width: 100%; }
+    #planningModal > header .langue-entete { margin-right: auto; }
+}
+@media (max-width: 440px) {
+    .nav-container:has(.langue-entete) { height: auto; min-height: 4rem; flex-wrap: wrap; gap: .5rem; padding-top: .5rem; padding-bottom: .5rem; }
+    .nav-container .nav-actions:has(.langue-entete) { width: 100%; justify-content: flex-end; }
+    .nav-container .langue-entete { margin-right: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .langue-entete button { transition: none; } }
+#planningModal > header .langue-marque-entete { min-width: 0; }
+#planningModal > header .langue-marque-entete > div { min-width: 0; }
+#planningModal > header #greetingText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+#planningModal > header .langue-actions-entete { flex-shrink: 0; }

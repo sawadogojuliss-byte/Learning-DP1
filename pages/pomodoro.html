@@ -17,13 +17,13 @@
             <p class="focus-quote" id="focusCitation"></p>
         </header>
         <main class="focus-center">
-            <label class="focus-sr" for="focusTache">Sur quoi veux-tu te concentrer ?</label>
-            <input id="focusTache" class="focus-question" maxlength="120" placeholder="Sur quoi veux-tu te concentrer ?" autocomplete="off">
+            <label class="focus-sr" for="focusTache" data-i18n="static.7a7f06caf33d">Sur quoi veux-tu te concentrer ?</label>
+            <input id="focusTache" class="focus-question" maxlength="120" placeholder="Sur quoi veux-tu te concentrer ?" autocomplete="off" data-i18n-placeholder="static.7a7f06caf33d">
             <div class="focus-modes-zone">
                 <div class="focus-modes" role="tablist">
-                    <button type="button" id="focusModeFocus" class="is-on" aria-pressed="true" onclick="focusChoisirMode('focus')">CONCENTRATION</button>
-                    <button type="button" id="focusModeShort" aria-pressed="false" onclick="focusChoisirMode('short')">PAUSE COURTE</button>
-                    <button type="button" id="focusModeLong" aria-pressed="false" onclick="focusChoisirMode('long')">PAUSE LONGUE</button>
+                    <button type="button" id="focusModeFocus" class="is-on" aria-pressed="true" onclick="focusChoisirMode('focus')" data-i18n="static.374357e5e77d">CONCENTRATION</button>
+                    <button type="button" id="focusModeShort" aria-pressed="false" onclick="focusChoisirMode('short')" data-i18n="static.581b8366b107">PAUSE COURTE</button>
+                    <button type="button" id="focusModeLong" aria-pressed="false" onclick="focusChoisirMode('long')" data-i18n="static.cc2164c3d1e6">PAUSE LONGUE</button>
                 </div>
                 <!-- Compteur : une icône par séance choisie, les terminées sont allumées. Placé juste sous CONCENTRATION. -->
                 <div class="focus-compteur" id="focusCompteur"></div>
@@ -33,24 +33,24 @@
             <div class="focus-visuel" id="focusVisuel" hidden></div>
             <div class="focus-barre" id="focusBarre" hidden><i id="focusBarreRemplie"></i></div>
             <div class="focus-controls">
-                <button type="button" id="focusPlay" class="focus-glass" onclick="focusBasculer()" aria-label="Démarrer">
+                <button type="button" id="focusPlay" class="focus-glass" onclick="focusBasculer()" aria-label="Démarrer" data-i18n-aria="static.0253f2a67040">
                     <svg id="focusIconPlay" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg>
                     <svg id="focusIconPause" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="display:none"><rect x="6" y="5" width="4.2" height="14" rx="1"/><rect x="13.8" y="5" width="4.2" height="14" rx="1"/></svg>
                 </button>
-                <button type="button" class="focus-glass" onclick="focusRecommencer()" aria-label="Recommencer">
+                <button type="button" class="focus-glass" onclick="focusRecommencer()" aria-label="Recommencer" data-i18n-aria="static.696ad8595844">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 4.5V9h-4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
-                <button type="button" id="focusBtnPip" class="focus-glass" onclick="focusImageDansImage()" aria-label="Image dans l'image">
+                <button type="button" id="focusBtnPip" class="focus-glass" onclick="focusImageDansImage()" aria-label="Image dans l'image" data-i18n-aria="static.a3805d174fd5">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2"/><rect x="11.5" y="11" width="7.5" height="5.2" rx="1" fill="currentColor"/></svg>
                 </button>
             </div>
             <p id="focusAstuce" class="focus-tip" hidden></p>
         </main>
         <div id="focusPipLocal" class="focus-pip" hidden>
-            <button type="button" class="focus-pip-fermer" onclick="focusFermerPip()" aria-label="Fermer">×</button>
+            <button type="button" class="focus-pip-fermer" onclick="focusFermerPip()" aria-label="Fermer" data-i18n-aria="static.711e5f2e198d">×</button>
             <div class="focus-pip-scene" id="focusPipScene">
                 <p class="focus-pip-temps" id="focusPipTemps">25:00</p>
-                <button type="button" id="focusPipPlay" class="focus-pip-play" onclick="focusBasculer()" aria-label="Démarrer">
+                <button type="button" id="focusPipPlay" class="focus-pip-play" onclick="focusBasculer()" aria-label="Démarrer" data-i18n-aria="static.0253f2a67040">
                     <svg class="pip-ico-play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg>
                     <svg class="pip-ico-pause" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="display:none"><rect x="6" y="5" width="4.2" height="14" rx="1"/><rect x="13.8" y="5" width="4.2" height="14" rx="1"/></svg>
                 </button>
@@ -66,141 +66,142 @@
                 <span class="focus-taches-icone" aria-hidden="true">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M8 7h11M8 12h11M8 17h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 7h.01M4 12h.01M4 17h.01" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
                 </span>
-                <p class="focus-panneau-titre">Tâches</p>
+                <p class="focus-panneau-titre" data-i18n="static.8c7e07ce9d89">Tâches</p>
             </div>
             <ul id="focusListe"></ul>
             <form class="focus-ajout" onsubmit="return focusAjouterTache(event)">
-                <input id="focusNouvelle" maxlength="120" placeholder="Ta priorité" autocomplete="off">
+                <input id="focusNouvelle" maxlength="120" placeholder="Ta priorité" autocomplete="off" data-i18n-placeholder="static.eaf0da26846b">
             </form>
-            <button type="button" class="focus-ajout-centre" onclick="focusAjouterDepuisBouton()">+ Ajouter une tâche</button>
+            <button type="button" class="focus-ajout-centre" onclick="focusAjouterDepuisBouton()" data-i18n="static.c2ec5e288101">+ Ajouter une tâche</button>
         </aside>
         <!-- Paramètres : menu latéral (comme sur la capture) et une page par rubrique. -->
-        <div id="focusReglages" class="focus-tiroir" hidden role="dialog" aria-modal="true" aria-label="Paramètres">
-            <nav class="focus-tiroir-menu" aria-label="Rubriques des paramètres">
-                <button type="button" class="focus-tiroir-fermer" onclick="focusFermer('focusReglages')" aria-label="Fermer les paramètres">
+        <div id="focusReglages" class="focus-tiroir" hidden role="dialog" aria-modal="true" aria-label="Paramètres" data-i18n-aria="static.01923df7a446">
+            <nav class="focus-tiroir-menu" aria-label="Rubriques des paramètres" data-i18n-aria="static.f748798b9353">
+                <button type="button" class="focus-tiroir-fermer" onclick="focusFermer('focusReglages')" aria-label="Fermer les paramètres" data-i18n-aria="static.38de9938de35">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                 </button>
                 <ul class="focus-tiroir-liste">
-                    <li><button type="button" class="focus-tiroir-item" data-onglet="themes" onclick="focusChoisirOnglet('themes')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/><rect x="13" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/><rect x="3" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/></svg><span>Thèmes</span></button></li>
-                    <li><button type="button" class="focus-tiroir-item" data-onglet="horloge" onclick="focusChoisirOnglet('horloge')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Horloge</span></button></li>
-                    <li><button type="button" class="focus-tiroir-item" data-onglet="minuteur" onclick="focusChoisirOnglet('minuteur')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="2"/><path d="M12 9v4M10 2.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Minuteur</span></button></li>
-                    <li><button type="button" class="focus-tiroir-item" data-onglet="citations" onclick="focusChoisirOnglet('citations')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 16c-1.6 0-2.5-1-2.5-2.6S5.6 10.5 7.5 10.5V9M17 16c-1.6 0-2.5-1-2.5-2.6s1.1-2.9 3-2.9V9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Citations</span></button></li>
-                    <li><button type="button" class="focus-tiroir-item" data-onglet="voix" onclick="focusChoisirOnglet('voix')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10v4h3.5L12 18V6L7.5 10H4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M16 9a4 4 0 0 1 0 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Voix</span></button></li>
-                    <li><button type="button" class="focus-tiroir-item" data-onglet="statistiques" onclick="focusChoisirOnglet('statistiques')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Statistiques</span></button></li>
+                    <li><button type="button" class="focus-tiroir-item" data-onglet="themes" onclick="focusChoisirOnglet('themes')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/><rect x="13" y="3" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/><rect x="3" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="8" height="8" rx="2" stroke="currentColor" stroke-width="2"/></svg><span data-i18n="static.19f60660ff63">Thèmes</span></button></li>
+                    <li><button type="button" class="focus-tiroir-item" data-onglet="horloge" onclick="focusChoisirOnglet('horloge')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="static.d8ef513df77a">Horloge</span></button></li>
+                    <li><button type="button" class="focus-tiroir-item" data-onglet="minuteur" onclick="focusChoisirOnglet('minuteur')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="2"/><path d="M12 9v4M10 2.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="static.5c92ef7e1c1c">Minuteur</span></button></li>
+                    <li><button type="button" class="focus-tiroir-item" data-onglet="citations" onclick="focusChoisirOnglet('citations')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 16c-1.6 0-2.5-1-2.5-2.6S5.6 10.5 7.5 10.5V9M17 16c-1.6 0-2.5-1-2.5-2.6s1.1-2.9 3-2.9V9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="static.636d028ab872">Citations</span></button></li>
+                    <li><button type="button" class="focus-tiroir-item" data-onglet="voix" onclick="focusChoisirOnglet('voix')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10v4h3.5L12 18V6L7.5 10H4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M16 9a4 4 0 0 1 0 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="static.f35326ab620f">Voix</span></button></li>
+                    <li><button type="button" class="focus-tiroir-item" data-onglet="statistiques" onclick="focusChoisirOnglet('statistiques')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="static.de2151f9fcb9">Statistiques</span></button></li>
                 </ul>
             </nav>
             <div class="focus-tiroir-contenu">
                 <section class="focus-tiroir-page" data-page="themes" hidden>
-                    <header class="focus-page-titre"><h2>Thèmes</h2><p>Choisis le décor du minuteur et de la séance de révision.</p></header>
+                    <header class="focus-page-titre"><h2 data-i18n="static.19f60660ff63">Thèmes</h2><p data-i18n="static.5da7dd7f5e1b">Choisis le décor du minuteur et de la séance de révision.</p></header>
                     <div class="focus-carte focus-themes">
-                        <div class="focus-filtres" id="focusFiltresFonds" role="group" aria-label="Catégories de thèmes"></div>
+                        <div class="focus-filtres" id="focusFiltresFonds" role="group" aria-label="Catégories de thèmes" data-i18n-aria="static.2fd21c409dae"></div>
                         <div id="focusThemesCorps"></div>
                     </div>
                 </section>
                 <section class="focus-tiroir-page" data-page="horloge" hidden>
-                    <header class="focus-page-titre"><h2>Horloge</h2><p>Personnalise ton horloge et ton minuteur.</p></header>
+                    <header class="focus-page-titre"><h2 data-i18n="static.d8ef513df77a">Horloge</h2><p data-i18n="static.8dd39f0738b0">Personnalise ton horloge et ton minuteur.</p></header>
                     <div class="focus-carte">
-                        <h3>Taille de l'horloge et du minuteur</h3>
-                        <p>S'applique à l'horloge et au minuteur.</p>
+                        <h3 data-i18n="static.e228a3b26c66">Taille de l'horloge et du minuteur</h3>
+                        <p data-i18n="static.754d0bf5da86">S'applique à l'horloge et au minuteur.</p>
                         <div class="focus-grille-tuiles" id="focusChoixTaille"></div>
                     </div>
                     <div class="focus-carte">
-                        <h3>Police de l'horloge et du minuteur</h3>
-                        <p>Degular est utilisée par défaut quand ses fichiers sont installés.</p>
+                        <h3 data-i18n="static.83f77cdaec66">Police de l'horloge et du minuteur</h3>
+                        <p data-i18n="static.bf351a180785">Degular est utilisée par défaut quand ses fichiers sont installés.</p>
                         <div class="focus-grille-tuiles" id="focusChoixPolice"></div>
                     </div>
                 </section>
                 <section class="focus-tiroir-page" data-page="minuteur" hidden>
-                    <header class="focus-page-titre"><h2>Minuteur</h2><p>Durées, style d'affichage et enchaînement.</p></header>
+                    <header class="focus-page-titre"><h2 data-i18n="static.5c92ef7e1c1c">Minuteur</h2><p data-i18n="static.85ed87141296">Durées, style d'affichage et enchaînement.</p></header>
                     <div class="focus-carte">
                         <div class="focus-seances focus-seances-haut">
-                            <p class="focus-seances-question" id="focusSeancesQuestion">Combien de séances souhaites-tu faire ?</p>
+                            <p class="focus-seances-question" id="focusSeancesQuestion" data-i18n="static.babba386b022">Combien de séances souhaites-tu faire ?</p>
                             <div class="focus-stepper">
-                                <button type="button" onclick="focusAjusterSeances(-1)" aria-label="Une séance de moins">&minus;</button>
+                                <button type="button" onclick="focusAjusterSeances(-1)" aria-label="Une séance de moins" data-i18n-aria="static.ea1288ad53a0">&minus;</button>
                                 <input id="focusDureeSeances" type="number" min="1" max="12" value="4" aria-labelledby="focusSeancesQuestion" onchange="focusSauverDurees()">
-                                <button type="button" onclick="focusAjusterSeances(1)" aria-label="Une séance de plus">+</button>
+                                <button type="button" onclick="focusAjusterSeances(1)" aria-label="Une séance de plus" data-i18n-aria="static.4e065d6eb8a3">+</button>
                             </div>
                         </div>
-                        <h3>Durées</h3>
+                        <h3 data-i18n="static.80e79c8e5128">Durées</h3>
                         <div class="focus-durees">
-                            <label class="focus-duree"><span>Concentration</span><span class="focus-duree-champ"><input id="focusDureeFocus" type="number" min="1" max="180" value="25" onchange="focusSauverDurees()"><small>min</small></span></label>
-                            <label class="focus-duree"><span>Pause courte</span><span class="focus-duree-champ"><input id="focusDureeShort" type="number" min="1" max="60" value="5" onchange="focusSauverDurees()"><small>min</small></span></label>
-                            <label class="focus-duree"><span>Pause longue</span><span class="focus-duree-champ"><input id="focusDureeLong" type="number" min="1" max="60" value="15" onchange="focusSauverDurees()"><small>min</small></span></label>
+                            <label class="focus-duree"><span data-i18n="static.c2cfec66629a">Concentration</span><span class="focus-duree-champ"><input id="focusDureeFocus" type="number" min="1" max="180" value="25" onchange="focusSauverDurees()"><small>min</small></span></label>
+                            <label class="focus-duree"><span data-i18n="static.0488ac1be114">Pause courte</span><span class="focus-duree-champ"><input id="focusDureeShort" type="number" min="1" max="60" value="5" onchange="focusSauverDurees()"><small>min</small></span></label>
+                            <label class="focus-duree"><span data-i18n="static.f12dea3069c7">Pause longue</span><span class="focus-duree-champ"><input id="focusDureeLong" type="number" min="1" max="60" value="15" onchange="focusSauverDurees()"><small>min</small></span></label>
                         </div>
                     </div>
                     <div class="focus-carte">
-                        <h3>Style du minuteur</h3>
+                        <h3 data-i18n="static.60c418e24748">Style du minuteur</h3>
                         <div class="focus-grille-tuiles" id="focusChoixStyle"></div>
                     </div>
                     <div class="focus-carte focus-compteurs-carte">
-                        <h3>Compteurs de minuterie</h3>
-                        <p>Chaque icône représente une concentration terminée. Il y en a autant que de séances choisies.</p>
+                        <h3 data-i18n="static.eacbc96c4a02">Compteurs de minuterie</h3>
+                        <p data-i18n="static.98151023a554">Chaque icône représente une concentration terminée. Il y en a autant que de séances choisies.</p>
                         <div class="focus-compteur-choix">
-                            <span>Choisi : <strong id="focusCompteurNom">Points</strong></span>
-                            <button type="button" id="focusCompteurBouton" class="focus-compteur-bouton" onclick="focusBasculerCompteurs()" aria-expanded="true">Fait</button>
+                            <span><span data-i18n="static.ffce50a2e702">Choisi :</span> <strong id="focusCompteurNom" data-i18n="static.77deabe238de">Points</strong></span>
+                            <button type="button" id="focusCompteurBouton" class="focus-compteur-bouton" onclick="focusBasculerCompteurs()" aria-expanded="true" data-i18n="static.e7fa1c6db805">Fait</button>
                         </div>
                         <div id="focusCompteurListe" class="focus-compteur-liste">
-                            <h4 class="focus-compteur-sous">Comptage statique</h4>
-                            <p class="focus-compteur-explic">La même icône se répète pour chaque minuteur.</p>
+                            <h4 class="focus-compteur-sous" data-i18n="static.09187594006e">Comptage statique</h4>
+                            <p class="focus-compteur-explic" data-i18n="static.607324637f0e">La même icône se répète pour chaque minuteur.</p>
                             <div id="focusCompteurStatique" class="focus-grille-tuiles"></div>
-                            <h4 class="focus-compteur-sous">Comptage dynamique</h4>
-                            <p class="focus-compteur-explic">Chaque minuteur a sa propre icône.</p>
+                            <h4 class="focus-compteur-sous" data-i18n="static.0fff99772d42">Comptage dynamique</h4>
+                            <p class="focus-compteur-explic" data-i18n="static.5d8cb31b63ae">Chaque minuteur a sa propre icône.</p>
                             <div id="focusCompteurDynamique" class="focus-grille-tuiles"></div>
                         </div>
                     </div>
                     <div class="focus-carte">
                         <details class="focus-depliant">
-                            <summary><h3>Affichage</h3><span class="focus-depliant-fleche" aria-hidden="true"></span></summary>
+                            <summary><h3 data-i18n="static.18b23488e966">Affichage</h3><span class="focus-depliant-fleche" aria-hidden="true"></span></summary>
                             <div class="focus-depliant-contenu">
-                            <label class="focus-interrupteur"><span class="focus-switch"><input id="focusOptBarre" type="checkbox" onchange="focusChoisirOption('barre', this.checked)"><i></i></span><span>Afficher la barre de progression sous le minuteur</span></label>
-                            <label class="focus-interrupteur"><span class="focus-switch"><input id="focusOptNotif" type="checkbox" onchange="focusChoisirOption('notif', this.checked)"><i></i></span><span>Afficher une notification à la fin <em>(fonction bêta)</em></span></label>
-                            <label class="focus-interrupteur"><span class="focus-switch"><input id="focusOptAuto" type="checkbox" onchange="focusChoisirOption('auto', this.checked)"><i></i></span><span>Lancer automatiquement la phase suivante <em>(concentration puis pauses)</em></span></label>
+                            <label class="focus-interrupteur"><span class="focus-switch"><input id="focusOptBarre" type="checkbox" onchange="focusChoisirOption('barre', this.checked)"><i></i></span><span data-i18n="static.19a16a3fd4f7">Afficher la barre de progression sous le minuteur</span></label>
+                            <label class="focus-interrupteur"><span class="focus-switch"><input id="focusOptNotif" type="checkbox" onchange="focusChoisirOption('notif', this.checked)"><i></i></span><span><span data-i18n="static.36594de7dad5">Afficher une notification à la fin</span> <em><span data-i18n="static.8b0810af9cf4">(fonction bêta)</span></em></span></label>
+                            <label class="focus-interrupteur"><span class="focus-switch"><input id="focusOptAuto" type="checkbox" onchange="focusChoisirOption('auto', this.checked)"><i></i></span><span><span data-i18n="static.162e9e958bda">Lancer automatiquement la phase suivante</span> <em><span data-i18n="static.1efd39b2c34c">(concentration puis pauses)</span></em></span></label>
                             <p class="focus-statut-reglage" id="focusStatutReglage" role="status" aria-live="polite"></p>
                             </div>
                         </details>
                     </div>
                 </section>
                 <section class="focus-tiroir-page" data-page="citations" hidden>
-                    <header class="focus-page-titre"><h2>Citations</h2><p>Les citations se trouvent en haut à droite.</p></header>
+                    <header class="focus-page-titre"><h2 data-i18n="static.636d028ab872">Citations</h2><p data-i18n="static.695d145a0a00">Les citations se trouvent en haut à droite.</p></header>
                     <div class="focus-carte">
-                        <label class="focus-champ-liste"><span>Catégorie</span><select id="focusCategorieCitation" class="focus-select" onchange="focusChoisirCategorieCitation(this.value)"></select></label>
-                        <label class="focus-interrupteur focus-citation-bouton"><span class="focus-switch"><input id="focusOptCitation" type="checkbox" onchange="focusChoisirOption('citation', this.checked)"><i></i></span><span>Afficher la citation</span></label>
+                        <label class="focus-champ-liste"><span data-i18n="static.68a5341fc6bd">Catégorie</span><select id="focusCategorieCitation" class="focus-select" onchange="focusChoisirCategorieCitation(this.value)"></select></label>
+                        <label class="focus-interrupteur focus-citation-bouton"><span class="focus-switch"><input id="focusOptCitation" type="checkbox" onchange="focusChoisirOption('citation', this.checked)"><i></i></span><span data-i18n="static.37e8afae04e9">Afficher la citation</span></label>
                     </div>
                 </section>
                 <section class="focus-tiroir-page" data-page="voix" hidden>
-                    <header class="focus-page-titre"><h2>Voix</h2><p>L'annonce vocale signale les changements de phase.</p></header>
+                    <header class="focus-page-titre"><h2 data-i18n="static.f35326ab620f">Voix</h2><p data-i18n="static.07324c61c02f">L'annonce vocale signale les changements de phase.</p></header>
                     <div class="focus-carte">
-                        <h3>Annonce vocale</h3>
-                        <label class="focus-interrupteur"><span class="focus-switch"><input id="focusVoixActive" type="checkbox" checked onchange="chronoSauverReglagesVoix()"><i></i></span><span>Annonce vocale activée</span></label>
-                        <label for="focusVoixVolume">Volume de la voix</label>
+                        <h3 data-i18n="static.3e826bb122ea">Annonce vocale</h3>
+                        <p data-i18n="focus.voiceLanguageNote">Pour le moment, les annonces vocales restent en français.</p>
+                        <label class="focus-interrupteur"><span class="focus-switch"><input id="focusVoixActive" type="checkbox" checked onchange="chronoSauverReglagesVoix()"><i></i></span><span data-i18n="static.961fee189a07">Annonce vocale activée</span></label>
+                        <label for="focusVoixVolume" data-i18n="static.4d11d270c46a">Volume de la voix</label>
                         <input id="focusVoixVolume" type="range" min="0" max="100" value="70" oninput="chronoSauverReglagesVoix()">
                     </div>
                 </section>
                 <section class="focus-tiroir-page" data-page="statistiques" hidden>
-                    <header class="focus-page-titre"><h2>Statistiques</h2><p>Tes minuteurs terminés, enregistrés sur cet appareil.</p></header>
-                    <div id="statsPeriodes" class="focus-filtres stats-periodes" role="group" aria-label="Période"></div>
-                    <p id="statsVide" class="stats-vide" hidden>Aucun minuteur terminé sur cette période. Lance une séance de révision pour voir tes chiffres ici.</p>
+                    <header class="focus-page-titre"><h2 data-i18n="static.de2151f9fcb9">Statistiques</h2><p data-i18n="static.fe6d6fbd43ce">Tes minuteurs terminés, enregistrés sur cet appareil.</p></header>
+                    <div id="statsPeriodes" class="focus-filtres stats-periodes" role="group" aria-label="Période" data-i18n-aria="static.2171009f4e2a"></div>
+                    <p id="statsVide" class="stats-vide" hidden data-i18n="static.83db7bfde16d">Aucun minuteur terminé sur cette période. Lance une séance de révision pour voir tes chiffres ici.</p>
                     <div id="statsCartes" class="stats-cartes"></div>
                     <div id="statsSemaine" class="stats-semaine"></div>
                 </section>
             </div>
         </div>
         <div id="focusSons" class="focus-sons" hidden onclick="focusFermerSonsSiFond(event)">
-            <div class="focus-sons-carte" role="dialog" aria-label="Sons">
+            <div class="focus-sons-carte" role="dialog" aria-label="Sons" data-i18n-aria="static.30a5c9a63528">
                 <div class="focus-sons-haut">
-                    <p class="focus-sons-titre">Sons</p>
+                    <p class="focus-sons-titre" data-i18n="static.30a5c9a63528">Sons</p>
                     <div class="focus-sons-actions">
-                        <button type="button" class="focus-sons-mini" onclick="focusPauseSon()" aria-label="Pause du son">
+                        <button type="button" class="focus-sons-mini" onclick="focusPauseSon()" aria-label="Pause du son" data-i18n-aria="static.ff0d1890e8da">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1"/><rect x="13.8" y="5" width="4.2" height="14" rx="1"/></svg>
                         </button>
-                        <button type="button" class="focus-sons-mini" onclick="focusReinitSon()" aria-label="Réinitialiser le son">
+                        <button type="button" class="focus-sons-mini" onclick="focusReinitSon()" aria-label="Réinitialiser le son" data-i18n-aria="static.5090d16c3761">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 4.5V9h-4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         </button>
-                        <select id="focusFiltreSon" onchange="focusFiltrerSons()" aria-label="Filtrer les sons">
-                            <option value="tous">Tous</option>
-                            <option value="nature">Nature</option>
-                            <option value="ville">Ville</option>
-                            <option value="concentration">Concentration</option>
+                        <select id="focusFiltreSon" onchange="focusFiltrerSons()" aria-label="Filtrer les sons" data-i18n-aria="static.0e9fcd60a724">
+                            <option value="tous" data-i18n="static.2ff599814388">Tous</option>
+                            <option value="nature" data-i18n="static.c71ce8ccf3b4">Nature</option>
+                            <option value="ville" data-i18n="static.0ebd25a341ea">Ville</option>
+                            <option value="concentration" data-i18n="static.c2cfec66629a">Concentration</option>
                         </select>
                     </div>
                 </div>
@@ -210,25 +211,25 @@
         <p id="focusModeStatut" class="focus-sr" role="status" aria-live="polite"></p>
         <footer class="focus-bottom">
             <div class="focus-outils">
-                <button type="button" id="focusBtnTaches" class="focus-rond" onclick="focusBasculerTaches()" aria-label="Tâches">
+                <button type="button" id="focusBtnTaches" class="focus-rond" onclick="focusBasculerTaches()" aria-label="Tâches" data-i18n-aria="static.8c7e07ce9d89">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 7h11M8 12h11M8 17h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 7h.01M4 12h.01M4 17h.01" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
                 </button>
-                <button type="button" id="focusBtnSon" class="focus-rond" onclick="focusBasculerSons()" aria-label="Sons">
+                <button type="button" id="focusBtnSon" class="focus-rond" onclick="focusBasculerSons()" aria-label="Sons" data-i18n-aria="static.30a5c9a63528">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 18V6l10-2v12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="18" r="2.2" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="16" r="2.2" stroke="currentColor" stroke-width="2"/></svg>
                 </button>
             </div>
             <div class="focus-outils">
-                <span class="focus-flamme" title="Jours d'affilée">🔥 <span id="focusFlamme">0</span></span>
-                <button type="button" class="focus-rond" onclick="focusMaison()" aria-label="Retour à l'emploi du temps">
+                <span class="focus-flamme" title="Jours d'affilée" data-i18n-title="static.1231a0f9a78a">🔥 <span id="focusFlamme">0</span></span>
+                <button type="button" class="focus-rond" onclick="focusMaison()" aria-label="Retour à l'emploi du temps" data-i18n-aria="static.9fa86d0cdf2f">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-8.5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
                 </button>
-                <button type="button" id="focusBtnAstuce" class="focus-rond focus-ampoule" onclick="focusBasculerAstuce()" aria-label="Conseil">
+                <button type="button" id="focusBtnAstuce" class="focus-rond focus-ampoule" onclick="focusBasculerAstuce()" aria-label="Conseil" data-i18n-aria="static.67021d713f09">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 18h6M10 21h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 14a5 5 0 1 1 8 0c-.8.9-1.5 1.6-1.5 2.5h-5C9.5 15.6 8.8 14.9 8 14z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
                 </button>
-                <button type="button" id="focusBtnReglages" class="focus-rond" onclick="focusBasculerReglages()" aria-label="Paramètres">
+                <button type="button" id="focusBtnReglages" class="focus-rond" onclick="focusBasculerReglages()" aria-label="Paramètres" data-i18n-aria="static.01923df7a446">
                     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.00 9.60 L21.85 10.28 L21.85 13.72 L19.00 14.40 L18.65 15.26 L20.18 17.75 L17.75 20.18 L15.26 18.65 L14.40 19.00 L13.72 21.85 L10.28 21.85 L9.60 19.00 L8.74 18.65 L6.25 20.18 L3.82 17.75 L5.35 15.26 L5.00 14.40 L2.15 13.72 L2.15 10.28 L5.00 9.60 L5.35 8.74 L3.82 6.25 L6.25 3.82 L8.74 5.35 L9.60 5.00 L10.28 2.15 L13.72 2.15 L14.40 5.00 L15.26 5.35 L17.75 3.82 L20.18 6.25 L18.65 8.74 Z M8.40 12.00 a3.6 3.6 0 1 0 7.2 0 a3.6 3.6 0 1 0 -7.2 0 Z"/></svg>
                 </button>
-                <button type="button" class="focus-rond" onclick="focusPleinEcran()" aria-label="Agrandir">
+                <button type="button" class="focus-rond" onclick="focusPleinEcran()" aria-label="Agrandir" data-i18n-aria="static.88c7e3b5554f">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14 5h5v5M10 19H5v-5M19 14v5h-5M5 10V5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
             </div>

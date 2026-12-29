@@ -200,14 +200,18 @@ const moodData = {
 
 let currentMood = null;
 
-function initSoutien() {
+function soutienEntete() {
     const now = new Date();
-    const days = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
-    const months = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
-    document.getElementById('soutienDate').textContent = days[now.getDay()] + ' ' + now.getDate() + ' ' + months[now.getMonth()] + ' ' + now.getFullYear();
+    const en = window.StudyplanI18n && window.StudyplanI18n.langue() === 'en';
+    const date = new Intl.DateTimeFormat(en ? 'en-GB' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+    document.getElementById('soutienDate').textContent = date.charAt(0).toUpperCase() + date.slice(1);
     const h = now.getHours();
-    const greet = h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
+    const greet = typeof planningTr === 'function' ? (h < 12 ? planningTr('planning.morning', 'Bonjour') : h < 18 ? planningTr('planning.afternoon', 'Bon après-midi') : planningTr('planning.evening', 'Bonsoir')) : (h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir');
     document.getElementById('soutienGreet').textContent = greet + ', ' + (typeof userName !== 'undefined' ? userName : 'champion') + ' ! 👋';
+}
+
+function initSoutien() {
+    soutienEntete();
     // Reset mood selection
     document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
     document.getElementById('encouragementSection').style.display = 'none';
@@ -220,14 +224,19 @@ function updateStreak() {
     if (typeof compterJourConnecte === 'function') compterJourConnecte();
     var n = typeof boiteFlammes === 'function' ? boiteFlammes() : 1;
     var el = document.getElementById('streakCount');
-    if (el) el.textContent = n + ' jour' + (n > 1 ? 's' : '');
+    if (el) el.textContent = window.StudyplanI18n ? window.StudyplanI18n.t(n > 1 ? 'support.days' : 'support.day', {count: n}) : n + ' jour' + (n > 1 ? 's' : '');
 }
 
-function selectMood(mood) {
+var soutienCitationIndex = null;
+function selectMood(mood, garderCitation) {
     if (!mood) { document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected')); document.getElementById('encouragementSection').style.display = 'none'; var vide = document.getElementById('soutienVide'); if (vide) vide.style.display = 'block'; var annonce = document.getElementById('soutienAnnonce'); if (annonce) annonce.textContent = ''; return; }
+    if (currentMood !== mood) soutienCitationIndex = null;
     currentMood = mood;
     document.querySelectorAll('.mood-btn').forEach(b => b.classList.toggle('selected', b.dataset.mood === mood));
-    const data = moodData[mood];
+    const source = moodData[mood];
+    if (!source) return;
+    const anglais = window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' && window.STUDYPLAN_MOODS_EN && window.STUDYPLAN_MOODS_EN[mood];
+    const data = anglais ? Object.assign({}, source, anglais, { quotes: source.quotes.map(function (q, i) { return {text: anglais.quotes[i], author: q.author}; }) }) : source;
     // Encouragement card
     document.getElementById('encouragementCard').style.cssText = 'background:' + data.bg + ';border:2px solid ' + data.border + ';border-radius:1.25rem;padding:1.5rem;margin-bottom:1rem;animation:fadeInUp 0.4s ease-out;text-align:center;';
     document.getElementById('encouragementCard').innerHTML =
@@ -239,11 +248,26 @@ function selectMood(mood) {
         '<div style="display:flex;align-items:flex-start;gap:0.625rem;"><div style="width:1.5rem;height:1.5rem;background:#ecfdf5;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:0.1rem;">✓</div><p style="font-size:0.875rem;color:#374151;line-height:1.5;">' + t + '</p></div>'
     ).join('');
     // Quote
-    const q = data.quotes[Math.floor(Math.random() * data.quotes.length)];
+    if (!garderCitation || soutienCitationIndex == null || soutienCitationIndex >= data.quotes.length) soutienCitationIndex = Math.floor(Math.random() * data.quotes.length);
+    const q = data.quotes[soutienCitationIndex];
     document.getElementById('quoteText').textContent = '" ' + q.text + ' "';
-    document.getElementById('quoteAuthor').textContent = q.author;
+    document.getElementById('quoteAuthor').textContent = window.StudyplanI18n && q.author === '— Anonyme' ? window.StudyplanI18n.t('support.anonymous') : window.StudyplanI18n && q.author === '— Proverbe japonais' ? window.StudyplanI18n.t('support.japaneseProverb') : q.author;
     document.getElementById('encouragementSection').style.display = 'block';
     var videMasque = document.getElementById('soutienVide'); if (videMasque) videMasque.style.display = 'none';
-    var annonceTexte = document.getElementById('soutienAnnonce'); if (annonceTexte) annonceTexte.textContent = 'Conseils affichés : ' + data.label;
-    document.getElementById('encouragementSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var annonceTexte = document.getElementById('soutienAnnonce'); if (annonceTexte) annonceTexte.textContent = window.StudyplanI18n ? window.StudyplanI18n.t('support.announced', {mood: data.label}) : 'Conseils affichés : ' + data.label;
+    if (!garderCitation) document.getElementById('encouragementSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+
+// Ne pas réinitialiser l'humeur, la citation ou le compteur lors d'une bascule.
+document.addEventListener('studyplan:langue', function () {
+    var panel = document.getElementById('panelSoutien');
+    if (!panel || !panel.classList.contains('active')) return;
+    soutienEntete();
+    var serie = document.getElementById('streakCount');
+    if (serie && typeof boiteFlammes === 'function') {
+        var n = boiteFlammes();
+        serie.textContent = window.StudyplanI18n.t(n > 1 ? 'support.days' : 'support.day', {count: n});
+    }
+    var section = document.getElementById('encouragementSection');
+    if (currentMood && section && section.style.display !== 'none') selectMood(currentMood, true);
+});

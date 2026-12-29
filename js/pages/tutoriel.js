@@ -11,6 +11,7 @@ var tutorielFichier = null;
 var tutorielApercuUrl = '';
 var tutorielCharge = false;
 var tutorielBranche = false;
+var tutorielPublicationEnCours = false;
 
 function tutorielEstAdmin() {
     return typeof boiteEstAdmin === 'function' && boiteEstAdmin();
@@ -111,11 +112,13 @@ function tutorielActiverInsertion() {
     var choisir = document.getElementById('tutorielChoisir');
     var lien = document.getElementById('tutorielLien');
     var publier = document.getElementById('tutorielPublier');
-    var pret = tutorielPeutInserer(titre ? titre.value : '');
+    var section = document.getElementById('tutorielSection');
+    var sectionValide = tutorielTitreValide(section ? section.value : '');
+    var pret = sectionValide && tutorielPeutInserer(titre ? titre.value : '');
     if (zone) zone.style.opacity = pret ? '1' : '0.45';
     if (choisir) choisir.disabled = !pret;
     if (lien) lien.disabled = !pret;
-    var peut = tutorielPeutPublier(titre ? titre.value : '', lien ? lien.value : '', tutorielFichier);
+    var peut = sectionValide && tutorielPeutPublier(titre ? titre.value : '', lien ? lien.value : '', tutorielFichier) && !tutorielPublicationEnCours;
     if (publier) {
         publier.disabled = !peut;
         publier.style.background = peut ? 'linear-gradient(135deg,#059669,#10b981)' : '#d1d5db';
@@ -125,7 +128,9 @@ function tutorielActiverInsertion() {
     if (manque) {
         var texteManque = '';
         if (!peut) {
-            if (!tutorielTitreValide(titre ? titre.value : '')) {
+            if (!sectionValide) {
+                texteManque = 'Indique d’abord une section (entre 2 et 80 caractères).';
+            } else if (!tutorielTitreValide(titre ? titre.value : '')) {
                 texteManque = 'Pour publier, écris d\'abord un titre (entre 2 et 80 lettres).';
             } else {
                 texteManque = 'Pour publier, il manque la vidéo : choisis un fichier ou colle un lien valide (YouTube, Vimeo, Drive ou fichier mp4).';
@@ -158,7 +163,8 @@ function tutorielEchap(s) {
 
 function tutorielChoisirFichier() {
     var titre = document.getElementById('tutorielTitre');
-    if (!tutorielPeutInserer(titre ? titre.value : '')) return;
+    var section = document.getElementById('tutorielSection');
+    if (!tutorielTitreValide(section ? section.value : '') || !tutorielPeutInserer(titre ? titre.value : '')) return;
     var input = document.getElementById('tutorielFichier');
     if (input) input.click();
 }
@@ -179,7 +185,7 @@ function tutorielPoserFichier(fichier) {
         tutorielActiverInsertion();
         return;
     }
-    if (fichier.size > 12 * 1024 * 1024) {
+    if (fichier.size >= 12 * 1024 * 1024) {
         tutorielDire('Cette vidéo est trop lourde. Colle un lien YouTube, Drive ou mp4.', true);
         tutorielActiverInsertion();
         return;
@@ -244,7 +250,18 @@ function tutorielRendre() {
         return;
     }
     if (vide) vide.textContent = '';
-    liste.innerHTML = publies.map(function (item) {
+    var groupes = [];
+    publies.forEach(function (item) {
+        var nom = tutorielTitreValide(item.section) ? tutorielTitrePropre(item.section) : 'Autres tutoriels';
+        var cle = nom.toLocaleLowerCase();
+        var groupe = groupes.find(function (g) { return g.cle === cle; });
+        if (!groupe) { groupe = { cle: cle, nom: nom, videos: [] }; groupes.push(groupe); }
+        groupe.videos.push(item);
+    });
+    var suggestions = document.getElementById('tutorielSections');
+    if (suggestions) suggestions.innerHTML = groupes.map(function (g) { return '<option value="' + tutorielEchap(g.nom) + '"></option>'; }).join('');
+    liste.innerHTML = groupes.map(function (groupe) {
+      return '<section style="margin-bottom:1.5rem;"><h2 style="font-size:1.15rem;font-weight:800;color:#111827;margin:0 0 0.8rem;">' + tutorielEchap(groupe.nom) + '</h2>' + groupe.videos.map(function (item) {
         var retirer = admin
             ? '<button type="button" data-tutoriel-retirer="' + tutorielEchap(item.id) + '" style="margin-top:0.7rem;background:none;border:none;color:#56665e;font-size:0.75rem;cursor:pointer;text-decoration:underline;">Retirer</button>'
             : '';
@@ -253,6 +270,7 @@ function tutorielRendre() {
             + tutorielLecteur(item)
             + retirer
             + '</article>';
+      }).join('') + '</section>';
     }).join('');
     if (admin) {
         liste.querySelectorAll('[data-tutoriel-retirer]').forEach(function (bouton) {
@@ -319,28 +337,31 @@ function tutorielDeposerFichier(fichier) {
 }
 
 function tutorielEnvoyer(record) {
-    if (typeof boiteEnvoyer !== 'function') {
+    // Une publication n'est confirmée qu'après écriture distante : pas de
+    // file hors ligne qui pourrait republier une action annoncée en échec.
+    if (typeof boiteEcrireBoite !== 'function') return Promise.reject(new Error('service indisponible'));
+    return boiteEcrireBoite(record).then(function (ok) {
+        if (!ok) throw new Error('publication non confirmée');
         tutorielMemoriser([record]);
-        return Promise.resolve(true);
-    }
-    return boiteEnvoyer(record).then(function (ok) {
-        tutorielMemoriser([record]);
-        return ok;
+        return true;
     });
 }
 
 function tutorielPublier() {
-    if (!tutorielEstAdmin()) return;
+    if (!tutorielEstAdmin() || tutorielPublicationEnCours) return;
+    var sectionEl = document.getElementById('tutorielSection');
+    var section = tutorielTitrePropre(sectionEl ? sectionEl.value : '');
     var titreEl = document.getElementById('tutorielTitre');
     var lienEl = document.getElementById('tutorielLien');
     var bouton = document.getElementById('tutorielPublier');
     var titre = tutorielTitrePropre(titreEl ? titreEl.value : '');
     var lien = lienEl ? lienEl.value.trim() : '';
-    if (!tutorielPeutPublier(titre, lien, tutorielFichier)) {
+    if (!tutorielTitreValide(section) || !tutorielPeutPublier(titre, lien, tutorielFichier)) {
         tutorielDire('Écris le titre, puis insère la vidéo.', true);
         tutorielActiverInsertion();
         return;
     }
+    tutorielPublicationEnCours = true;
     if (bouton) bouton.disabled = true;
     tutorielDire('Publication…', false);
     var pret = tutorielFichier ? tutorielDeposerFichier(tutorielFichier) : Promise.resolve(lien);
@@ -351,12 +372,14 @@ function tutorielPublier() {
             id: typeof boiteId === 'function' ? boiteId('t') : ('t' + Date.now().toString(16)),
             at: new Date().toISOString(),
             titre: titre,
+            section: section,
             url: url,
             nom: typeof boiteNom === 'function' ? boiteNom() : '',
             publie: 1
         };
         return tutorielEnvoyer(record);
     }).then(function () {
+        tutorielPublicationEnCours = false;
         tutorielPoserFichier(null);
         if (titreEl) titreEl.value = '';
         if (lienEl) lienEl.value = '';
@@ -364,6 +387,7 @@ function tutorielPublier() {
         tutorielDire('Vidéo publiée.', false);
         tutorielMajMenu();
     }).catch(function () {
+        tutorielPublicationEnCours = false;
         tutorielActiverInsertion();
         tutorielDire('La vidéo n\'a pas pu être publiée. Réessaie, ou colle un lien YouTube, Drive ou mp4.', true);
     });
@@ -401,10 +425,12 @@ function initTutoriel() {
     if (!tutorielBranche) {
         tutorielBranche = true;
         var titre = document.getElementById('tutorielTitre');
+        var section = document.getElementById('tutorielSection');
         var choisir = document.getElementById('tutorielChoisir');
         var fichier = document.getElementById('tutorielFichier');
         var lien = document.getElementById('tutorielLien');
         var publier = document.getElementById('tutorielPublier');
+        if (section) section.addEventListener('input', tutorielActiverInsertion);
         if (titre) titre.addEventListener('input', tutorielActiverInsertion);
         if (choisir) choisir.addEventListener('click', tutorielChoisirFichier);
         if (fichier) fichier.addEventListener('change', function () {

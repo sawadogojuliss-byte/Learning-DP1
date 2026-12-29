@@ -1,0 +1,14 @@
+--- a/css/curseur-stable.css
++++ b/css/curseur-stable.css
+@@ -15,6 +15,11 @@
+ :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]),textarea,[contenteditable]:not([contenteditable=false])):focus {
+     outline: 2px solid #047857 !important; outline-offset: 2px !important; box-shadow: none !important;
+ }
++/* Le focus clavier doit rester aussi visible que le repère global de 3 px.
++   Le clic conserve son contour de 2 px ; couleurs et contraste forcé inchangés. */
++:is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]),textarea,[contenteditable]:not([contenteditable=false])):focus-visible {
++    outline-width: 3px !important;
++}
+ /* Sur les panneaux sombres du Pomodoro et des salons : même menthe que les tâches. */
+ :is(#panelPomodoro,#panelSeances,#salonEcran,#salonsPlanifiesForm) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]),textarea,[contenteditable]:not([contenteditable=false])) { caret-color: #a7f3d0 !important; cursor: text; -webkit-user-select: text; user-select: text; }
+ :is(#panelPomodoro,#panelSeances,#salonEcran,#salonsPlanifiesForm) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]),textarea,[contenteditable]:not([contenteditable=false])):focus { outline-color: #6ee7b7 !important; }

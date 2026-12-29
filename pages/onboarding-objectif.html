@@ -26,8 +26,8 @@
                     <span>🎯</span>
                 </div>
 
-                <h1 class="context-title">Quel est ton objectif ?</h1>
-                <p class="context-subtitle">Définis le score IB que tu vises pour personnaliser ton plan</p>
+                <h1 class="context-title" data-i18n="objective.title">Quel est ton objectif ?</h1>
+                <p class="context-subtitle" data-i18n="objective.prompt">Définis le score IB que tu vises pour personnaliser ton plan</p>
 
                 <!-- Score Selection -->
                 <div style="background: linear-gradient(to bottom right, #f9fafb, #ecfdf5); border: 1px solid #e5e7eb; border-radius: 1.5rem; padding: 1.5rem; margin-bottom: 1.5rem;">
@@ -35,7 +35,7 @@
                         <button onclick="adjustScore(-1)" style="width: 3.5rem; height: 3.5rem; background: white; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 1.5rem; color:#56665e; cursor: pointer; transition: all 0.2s;">−</button>
                         <div style="text-align: center;">
                             <input type="number" id="scoreValue" value="40" min="24" max="45" onchange="handleScoreInput(event)" style="width: 6rem; text-align: center; font-size: 3.5rem; font-weight: 700; color: #111827; background: transparent; border: none; ">
-                            <p style="color:#56665e; font-size: 0.875rem;">sur 45 points</p>
+                            <p style="color:#56665e; font-size: 0.875rem;" data-i18n="objective.outOf">sur 45 points</p>
                         </div>
                         <button onclick="adjustScore(1)" style="width: 3.5rem; height: 3.5rem; background: white; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 1.5rem; color:#56665e; cursor: pointer; transition: all 0.2s;">+</button>
                     </div>
@@ -55,8 +55,8 @@
                 <!-- Section probabilité supprimée -->
 
                 <div class="context-buttons">
-                    <button class="btn-continue" onclick="validateObjective()">Valider mon objectif →</button>
-                    <button class="btn-back" onclick="hideObjectivesPage()">← Retour</button>
+                    <button class="btn-continue" onclick="validateObjective()" data-i18n="objective.validate">Valider mon objectif →</button>
+                    <button class="btn-back" onclick="hideObjectivesPage()" data-i18n="onboarding.back">← Retour</button>
                 </div>
             </div>
         </div>

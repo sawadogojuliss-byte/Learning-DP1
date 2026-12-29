@@ -1,0 +1,186 @@
+--- a/js/pages/pomodoro-page.js
++++ b/js/pages/pomodoro-page.js
+@@ -470,6 +470,9 @@
+             id: String(ev.id),
+             titre: String(ev.title || focusTr('focus.sessionFallback', 'Séance')),
+             sous: String(ev.subtitle || ''),
++            // Libellés d'affichage seulement : titre et données d'origine restent intacts.
++            titreAffiche: String(ev.title ? (typeof planningTitreAffiche === 'function' ? planningTitreAffiche(ev) : ev.title) : focusTr('focus.sessionFallback', 'Séance')),
++            sousAffiche: String(typeof planningSousTitreAffiche === 'function' ? planningSousTitreAffiche(ev) : (ev.subtitle || '')),
+             icone: ev.icon || '📚',
+             debutTexte: ev.startTime,
+             finTexte: ev.endTime,
+@@ -504,6 +507,7 @@
+     var bouton = document.createElement('button');
+     bouton.type = 'button';
+     bouton.className = 'focus-seance' + (focusSeanceChoisie === seance.id ? ' is-on' : '');
++    bouton.dataset.seanceId = seance.id;
+     var etat = focusEtatSeance(seance);
+     bouton.disabled = etat.cle !== 'encours';
+     if (bouton.disabled) bouton.title = focusTr('focus.slotOnly', 'Disponible uniquement pendant ce créneau');
+@@ -514,10 +518,10 @@
+     texte.className = 'focus-seance-texte';
+     var titre = document.createElement('strong');
+     titre.className = 'focus-seance-titre';
+-    titre.textContent = seance.titre;
++    titre.textContent = seance.titreAffiche;
+     var detail = document.createElement('span');
+     detail.className = 'focus-seance-detail';
+-    detail.textContent = (seance.sous ? seance.sous + ' · ' : '') + seance.debutTexte + ' → ' + seance.finTexte;
++    detail.textContent = (seance.sousAffiche ? seance.sousAffiche + ' · ' : '') + seance.debutTexte + ' → ' + seance.finTexte;
+     texte.appendChild(titre);
+     texte.appendChild(detail);
+     var droite = document.createElement('span');
+@@ -525,7 +529,7 @@
+     var duree = document.createElement('span');
+     duree.className = 'focus-seance-duree';
+     var disponible = focusMinutesDisponibles(seance);
+-    duree.textContent = (etat.cle === 'encours' ? focusDureeTexte(Math.floor(disponible)) + ' restantes' : focusDureeTexte(seance.duree)) + ' · ' + focusPomodorosTexte(etat.cle === 'passee' ? 0 : disponible);
++    duree.textContent = (etat.cle === 'encours' ? focusDureeTexte(Math.floor(disponible)) + (window.StudyplanI18n && window.StudyplanI18n.langue() === 'en' ? ' remaining' : ' restantes') : focusDureeTexte(seance.duree)) + ' · ' + focusPomodorosTexte(etat.cle === 'passee' ? 0 : disponible);
+     var marque = document.createElement('span');
+     marque.className = 'focus-seance-etat is-' + etat.cle;
+     marque.textContent = etat.texte;
+@@ -603,7 +607,7 @@
+     if (note) {
+         var choisie = null;
+         seances.forEach(function (s) { if (s.id === focusSeanceChoisie) choisie = s; });
+-        if (choisie) note.textContent = focusTr('focus.activeSession', 'Séance en cours : « {title} » de {start} à {end}.', { title: choisie.titre, start: choisie.debutTexte, end: choisie.finTexte });
++        if (choisie) note.textContent = focusTr('focus.activeSession', 'Séance en cours : « {title} » de {start} à {end}.', { title: choisie.titreAffiche, start: choisie.debutTexte, end: choisie.finTexte });
+         else if (seances.length) note.textContent = focusTr('focus.noneActive', 'Aucune séance en cours. Les séances passées ou à venir ne peuvent pas être lancées.');
+         else note.textContent = focusTr('focus.noneAvailable', 'Aucune séance ne peut être lancée pour le moment.');
+         var continuer = document.getElementById('focusAccueilContinuer');
+@@ -613,7 +617,7 @@
+ 
+ function focusSignatureSeances() {
+     return new Date().toDateString() + '|' + JSON.stringify(focusDurees()) + '|' + focusSeancesJour().map(function (s) {
+-        return [s.id, s.titre, s.sous, s.debut, s.fin, focusEtatSeance(s).cle, Math.floor(focusMinutesDisponibles(s))].join(':');
++        return [s.id, s.titreAffiche, s.sousAffiche, s.debut, s.fin, focusEtatSeance(s).cle, Math.floor(focusMinutesDisponibles(s))].join(':');
+     }).join('|');
+ }
+ 
+@@ -875,7 +879,8 @@
+         aide.onclick = function () { focusVideoLancer(video, true); };
+         panel.appendChild(aide);
+     }
+-    aide.textContent = texte || 'Décor animé en pause — réessayer';
++    aide.dataset.videoUnavailable = texte === 'Décor animé indisponible — réessayer' ? 'oui' : 'non';
++    aide.textContent = aide.dataset.videoUnavailable === 'oui' ? focusTr('focus.videoUnavailable', 'Décor animé indisponible — réessayer') : focusTr('focus.videoPaused', 'Décor animé en pause — réessayer');
+ }
+ /* La 4K agrandie est réservée aux grands écrans et aux bonnes connexions ;
+    le mobile et les réseaux limités reçoivent une version plus légère. */
+@@ -1217,7 +1222,7 @@
+     var total = focusEtat.objectif || focusDurees().seances;
+     var numero = Math.min(total, focusEtat.serie + 1);
+     var compte = document.getElementById('focusRepriseCompte');
+-    if (compte) compte.textContent = 'Séance ' + numero + ' sur ' + total;
++    if (compte) compte.textContent = focusTr('focus.resumeCount', 'Séance {number} sur {total}', {number: numero, total: total});
+     var barres = document.getElementById('focusRepriseBarres');
+     if (barres) {
+         barres.innerHTML = '';
+@@ -1690,7 +1695,7 @@
+     var modifier = document.createElement('button');
+     modifier.type = 'button';
+     modifier.className = 'focus-tache-menu focus-tache-modifier';
+-    modifier.setAttribute('aria-label', parent ? 'Modifier la sous-tâche' : 'Modifier la tâche');
++    modifier.setAttribute('aria-label', parent ? focusTr('focus.editSubtaskLabel', 'Modifier la sous-tâche') : focusTr('focus.editTaskLabel', 'Modifier la tâche'));
+     modifier.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-.8L19 8.2 15.8 5 4.8 16zM13.8 7l3.2 3.2"/></svg>';
+     modifier.onclick = function (event) {
+         if (event) { event.preventDefault(); event.stopPropagation(); }
+@@ -1709,7 +1714,7 @@
+         champEdition.type = 'text';
+         champEdition.maxLength = 120;
+         champEdition.value = tache.texte;
+-        champEdition.setAttribute('aria-label', parent ? 'Modifier la sous-tâche' : 'Modifier la tâche');
++        champEdition.setAttribute('aria-label', parent ? focusTr('focus.editSubtaskLabel', 'Modifier la sous-tâche') : focusTr('focus.editTaskLabel', 'Modifier la tâche'));
+         champEdition.autocomplete = 'off';
+         var erreur = document.createElement('p');
+         erreur.className = 'focus-edition-erreur';
+@@ -1717,9 +1722,9 @@
+         var actions = document.createElement('div');
+         actions.className = 'focus-edition-actions';
+         var enregistrer = document.createElement('button');
+-        enregistrer.type = 'submit'; enregistrer.textContent = 'Enregistrer';
++        enregistrer.type = 'submit'; enregistrer.textContent = focusTr('focus.save', 'Enregistrer');
+         var annuler = document.createElement('button');
+-        annuler.type = 'button'; annuler.textContent = 'Annuler';
++        annuler.type = 'button'; annuler.textContent = focusTr('focus.cancel', 'Annuler');
+         function fermerEdition() {
+             focusEditionTache = null;
+             focusPeindreTaches();
+@@ -1737,7 +1742,7 @@
+             event.preventDefault();
+             var texte = champEdition.value.trim();
+             var actuelle = focusTacheParId(tache.id);
+-            if (!texte) { erreur.textContent = 'Écris un nom pour la tâche.'; champEdition.focus(); return false; }
++            if (!texte) { erreur.textContent = focusTr('focus.emptyTaskName', 'Écris un nom pour la tâche.'); champEdition.focus(); return false; }
+             if (!actuelle) { fermerEdition(); return false; }
+             var ancien = actuelle.texte;
+             actuelle.texte = texte;
+@@ -1930,7 +1935,7 @@
+         if (!video.isConnected || scene.querySelector('.pip-video-reessayer')) return;
+         var bouton = doc.createElement('button');
+         bouton.type = 'button'; bouton.className = 'pip-video-reessayer';
+-        bouton.textContent = 'Vidéo en pause · Réessayer';
++        bouton.textContent = focusTr('focus.pipVideoPaused', 'Vidéo en pause · Réessayer');
+         bouton.onclick = function () { if (video.error) video.load(); lire(); };
+         scene.appendChild(bouton);
+     }
+@@ -2531,7 +2536,7 @@
+         }
+     }
+     var nouvelle = document.getElementById('focusNouvelle');
+-    if (nouvelle) nouvelle.setAttribute('aria-label', 'Nouvelle tâche');
++    if (nouvelle) nouvelle.setAttribute('aria-label', focusTr('focus.newTask', 'Nouvelle tâche'));
+     var champ = document.getElementById('focusTache');
+     if (champ && !champ.__focus) {
+         champ.__focus = true;
+@@ -2875,12 +2880,48 @@
+     ['focusPersonnelStatut', 'focusPersonnelErreurTexte'].forEach(function (id) { var el = document.getElementById(id); if (el && el.dataset.messageFr) el.textContent = focusPersonnelMessage(el.dataset.messageFr); });
+     var fonds = document.querySelectorAll('#focusFonds .focus-vignette');
+     fonds.forEach(function (btn, i) { if (FOCUS_FONDS[i]) btn.setAttribute('aria-label', focusNomFond(FOCUS_FONDS[i])); });
++    var seances = document.getElementById('panelSeances');
++    if (seances && seances.classList.contains('active')) {
++        var actif = document.activeElement;
++        var carte = actif && actif.closest && actif.closest('.focus-seance');
++        var idCarte = carte && carte.dataset.seanceId;
++        focusPeindreAccueil();
++        if (idCarte) {
++            var cible = Array.prototype.find.call(seances.querySelectorAll('.focus-seance'), function (el) { return el.dataset.seanceId === idCarte; });
++            if (cible && !cible.disabled) cible.focus();
++        }
++        if (focusChoixSeanceEnCours) focusActualiserChoixSeance();
++    }
+     var panel = document.getElementById('panelPomodoro');
+     if (panel && panel.classList.contains('active')) {
+         focusPeindre();
+         focusPeindreSonBouton();
+         if (!focusListeEdition) focusPeindreListes();
+         focusPeindreSons();
+-        if (focusSousCible === null) focusPeindreTaches();
++        if (focusSousCible === null && focusEditionTache === null) focusPeindreTaches();
++        else {
++            // Ne pas détruire les saisies en cours lors du changement de langue.
++            var edition = document.querySelector('#focusListe .focus-edition-tache');
++            if (edition) {
++                var champ = edition.querySelector('input');
++                var sous = !!edition.closest('li.is-sous');
++                // Le sous-élément est identifiable sur sa ligne, pas sur le LI.
++                var li = edition.closest('li');
++                sous = !!(li && li.querySelector(':scope > .focus-ligne.is-sous'));
++                if (champ) champ.setAttribute('aria-label', sous ? focusTr('focus.editSubtaskLabel', 'Modifier la sous-tâche') : focusTr('focus.editTaskLabel', 'Modifier la tâche'));
++                var sauver = edition.querySelector('button[type="submit"]');
++                var annuler = edition.querySelector('button[type="button"]');
++                if (sauver) sauver.textContent = focusTr('focus.save', 'Enregistrer');
++                if (annuler) annuler.textContent = focusTr('focus.cancel', 'Annuler');
++                var erreur = edition.querySelector('.focus-edition-erreur');
++                if (erreur && erreur.textContent.trim()) erreur.textContent = focusTr('focus.emptyTaskName', 'Écris un nom pour la tâche.');
++            }
++            var ajout = document.querySelector('#focusListe .focus-sous-form input');
++            if (ajout) { ajout.placeholder = focusTr('focus.newSubtask', 'Nouvelle sous-tâche'); ajout.setAttribute('aria-label', ajout.placeholder); }
++        }
++        var aideVideo = document.querySelector('#panelPomodoro .focus-video-reessayer');
++        if (aideVideo) aideVideo.textContent = aideVideo.dataset.videoUnavailable === 'oui' ? focusTr('focus.videoUnavailable', 'Décor animé indisponible — réessayer') : focusTr('focus.videoPaused', 'Décor animé en pause — réessayer');
++        var nouvelle = document.getElementById('focusNouvelle');
++        if (nouvelle) nouvelle.setAttribute('aria-label', focusTr('focus.newTask', 'Nouvelle tâche'));
+     }
+ });

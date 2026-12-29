@@ -109,7 +109,7 @@ ok(parametres.indexOf("compteur: dans(FOCUS_COMPTEURS, b.compteur, 'points')") !
 /* ── 4. Câblage ────────────────────────────────────────────────────── */
 const iStyle = html.indexOf('Style du minuteur');
 const iCompteurs = html.indexOf('Compteurs de minuterie');
-const iAffichage = html.indexOf('<summary><h3>Affichage');
+const iAffichage = html.search(/<summary><h3(?:\s+[^>]*)?>Affichage/);
 ok(iStyle !== -1 && iCompteurs > iStyle && iAffichage > iCompteurs, 'la carte Compteurs doit être entre « Style du minuteur » et « Affichage »');
 ['focusCompteur', 'focusCompteurNom', 'focusCompteurBouton', 'focusCompteurListe', 'focusCompteurStatique', 'focusCompteurDynamique'].forEach((id) => {
     ok(html.indexOf('id="' + id + '"') !== -1, 'élément manquant : ' + id);

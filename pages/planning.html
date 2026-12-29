@@ -43,91 +43,91 @@
                     <button onclick="closeSideMenu()" style="width:2rem;height:2rem;background:rgba(255,255,255,0.2);border:none;border-radius:50%;cursor:pointer;color:white;font-size:1rem;display:flex;align-items:center;justify-content:center;">✕</button>
                 </div>
                 <div id="menuUserGreeting" style="background:rgba(255,255,255,0.15);border-radius:0.75rem;padding:0.75rem;font-size:0.875rem;color:rgba(255,255,255,0.95);"></div>
-                <input id="menuNom" type="text" maxlength="80" autocomplete="name" placeholder="Ton nom complet" style="width:100%;box-sizing:border-box;margin-top:0.65rem;border:none;border-radius:0.65rem;padding:0.5rem 0.7rem;font:inherit;font-size:0.85rem;">
+                <input id="menuNom" type="text" maxlength="80" autocomplete="name" placeholder="Ton nom complet" style="width:100%;box-sizing:border-box;margin-top:0.65rem;border:none;border-radius:0.65rem;padding:0.5rem 0.7rem;font:inherit;font-size:0.85rem;" data-i18n-placeholder="static.3a4ada4792d8">
             </div>
             <!-- Menu Items -->
             <div style="flex:1;overflow-y:auto;padding:1rem 0.75rem;">
-                <p style="font-size:0.7rem;font-weight:700;color:#56665e;text-transform:uppercase;letter-spacing:0.08em;padding:0.5rem 0.5rem 0.5rem;margin-bottom:0.25rem;">Navigation</p>
+                <p style="font-size:0.7rem;font-weight:700;color:#56665e;text-transform:uppercase;letter-spacing:0.08em;padding:0.5rem 0.5rem 0.5rem;margin-bottom:0.25rem;" data-i18n="static.3db65f8c2a7d">Navigation</p>
                 <button onclick="navigateTo('planning');closeSideMenu();" class="menu-item-btn" style="width:100%;display:flex;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:none;background:linear-gradient(135deg,#ecfdf5,#f0fdf4);cursor:pointer;margin-bottom:0.5rem;text-align:left;transition:all 0.2s;">
                     <span style="font-size:1.375rem;">📅</span>
-                    <div><p style="font-weight:700;color:#064e3b;font-size:0.9rem;">Mon Planning</p><p style="font-size:0.75rem;color:#6b7280;">Emploi du temps hebdomadaire</p></div>
+                    <div><p style="font-weight:700;color:#064e3b;font-size:0.9rem;" data-i18n="static.eae14daf7b70">Mon Planning</p><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.24e833e0c0da">Emploi du temps hebdomadaire</p></div>
                 </button>
                 <button type="button" id="menuSeances" onclick="navigateTo('seances');closeSideMenu();" class="menu-item-btn" style="width:100%;display:flex;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:1.5px solid #f3f4f6;background:white;cursor:pointer;margin-bottom:0.5rem;text-align:left;">
                     <span style="font-size:1.375rem;">📖</span>
-                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">Séance de révision du jour</p><p style="font-size:0.75rem;color:#6b7280;">Tes séances d'aujourd'hui, puis le minuteur</p></div>
+                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;" data-i18n="static.7744724013da">Séance de révision du jour</p><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.5e03145b2e9b">Tes séances d'aujourd'hui, puis le minuteur</p></div>
                 </button>
                 <button onclick="navigateTo('exercices');closeSideMenu();" class="menu-item-btn" style="width:100%;display:flex;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:none;background:white;cursor:pointer;margin-bottom:0.5rem;text-align:left;border:1.5px solid #f3f4f6;transition:all 0.2s;">
                     <span style="font-size:1.375rem;">✏️</span>
-                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">Mes Exercices</p><p style="font-size:0.75rem;color:#6b7280;">Ajout &amp; planifie tes exercices</p></div>
+                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;" data-i18n="static.6da3a318143e">Mes Exercices</p><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.0d8ff5d965c6">Ajout &amp; planifie tes exercices</p></div>
                 </button>
                 <button onclick="navigateTo('devoirs');closeSideMenu();" class="menu-item-btn" style="width:100%;display:flex;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:none;background:white;cursor:pointer;margin-bottom:0.5rem;text-align:left;border:1.5px solid #f3f4f6;transition:all 0.2s;">
                     <span style="font-size:1.375rem;">📝</span>
-                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">Devoirs et Examens</p><p style="font-size:0.75rem;color:#6b7280;">Compositions et programme de révisions</p></div>
+                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;" data-i18n="static.99501d185b34">Devoirs et Examens</p><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.6ab93fe9b5ce">Compositions et programme de révisions</p></div>
                 </button>
                 <button onclick="navigateTo('emploi');closeSideMenu();" class="menu-item-btn" style="width:100%;display:flex;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:none;background:white;cursor:pointer;margin-bottom:0.5rem;text-align:left;border:1.5px solid #f3f4f6;transition:all 0.2s;">
                     <span style="font-size:1.375rem;">📅</span>
-                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">Emploi du temps scolaire</p><p style="font-size:0.75rem;color:#6b7280;">Tes vrais cours et les heures creuses</p></div>
+                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;" data-i18n="static.8374f34946ae">Emploi du temps scolaire</p><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.e30359dedf0c">Tes vrais cours et les heures creuses</p></div>
                 </button>
                 <button type="button" onclick="navigateTo('eeia');closeSideMenu();" class="menu-item-btn" style="width:100%;display:flex;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:none;background:white;cursor:pointer;margin-bottom:0.5rem;text-align:left;border:1.5px solid #f3f4f6;transition:all 0.2s;">
                     <span style="font-size:1.375rem;">📖</span>
-                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">EE &amp; IA</p><p style="font-size:0.75rem;color:#6b7280;">Mémoire et évaluations internes</p></div>
+                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">EE &amp; IA</p><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.64f48369f3fd">Mémoire et évaluations internes</p></div>
                 </button>
                 <button type="button" onclick="navigateTo('feries');closeSideMenu();" class="menu-item-btn" style="width:100%;display:flex;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;background:white;cursor:pointer;margin-bottom:0.5rem;text-align:left;border:1.5px solid #f3f4f6;transition:all 0.2s;">
                     <span style="font-size:1.375rem;">🎉</span>
-                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">Jours fériés</p><p style="font-size:0.75rem;color:#6b7280;">Garder, alléger ou libérer un jour</p></div>
+                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;" data-i18n="static.c322520927e5">Jours fériés</p><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.53a8508d068d">Garder, alléger ou libérer un jour</p></div>
                 </button>
                 <button type="button" id="menuMinuteur" onclick="navigateTo('pomodoro');closeSideMenu();" class="menu-item-btn" style="width:100%;display:flex;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:1.5px solid #f3f4f6;background:white;cursor:pointer;margin-bottom:0.5rem;text-align:left;">
                     <span style="font-size:1.375rem;">🍅</span>
-                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">Pomodoro</p><p style="font-size:0.75rem;color:#6b7280;">25 minutes de travail ou plus, puis une pause</p></div>
+                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">Pomodoro</p><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.473715c5ff40">25 minutes de travail ou plus, puis une pause</p></div>
                 </button>
                 <button type="button" id="menuHabitudes" onclick="showHabitsPage('planning');closeSideMenu();" class="menu-item-btn" style="width:100%;display:flex;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:1.5px solid #f3f4f6;background:white;cursor:pointer;margin-bottom:0.5rem;text-align:left;">
                     <span style="font-size:1.375rem;">🕐</span>
-                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">Tes habitudes</p><p style="font-size:0.75rem;color:#6b7280;">Préparation, petit-déjeuner et dîner</p></div>
+                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;" data-i18n="static.79c78531ce7a">Tes habitudes</p><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.d4aa8f8fe9cf">Préparation, petit-déjeuner et dîner</p></div>
                 </button>
                 <button onclick="navigateTo('soutien');closeSideMenu();" class="menu-item-btn" style="width:100%;display:flex;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:none;background:white;cursor:pointer;margin-bottom:0.5rem;text-align:left;border:1.5px solid #f3f4f6;transition:all 0.2s;">
                     <span style="font-size:1.375rem;">💚</span>
-                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">Soutien & Humeur</p><p style="font-size:0.75rem;color:#6b7280;">Messages d'encouragement</p></div>
+                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;" data-i18n="static.2d07db62600d">Soutien & Humeur</p><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.935f60e7c551">Messages d'encouragement</p></div>
                 </button>
                 <button type="button" onclick="navigateTo('legende');closeSideMenu();" class="menu-item-btn" style="width:100%;display:flex;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:none;background:white;cursor:pointer;margin-bottom:0.5rem;text-align:left;border:1.5px solid #f3f4f6;transition:all 0.2s;">
                     <span style="font-size:1.375rem;">📊</span>
-                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">Légende des couleurs</p><p style="font-size:0.75rem;color:#6b7280;">Le sens de chaque couleur</p></div>
+                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;" data-i18n="static.821dddff9815">Légende des couleurs</p><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.d00b8bb3c1f0">Le sens de chaque couleur</p></div>
                 </button>
                 <button type="button" id="menuTutoriel" onclick="navigateTo('tutoriel');closeSideMenu();" class="menu-item-btn" style="width:100%;display:none;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:1.5px solid #f3f4f6;background:white;cursor:pointer;margin-bottom:0.5rem;text-align:left;">
                     <span style="font-size:1.375rem;">▶</span>
-                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">Tutoriel</p><p style="font-size:0.75rem;color:#6b7280;">Vidéos pour utiliser le site</p></div>
+                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;" data-i18n="static.932d334e2e7b">Tutoriel</p><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.87a5960c64fb">Vidéos pour utiliser le site</p></div>
                 </button>
                 <button type="button" id="menuAide" onclick="navigateTo('aide');closeSideMenu();" class="menu-item-btn" style="width:100%;display:flex;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:1.5px solid #f3f4f6;background:white;cursor:pointer;margin-bottom:0.5rem;text-align:left;">
                     <span style="font-size:1.375rem;">💬</span>
-                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">Aide</p><p style="font-size:0.75rem;color:#6b7280;">Pose une question</p></div>
+                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;" data-i18n="static.2e3054e12ff4">Aide</p><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.65ebbb0dafe4">Pose une question</p></div>
                 </button>
                 <button type="button" id="menuFeedback" onclick="navigateTo('feedback');closeSideMenu();" class="menu-item-btn" style="width:100%;display:flex;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:1.5px solid #f3f4f6;background:white;cursor:pointer;margin-bottom:0.5rem;text-align:left;">
                     <span style="font-size:1.375rem;">💡</span>
-                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">Feedback</p><p style="font-size:0.75rem;color:#6b7280;">Une idée pour le site</p></div>
+                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;" data-i18n="static.aac77df34720">Feedback</p><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.284226bbd7b9">Une idée pour le site</p></div>
                 </button>
                 <button type="button" id="menuAnnonce" onclick="navigateTo('annonce');closeSideMenu();" class="menu-item-btn" style="position:relative;width:100%;display:flex;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:1.5px solid #f3f4f6;background:white;cursor:pointer;margin-bottom:0.5rem;text-align:left;">
                     <span id="annonceBadge" hidden style="position:absolute;top:-0.62rem;left:50%;transform:translateX(-50%);min-width:1.25rem;height:1.25rem;padding:0 0.28rem;border-radius:999px;background:#ef4444;color:#000;font-size:0.68rem;font-weight:800;display:none;align-items:center;justify-content:center;line-height:1;z-index:2;box-shadow:0 0 0 2px #fff;">0</span>
                     <span style="font-size:1.375rem;">📣</span>
-                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">Annonce</p></div>
+                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;" data-i18n="static.8c9a486a17e7">Annonce</p></div>
                 </button>
                 <button type="button" id="menuEspaceAdmin" onclick="navigateTo('admin');closeSideMenu();" class="menu-item-btn" style="position:relative;width:100%;display:none;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:1.5px solid #f3f4f6;background:white;cursor:pointer;margin-bottom:0.5rem;text-align:left;">
                     <span id="adminAnnonceBadge" hidden style="position:absolute;top:-0.62rem;left:50%;transform:translateX(-50%);min-width:1.25rem;height:1.25rem;padding:0 0.28rem;border-radius:999px;background:#ef4444;color:#000;font-size:0.68rem;font-weight:800;display:none;align-items:center;justify-content:center;line-height:1;z-index:2;box-shadow:0 0 0 2px #fff;">0</span>
                     <span style="font-size:1.375rem;">🗂️</span>
-                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">Espace admin</p><p style="font-size:0.75rem;color:#6b7280;">Annonces, retours, questions, emplois et tutoriels</p></div>
+                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;" data-i18n="static.bc2b8e2bd6f4">Espace admin</p><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.e298bdc8356d">Annonces, retours, questions, emplois et tutoriels</p></div>
                 </button>
                 <button type="button" id="menuRetours" onclick="navigateTo('retours');closeSideMenu();" class="menu-item-btn" style="width:100%;display:none;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:1.5px solid #f3f4f6;background:white;cursor:pointer;margin-bottom:0.5rem;text-align:left;">
                     <span style="font-size:1.375rem;">📬</span>
-                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">Retour des feedbacks</p><p style="font-size:0.75rem;color:#6b7280;">Messages et e-mails</p></div>
+                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;" data-i18n="static.067ad83bb596">Retour des feedbacks</p><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.8f596d5cfdbc">Messages et e-mails</p></div>
                 </button>
                 <button type="button" id="menuQuestions" onclick="navigateTo('questions');closeSideMenu();" class="menu-item-btn" style="width:100%;display:none;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:1.5px solid #f3f4f6;background:white;cursor:pointer;margin-bottom:0.5rem;text-align:left;">
                     <span style="font-size:1.375rem;">❓</span>
-                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">Questions des utilisateurs</p><p style="font-size:0.75rem;color:#6b7280;">En attente et répondues</p></div>
+                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;" data-i18n="static.8338de4605ac">Questions des utilisateurs</p><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.28c4e43c2cb8">En attente et répondues</p></div>
                 </button>
                 <button type="button" id="menuEmplois" onclick="navigateTo('emplois');closeSideMenu();" class="menu-item-btn" style="width:100%;display:none;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:1.5px solid #f3f4f6;background:white;cursor:pointer;margin-bottom:0.5rem;text-align:left;">
                     <span style="font-size:1.375rem;">📅</span>
-                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;">Emplois du temps</p><p style="font-size:0.75rem;color:#6b7280;">Le planning de chaque personne</p></div>
+                    <div><p style="font-weight:700;color:#111827;font-size:0.9rem;" data-i18n="static.7204e3ba13ed">Emplois du temps</p><p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.1c37ca8b5a29">Le planning de chaque personne</p></div>
                 </button>
 
-                <p style="font-size:0.7rem;font-weight:700;color:#56665e;text-transform:uppercase;letter-spacing:0.08em;padding:0.75rem 0.5rem 0.5rem;margin-bottom:0.25rem;">Mon profil</p>
+                <p style="font-size:0.7rem;font-weight:700;color:#56665e;text-transform:uppercase;letter-spacing:0.08em;padding:0.75rem 0.5rem 0.5rem;margin-bottom:0.25rem;" data-i18n="static.ab451c6b48a7">Mon profil</p>
                 <div style="background:#f9fafb;border-radius:0.875rem;padding:0.875rem;border:1.5px solid #f3f4f6;">
                     <div id="menuStatsGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;"></div>
                 </div>
@@ -135,9 +135,9 @@
             <div style="padding:0.75rem;border-top:1px solid #f3f4f6;display:flex;flex-direction:column;gap:0.5rem;">
                 <button type="button" onclick="ouvrirCompte(true);closeSideMenu();" class="menu-item-btn" style="width:100%;display:flex;align-items:center;gap:0.875rem;padding:0.875rem 0.75rem;border-radius:0.875rem;border:1.5px solid #f3f4f6;background:white;cursor:pointer;text-align:left;">
                     <span style="font-size:1.375rem;">👤</span>
-                    <div><p id="menuCompteNom" style="font-weight:700;color:#111827;font-size:0.9rem;">Mon compte</p><p id="menuCompteDetail" style="font-size:0.75rem;color:#6b7280;">Connexion Google</p></div>
+                    <div><p id="menuCompteNom" style="font-weight:700;color:#111827;font-size:0.9rem;" data-i18n="static.28f4571f28bd">Mon compte</p><p id="menuCompteDetail" style="font-size:0.75rem;color:#6b7280;" data-i18n="static.82ff3f128d3f">Connexion Google</p></div>
                 </button>
-                <button onclick="goBackFromPlanning();closeSideMenu();" style="width:100%;padding:0.75rem;background:#f3f4f6;color:#6b7280;font-weight:600;border:none;border-radius:0.75rem;cursor:pointer;font-size:0.875rem;">⚙️ Modifier mes paramètres</button>
+                <button onclick="goBackFromPlanning();closeSideMenu();" style="width:100%;padding:0.75rem;background:#f3f4f6;color:#6b7280;font-weight:600;border:none;border-radius:0.75rem;cursor:pointer;font-size:0.875rem;" data-i18n="planning.editSettings">⚙️ Modifier mes paramètres</button>
             </div>
         </div>
 
@@ -151,18 +151,18 @@
         <!-- Day Navigation -->
         <div style="position: sticky; top: 4rem; z-index: 10; background: rgba(255,255,255,0.95); backdrop-filter: blur(8px); border-bottom: 1px solid #f3f4f6; padding: 0.75rem 1rem;">
             <div style="max-width: 56rem; margin: 0 auto;">
-                <div class="planning-semaine" aria-label="Navigation par semaine">
+                <div class="planning-semaine" aria-label="Navigation par semaine" data-i18n-aria="static.f74cd2b1cdf9">
                     <div class="planning-semaine-entete">
-                        <div class="planning-semaine-titre"><span id="planningSemaineType">Semaine actuelle</span><strong id="planningSemaineDates"></strong></div>
+                        <div class="planning-semaine-titre"><span id="planningSemaineType" data-i18n="static.ffb3b4fce6aa">Semaine actuelle</span><strong id="planningSemaineDates"></strong></div>
                         <div class="planning-semaine-actions">
-                            <button type="button" onclick="planningChangerSemaine(-1)" aria-label="Semaine précédente" title="Semaine précédente">‹</button>
-                            <button type="button" onclick="planningChangerSemaine(1)" aria-label="Semaine suivante" title="Semaine suivante">›</button>
-                            <button type="button" id="planningAujourdhui" onclick="planningRevenirAujourdhui()" hidden>Aujourd’hui</button>
+                            <button type="button" id="planningSemainePrecedente" onclick="planningChangerSemaine(-1)" aria-label="Semaine précédente" title="Semaine précédente" data-i18n-aria="static.514db0d41666" data-i18n-title="static.514db0d41666">‹</button>
+                            <button type="button" id="planningSemaineSuivante" onclick="planningChangerSemaine(1)" aria-label="Semaine suivante" title="Semaine suivante" data-i18n-aria="static.fa063d47c169" data-i18n-title="static.fa063d47c169">›</button>
+                            <button type="button" id="planningAujourdhui" onclick="planningRevenirAujourdhui()" hidden data-i18n="static.f2de9e072a83">Aujourd’hui</button>
                         </div>
                     </div>
-                    <div class="planning-semaine-sousbar"><span id="planningJourDate"></span><button type="button" id="planningMinuteurEntete" onclick="navigateTo('pomodoro')" hidden aria-label="Ouvrir le minuteur en cours"></button></div>
+                    <div class="planning-semaine-sousbar"><span id="planningJourDate"></span><button type="button" id="planningMinuteurEntete" onclick="navigateTo('pomodoro')" hidden aria-label="Ouvrir le minuteur en cours" data-i18n-aria="static.d4741f58710d"></button></div>
                 </div>
-                <nav id="dayNavigation" aria-label="Jours de la semaine" class="planning-jours">
+                <nav id="dayNavigation" aria-label="Jours de la semaine" class="planning-jours" data-i18n-aria="static.441d6bd8f2c4">
                 </nav>
             </div>
         </div>
@@ -175,7 +175,7 @@
             <!-- Add to Planning Button -->
             <button id="addPlanningBtn" onclick="openAddModal()" style="width: 100%; padding: 1rem; background: linear-gradient(to right, #10b981, #14b8a6); color: white; font-weight: 700; border-radius: 0.75rem; border: none; cursor: pointer; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-bottom: 2rem;">
                 <span style="font-size: 1.25rem;">+</span>
-                <span>Ajouter au planning</span>
+                <span data-i18n="static.6800f275a454">Ajouter au planning</span>
             </button>
 
             <!-- Stats Summary -->
@@ -183,23 +183,23 @@
                 <div style="background: white; border-radius: 0.75rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); padding: 1rem; text-align: center;">
                     <div style="font-size: 1.875rem; margin-bottom: 0.25rem;">🎯</div>
                     <p id="statScore" style="font-size: 1.5rem; font-weight: 700; color: #10b981;">40</p>
-                    <p style="font-size: 0.75rem; color: #6b7280;">Objectif IB</p>
+                    <p style="font-size: 0.75rem; color: #6b7280;" data-i18n="static.0dbf9a9a3ef8">Objectif IB</p>
                 </div>
                 <div style="background: white; border-radius: 0.75rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); padding: 1rem; text-align: center;">
                     <div style="font-size: 1.875rem; margin-bottom: 0.25rem;">📚</div>
                     <p id="statSubjects" style="font-size: 1.5rem; font-weight: 700; color: #3b82f6;">6</p>
-                    <p style="font-size: 0.75rem; color: #6b7280;">Matières</p>
+                    <p style="font-size: 0.75rem; color: #6b7280;" data-i18n="static.8a9a91d976e2">Matières</p>
                 </div>
                 <div style="background: white; border-radius: 0.75rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); padding: 1rem; text-align: center;">
                     <div id="statActivitiesIcone" style="font-size: 1.875rem; line-height: 1.2; margin-bottom: 0.25rem;">🏃</div>
                     <p id="statActivities" style="font-size: 1.5rem; font-weight: 700; color: #a855f7;">0</p>
-                    <p style="font-size: 0.75rem; color: #6b7280;">Activités</p>
+                    <p style="font-size: 0.75rem; color: #6b7280;" data-i18n="static.8fb8105dc43e">Activités</p>
                 </div>
             </div>
 
             <!-- Back Button -->
             <div style="text-align: center;">
-                <button onclick="goBackFromPlanning()" style="color: #6b7280; font-weight: 500; background: none; border: none; cursor: pointer;">← Modifier les paramètres</button>
+                <button onclick="goBackFromPlanning()" style="color: #6b7280; font-weight: 500; background: none; border: none; cursor: pointer;" data-i18n="static.527d1aedbf2f">← Modifier les paramètres</button>
             </div>
         </div>
 
@@ -208,24 +208,24 @@
             <div class="add-sheet">
                 <div class="add-head">
                     <div>
-                        <h3>Ajouter au planning</h3>
+                        <h3 data-i18n="static.6800f275a454">Ajouter au planning</h3>
                         <p id="addModalDayLabel" class="add-day"></p>
                     </div>
-                    <button type="button" class="add-close" onclick="closeAddModal()" aria-label="Fermer">
+                    <button type="button" class="add-close" onclick="closeAddModal()" aria-label="Fermer" data-i18n-aria="static.711e5f2e198d">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
                     </button>
                 </div>
 
                 <div id="addStep1">
-                    <p class="add-label">Que veux-tu ajouter ?</p>
+                    <p class="add-label" data-i18n="static.92a28fbc1696">Que veux-tu ajouter ?</p>
                     <div class="add-choices">
                         <button type="button" class="add-choice" onclick="selectAddType('matiere')">
                             <span class="add-choice-icon" aria-hidden="true">
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 5.5h9.5A2.5 2.5 0 0 1 17 8v11.5H7.5A2.5 2.5 0 0 1 5 17V5.5Z" stroke="currentColor" stroke-width="1.7"/><path d="M17 8h2.2A1.8 1.8 0 0 1 21 9.8V19a2 2 0 0 1-2 2h-2" stroke="currentColor" stroke-width="1.7"/><path d="M8 9h6M8 12.5h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
                             </span>
                             <span class="add-choice-text">
-                                <strong>Matière</strong>
-                                <small>Révisions ou exercices</small>
+                                <strong data-i18n="static.f5772f71173b">Matière</strong>
+                                <small data-i18n="static.699ddfe08415">Révisions ou exercices</small>
                             </span>
                         </button>
                         <button type="button" class="add-choice add-choice-alt" onclick="selectAddType('activite')">
@@ -233,37 +233,37 @@
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7.2" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
                             </span>
                             <span class="add-choice-text">
-                                <strong>Activité</strong>
-                                <small>Sport, loisir ou autre</small>
+                                <strong data-i18n="static.6b2b8f1b80e0">Activité</strong>
+                                <small data-i18n="static.ba7e880c2984">Sport, loisir ou autre</small>
                             </span>
                         </button>
                     </div>
-                    <button type="button" class="add-cancel" onclick="closeAddModal()">Annuler</button>
+                    <button type="button" class="add-cancel" onclick="closeAddModal()" data-i18n="static.46ad3916f6a0">Annuler</button>
                 </div>
 
                 <!-- Étape 2 : Config Matière -->
                 <div id="addStep2Matiere" class="add-step" style="display: none;">
-                    <button type="button" class="add-back" onclick="backToStep1()">Retour</button>
-                    <p class="add-label">Choix de la matière</p>
+                    <button type="button" class="add-back" onclick="backToStep1()" data-i18n="static.ef23a5940244">Retour</button>
+                    <p class="add-label" data-i18n="static.e682e57d76fa">Choix de la matière</p>
                     <div id="subjectPickerGrid" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; max-height: 220px; overflow-y: auto;"></div>
 
                     <div id="studyTypeRow" style="display: none; margin-bottom: 1rem;">
-                        <p style="font-size: 0.875rem; font-weight: 600; color: #374151; margin-bottom: 0.5rem;">Type de session</p>
+                        <p style="font-size: 0.875rem; font-weight: 600; color: #374151; margin-bottom: 0.5rem;" data-i18n="static.d28a9016ed87">Type de session</p>
                         <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem;">
-                            <button id="btnRevision" onclick="setStudyType('revision')" style="padding: 0.7rem; border-radius: 0.85rem; border: 1px solid #a7f3d0; background: #ecfdf5; color: #047857; font-weight: 700; font-size: 0.84rem; cursor: pointer;">Révision</button>
-                            <button id="btnExercices" onclick="setStudyType('exercices')" style="padding: 0.7rem; border-radius: 0.85rem; border: 1px solid #e7eeea; background: white; color: #374151; font-weight: 700; font-size: 0.84rem; cursor: pointer;">Exercices</button>
+                            <button id="btnRevision" onclick="setStudyType('revision')" style="padding: 0.7rem; border-radius: 0.85rem; border: 1px solid #a7f3d0; background: #ecfdf5; color: #047857; font-weight: 700; font-size: 0.84rem; cursor: pointer;" data-i18n="static.ecbeff2ce487">Révision</button>
+                            <button id="btnExercices" onclick="setStudyType('exercices')" style="padding: 0.7rem; border-radius: 0.85rem; border: 1px solid #e7eeea; background: white; color: #374151; font-weight: 700; font-size: 0.84rem; cursor: pointer;" data-i18n="static.4e9218b97a44">Exercices</button>
                         </div>
                     </div>
 
                     <div id="studyTimeRow" style="display: none; margin-bottom: 1rem;">
-                        <p style="font-size: 0.875rem; font-weight: 600; color: #374151; margin-bottom: 0.5rem;">Horaires</p>
+                        <p style="font-size: 0.875rem; font-weight: 600; color: #374151; margin-bottom: 0.5rem;" data-i18n="static.d4cedd814033">Horaires</p>
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
                             <div>
-                                <label style="font-size: 0.75rem; color: #6b7280; display: block; margin-bottom: 0.25rem;">Début</label>
+                                <label style="font-size: 0.75rem; color: #6b7280; display: block; margin-bottom: 0.25rem;" data-i18n="static.3c48aa2bdf76">Début</label>
                                 <input type="time" id="studyStartInput" style="width: 100%; padding: 0.625rem; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 0.9rem; font-weight: 600;">
                             </div>
                             <div>
-                                <label style="font-size: 0.75rem; color: #6b7280; display: block; margin-bottom: 0.25rem;">Fin</label>
+                                <label style="font-size: 0.75rem; color: #6b7280; display: block; margin-bottom: 0.25rem;" data-i18n="static.5a2af601e7a2">Fin</label>
                                 <input type="time" id="studyEndInput" style="width: 100%; padding: 0.625rem; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 0.9rem; font-weight: 600;">
                             </div>
                         </div>
@@ -272,47 +272,47 @@
                     </div>
 
                     <div id="studyDupWarning" class="v3-warn-box"></div>
-                    <button id="btnConfirmStudy" class="add-confirm" onclick="confirmAddStudy()" style="display: none;">Ajouter au planning</button>
-                    <button type="button" class="add-cancel" onclick="closeAddModal()">Annuler</button>
+                    <button id="btnConfirmStudy" class="add-confirm" onclick="confirmAddStudy()" style="display: none;" data-i18n="static.6800f275a454">Ajouter au planning</button>
+                    <button type="button" class="add-cancel" onclick="closeAddModal()" data-i18n="static.46ad3916f6a0">Annuler</button>
                 </div>
 
                 <!-- Étape 2 : Config Activité -->
                 <div id="addStep2Activite" class="add-step" style="display: none;">
-                    <button type="button" class="add-back" onclick="backToStep1()">Retour</button>
-                    <p class="add-label">Nom de l'activité</p>
+                    <button type="button" class="add-back" onclick="backToStep1()" data-i18n="static.ef23a5940244">Retour</button>
+                    <p class="add-label" data-i18n="static.127176582fb2">Nom de l'activité</p>
                     <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem; flex-wrap: wrap;">
-                        <button type="button" onclick="pickActivityPreset('Football','⚽')" data-name="Football" class="preset-act-btn" style="padding: 0.4rem 0.75rem; border-radius: 9999px; border: 2px solid #e5e7eb; background: white; font-size: 0.8rem; cursor: pointer;">⚽ Football</button>
-                        <button type="button" onclick="pickActivityPreset('Basketball','🏀')" data-name="Basketball" class="preset-act-btn" style="padding: 0.4rem 0.75rem; border-radius: 9999px; border: 2px solid #e5e7eb; background: white; font-size: 0.8rem; cursor: pointer;">🏀 Basketball</button>
-                        <button type="button" onclick="pickActivityPreset('Natation','🏊')" data-name="Natation" class="preset-act-btn" style="padding: 0.4rem 0.75rem; border-radius: 9999px; border: 2px solid #e5e7eb; background: white; font-size: 0.8rem; cursor: pointer;">🏊 Natation</button>
-                        <button type="button" onclick="pickActivityPreset('Danse','💃')" data-name="Danse" class="preset-act-btn" style="padding: 0.4rem 0.75rem; border-radius: 9999px; border: 2px solid #e5e7eb; background: white; font-size: 0.8rem; cursor: pointer;">💃 Danse</button>
-                        <button type="button" onclick="pickActivityPreset('Gym','🏋️')" data-name="Gym" class="preset-act-btn" style="padding: 0.4rem 0.75rem; border-radius: 9999px; border: 2px solid #e5e7eb; background: white; font-size: 0.8rem; cursor: pointer;">🏋️ Gym</button>
-                        <button type="button" onclick="pickActivityPreset('Église','⛪')" data-name="Église" class="preset-act-btn" style="padding: 0.4rem 0.75rem; border-radius: 9999px; border: 2px solid #e5e7eb; background: white; font-size: 0.8rem; cursor: pointer;">⛪ Église</button>
-                        <button type="button" onclick="pickActivityPreset('Mosquée','🕌')" data-name="Mosquée" class="preset-act-btn" style="padding: 0.4rem 0.75rem; border-radius: 9999px; border: 2px solid #e5e7eb; background: white; font-size: 0.8rem; cursor: pointer;">🕌 Mosquée</button>
-                        <button type="button" onclick="pickActivityPreset('Arts','🎨')" data-name="Arts" class="preset-act-btn" style="padding: 0.4rem 0.75rem; border-radius: 9999px; border: 2px solid #e5e7eb; background: white; font-size: 0.8rem; cursor: pointer;">🎨 Arts</button>
-                        <button type="button" onclick="pickActivityPreset('Bénévolat','🤝')" data-name="Bénévolat" class="preset-act-btn" style="padding: 0.4rem 0.75rem; border-radius: 9999px; border: 2px solid #e5e7eb; background: white; font-size: 0.8rem; cursor: pointer;">🤝 Bénévolat</button>
+                        <button type="button" onclick="pickActivityPreset('Football','⚽')" data-name="Football" class="preset-act-btn" style="padding: 0.4rem 0.75rem; border-radius: 9999px; border: 2px solid #e5e7eb; background: white; font-size: 0.8rem; cursor: pointer;" data-i18n="static.a075384bcb5f">⚽ Football</button>
+                        <button type="button" onclick="pickActivityPreset('Basketball','🏀')" data-name="Basketball" class="preset-act-btn" style="padding: 0.4rem 0.75rem; border-radius: 9999px; border: 2px solid #e5e7eb; background: white; font-size: 0.8rem; cursor: pointer;" data-i18n="static.5b19c0a243b0">🏀 Basketball</button>
+                        <button type="button" onclick="pickActivityPreset('Natation','🏊')" data-name="Natation" class="preset-act-btn" style="padding: 0.4rem 0.75rem; border-radius: 9999px; border: 2px solid #e5e7eb; background: white; font-size: 0.8rem; cursor: pointer;" data-i18n="static.277f2f2888d6">🏊 Natation</button>
+                        <button type="button" onclick="pickActivityPreset('Danse','💃')" data-name="Danse" class="preset-act-btn" style="padding: 0.4rem 0.75rem; border-radius: 9999px; border: 2px solid #e5e7eb; background: white; font-size: 0.8rem; cursor: pointer;" data-i18n="static.59cd811fa9d2">💃 Danse</button>
+                        <button type="button" onclick="pickActivityPreset('Gym','🏋️')" data-name="Gym" class="preset-act-btn" style="padding: 0.4rem 0.75rem; border-radius: 9999px; border: 2px solid #e5e7eb; background: white; font-size: 0.8rem; cursor: pointer;" data-i18n="static.9b367323eec8">🏋️ Gym</button>
+                        <button type="button" onclick="pickActivityPreset('Église','⛪')" data-name="Église" class="preset-act-btn" style="padding: 0.4rem 0.75rem; border-radius: 9999px; border: 2px solid #e5e7eb; background: white; font-size: 0.8rem; cursor: pointer;" data-i18n="static.689c73c3d0f3">⛪ Église</button>
+                        <button type="button" onclick="pickActivityPreset('Mosquée','🕌')" data-name="Mosquée" class="preset-act-btn" style="padding: 0.4rem 0.75rem; border-radius: 9999px; border: 2px solid #e5e7eb; background: white; font-size: 0.8rem; cursor: pointer;" data-i18n="static.22fe578704b0">🕌 Mosquée</button>
+                        <button type="button" onclick="pickActivityPreset('Arts','🎨')" data-name="Arts" class="preset-act-btn" style="padding: 0.4rem 0.75rem; border-radius: 9999px; border: 2px solid #e5e7eb; background: white; font-size: 0.8rem; cursor: pointer;" data-i18n="static.e2f64ad28430">🎨 Arts</button>
+                        <button type="button" onclick="pickActivityPreset('Bénévolat','🤝')" data-name="Bénévolat" class="preset-act-btn" style="padding: 0.4rem 0.75rem; border-radius: 9999px; border: 2px solid #e5e7eb; background: white; font-size: 0.8rem; cursor: pointer;" data-i18n="static.3b030e813283">🤝 Bénévolat</button>
                     </div>
                     <div style="display: flex; gap: 0.5rem; margin-bottom: 0.65rem;">
-                        <input type="text" id="activityNameInput" placeholder="Ou écris ton activité..." oninput="majEmojiActivite()" style="flex: 1; padding: 0.625rem 0.875rem; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 0.9rem;">
+                        <input type="text" id="activityNameInput" placeholder="Ou écris ton activité..." oninput="majEmojiActivite()" style="flex: 1; padding: 0.625rem 0.875rem; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 0.9rem;" data-i18n-placeholder="static.6fdb2de67ef1">
                         <button type="button" id="activityIconPreview" onclick="basculerEmojisActivite()" style="width: 2.5rem; height: 2.5rem; flex-shrink: 0; background: #f0fdf4; border: 2px solid #a7f3d0; border-radius: 0.75rem; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; cursor: pointer; padding: 0;">✨</button>
                     </div>
                     <div id="activityEmojiPicker" style="display: none; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.85rem;"></div>
 
-                    <p style="font-size: 0.875rem; font-weight: 600; color: #374151; margin-bottom: 0.5rem;">Horaires</p>
+                    <p style="font-size: 0.875rem; font-weight: 600; color: #374151; margin-bottom: 0.5rem;" data-i18n="static.d4cedd814033">Horaires</p>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem;">
                         <div>
-                            <label style="font-size: 0.75rem; color: #6b7280; display: block; margin-bottom: 0.25rem;">Début</label>
+                            <label style="font-size: 0.75rem; color: #6b7280; display: block; margin-bottom: 0.25rem;" data-i18n="static.3c48aa2bdf76">Début</label>
                             <input type="time" id="activityStartInput" value="17:00" style="width: 100%; padding: 0.625rem; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 0.9rem; font-weight: 600;">
                         </div>
                         <div>
-                            <label style="font-size: 0.75rem; color: #6b7280; display: block; margin-bottom: 0.25rem;">Fin</label>
+                            <label style="font-size: 0.75rem; color: #6b7280; display: block; margin-bottom: 0.25rem;" data-i18n="static.5a2af601e7a2">Fin</label>
                             <input type="time" id="activityEndInput" value="18:00" style="width: 100%; padding: 0.625rem; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 0.9rem; font-weight: 600;">
                         </div>
                     </div>
                     <p id="activityTimeError" style="color: #ef4444; font-size: 0.75rem; margin-top: -0.5rem; margin-bottom: 0.75rem; display: none;"></p>
 
                     <div id="activityDupWarning" class="v3-warn-box"></div>
-                    <button type="button" class="add-confirm" onclick="confirmAddActivity()">Ajouter au planning</button>
-                    <button type="button" class="add-cancel" onclick="closeAddModal()">Annuler</button>
+                    <button type="button" class="add-confirm" onclick="confirmAddActivity()" data-i18n="static.6800f275a454">Ajouter au planning</button>
+                    <button type="button" class="add-cancel" onclick="closeAddModal()" data-i18n="static.46ad3916f6a0">Annuler</button>
                 </div>
             </div>
         </div>
@@ -321,17 +321,17 @@
         <div id="editEventModal" style="display:none;position:fixed;inset:0;z-index:60;background:rgba(0,0,0,0.5);backdrop-filter:blur(3px);align-items:flex-start;justify-content:center;padding:0.75rem;overflow-y:auto;-webkit-overflow-scrolling:touch;">
             <div style="background:white;border-radius:1.25rem;box-shadow:0 25px 50px rgba(0,0,0,0.25);max-width:28rem;width:100%;padding:1.15rem;margin:auto;box-sizing:border-box;max-height:calc(100vh - 1.5rem);max-height:calc(100dvh - 1.5rem);overflow-y:auto;-webkit-overflow-scrolling:touch;animation:fadeInUp 0.2s ease-out;">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;">
-                    <h3 style="font-size:1.05rem;font-weight:700;color:#111827;" id="editModalTitle">Modifier l'activité</h3>
+                    <h3 style="font-size:1.05rem;font-weight:700;color:#111827;" id="editModalTitle" data-i18n="static.4f117cb8a0b1">Modifier l'activité</h3>
                     <button onclick="closeEditModal()" style="width:2rem;height:2rem;background:#f3f4f6;border:none;border-radius:50%;cursor:pointer;color:#6b7280;font-size:0.875rem;">✕</button>
                 </div>
                 <!-- Titre -->
                 <div style="margin-bottom:0.7rem;">
-                    <label style="font-size:0.8rem;font-weight:600;color:#4b5563;display:block;margin-bottom:0.3rem;">Nom de l'activité</label>
+                    <label style="font-size:0.8rem;font-weight:600;color:#4b5563;display:block;margin-bottom:0.3rem;" data-i18n="static.127176582fb2">Nom de l'activité</label>
                     <input type="text" id="editEventTitle" style="width:100%;padding:0.6rem 0.75rem;border:2px solid #e5e7eb;border-radius:0.75rem;font-size:0.95rem;transition:border 0.2s;" onfocus="this.style.borderColor='#10b981'" onblur="this.style.borderColor='#e5e7eb'">
                 </div>
                 <!-- Contrôle durée -->
                 <div style="background:linear-gradient(135deg,#ecfdf5,#f0fdf4);border:1.5px solid #a7f3d0;border-radius:1rem;padding:0.7rem;margin-bottom:0.7rem;">
-                    <p style="font-size:0.8rem;font-weight:600;color:#047857;margin-bottom:0.75rem;">⏱️ Durée de l'activité</p>
+                    <p style="font-size:0.8rem;font-weight:600;color:#047857;margin-bottom:0.75rem;" data-i18n="static.814a25b581ea">⏱️ Durée de l'activité</p>
                     <div style="display:flex;align-items:center;justify-content:center;gap:1rem;">
                         <button onclick="adjustEditDuration(-15)" style="width:2.5rem;height:2.5rem;background:white;border:2px solid #a7f3d0;border-radius:0.75rem;font-size:1.125rem;font-weight:700;color:#059669;cursor:pointer;transition:all 0.2s;" onmouseover="this.style.background='#d1fae5'" onmouseout="this.style.background='white'">−</button>
                         <div style="text-align:center;min-width:5rem;">
@@ -339,29 +339,29 @@
                         </div>
                         <button onclick="adjustEditDuration(15)" style="width:2.5rem;height:2.5rem;background:white;border:2px solid #a7f3d0;border-radius:0.75rem;font-size:1.125rem;font-weight:700;color:#059669;cursor:pointer;transition:all 0.2s;" onmouseover="this.style.background='#d1fae5'" onmouseout="this.style.background='white'">+</button>
                     </div>
-                    <p style="font-size:0.75rem;color:#6b7280;text-align:center;margin-top:0.5rem;">Par pas de 15 minutes</p>
+                    <p style="font-size:0.75rem;color:#6b7280;text-align:center;margin-top:0.5rem;" data-i18n="static.a4a2265b0598">Par pas de 15 minutes</p>
                 </div>
                 <!-- Horaires précis -->
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:0.75rem;">
                     <div>
-                        <label style="font-size:0.8rem;font-weight:600;color:#4b5563;display:block;margin-bottom:0.375rem;">Début</label>
+                        <label style="font-size:0.8rem;font-weight:600;color:#4b5563;display:block;margin-bottom:0.375rem;" data-i18n="static.3c48aa2bdf76">Début</label>
                         <input type="time" id="editEventStart" onchange="syncEditEndFromStart()" style="width:100%;padding:0.625rem;border:2px solid #e5e7eb;border-radius:0.75rem;font-size:0.95rem;font-weight:600;" onfocus="this.style.borderColor='#10b981'" onblur="this.style.borderColor='#e5e7eb'">
                     </div>
                     <div>
-                        <label style="font-size:0.8rem;font-weight:600;color:#4b5563;display:block;margin-bottom:0.375rem;">Fin</label>
+                        <label style="font-size:0.8rem;font-weight:600;color:#4b5563;display:block;margin-bottom:0.375rem;" data-i18n="static.5a2af601e7a2">Fin</label>
                         <input type="time" id="editEventEnd" onchange="syncEditDurationFromTimes()" style="width:100%;padding:0.625rem;border:2px solid #e5e7eb;border-radius:0.75rem;font-size:0.95rem;font-weight:600;" onfocus="this.style.borderColor='#10b981'" onblur="this.style.borderColor='#e5e7eb'">
                     </div>
                 </div>
                 <p id="editPinHint" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:0.75rem;padding:0.625rem 0.75rem;margin-bottom:0.75rem;font-size:0.78rem;color:#1e40af;"></p>
                 <!-- Cascade info -->
                 <div id="editCascadeInfo" style="background:#fffbeb;border:1px solid #fcd34d;border-radius:0.75rem;padding:0.6rem 0.75rem;margin-bottom:0.7rem;font-size:0.78rem;color:#92400e;">
-                    🔗 <strong>Réajustement automatique :</strong> les activités suivantes seront décalées en conséquence.
+                    🔗 <strong data-i18n="static.73b0687865ae">Réajustement automatique :</strong> <span data-i18n="static.c371d26d0e1e">les activités suivantes seront décalées en conséquence.</span>
                 </div>
                 <p id="editTimeError" style="color:#ef4444;font-size:0.8rem;margin-bottom:0.75rem;display:none;"></p>
                 <div style="display:flex;flex-direction:column;gap:0.45rem;">
-                    <button id="editSaveButton" onclick="saveEditedEventCascade()" style="width:100%;padding:0.7rem;background:linear-gradient(to right,#10b981,#059669);color:white;font-weight:700;border-radius:0.875rem;border:none;cursor:pointer;font-size:0.95rem;">✅ Enregistrer & réajuster</button>
-                    <button onclick="deleteEditedEvent()" style="width:100%;padding:0.75rem;background:#fef2f2;color:#dc2626;font-weight:600;border-radius:0.875rem;border:none;cursor:pointer;">🗑️ Supprimer</button>
-                    <button onclick="closeEditModal()" style="width:100%;padding:0.625rem;background:#f3f4f6;color:#6b7280;font-weight:500;border-radius:0.875rem;border:none;cursor:pointer;">Annuler</button>
+                    <button id="editSaveButton" onclick="saveEditedEventCascade()" style="width:100%;padding:0.7rem;background:linear-gradient(to right,#10b981,#059669);color:white;font-weight:700;border-radius:0.875rem;border:none;cursor:pointer;font-size:0.95rem;" data-i18n="static.120e3d33237c">✅ Enregistrer & réajuster</button>
+                    <button onclick="deleteEditedEvent()" style="width:100%;padding:0.75rem;background:#fef2f2;color:#dc2626;font-weight:600;border-radius:0.875rem;border:none;cursor:pointer;" data-i18n="static.6f05320981ab">🗑️ Supprimer</button>
+                    <button onclick="closeEditModal()" style="width:100%;padding:0.625rem;background:#f3f4f6;color:#6b7280;font-weight:500;border-radius:0.875rem;border:none;cursor:pointer;" data-i18n="static.46ad3916f6a0">Annuler</button>
                 </div>
             </div>
         </div>

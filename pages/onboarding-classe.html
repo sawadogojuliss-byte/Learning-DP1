@@ -17,18 +17,18 @@
                 <div class="progress-step progress-step-inactive">...</div>
             </div>
 
-            <p style="margin: 0 0 0.35rem; text-align: center; letter-spacing: 0.22em; text-transform: uppercase; font-size: 0.72rem; font-weight: 700; color: #047857;">Baccalauréat International</p>
+            <p style="margin: 0 0 0.35rem; text-align: center; letter-spacing: 0.22em; text-transform: uppercase; font-size: 0.72rem; font-weight: 700; color: #047857;" data-i18n="onboarding.ib">Baccalauréat International</p>
             <div class="context-icon" style="width: 5rem; height: 5rem; background: linear-gradient(to bottom right, #34d399, #0d9488);">
                 <span style="font-size: 2.5rem;">🎓</span>
             </div>
-            <h1 class="context-title" style="margin-bottom: 0.35rem;">Ta classe</h1>
-            <p class="context-subtitle">Choisis ta classe</p>
+            <h1 class="context-title" style="margin-bottom: 0.35rem;" data-i18n="onboarding.yearTitle">Ta classe</h1>
+            <p class="context-subtitle" data-i18n="onboarding.yearPrompt">Choisis ta classe</p>
 
             <div id="classeChoices" style="display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; margin: 1.75rem 0 0.25rem;"></div>
 
             <div class="context-buttons">
-                <button id="classeContinueBtn" class="btn-continue" onclick="validateClasse()" disabled>Continuer →</button>
-                <button class="btn-back" onclick="hideClassePage()">← Retour</button>
+                <button id="classeContinueBtn" class="btn-continue" onclick="validateClasse()" disabled data-i18n="onboarding.continue">Continuer →</button>
+                <button class="btn-back" onclick="hideClassePage()" data-i18n="onboarding.back">← Retour</button>
             </div>
         </div>
     </div>
