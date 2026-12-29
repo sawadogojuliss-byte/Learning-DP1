@@ -6,22 +6,21 @@ const {initializeApp,deleteApp}=require('firebase-admin/app');
 const {getFirestore}=require('firebase-admin/firestore');
 const {getAuth}=require('firebase-admin/auth');
 const {preparer}=require('../../services/plan-transition-tutoriels.cjs');
-const {creerAutorisationAdmin}=require('../../services/autorisation-admin-firebase.cjs');
-const {creerApi}=require('../../services/api-tutoriels-securisee.cjs');
-const {creerServeur}=require('../../services/transport-http-tutoriels.cjs');
-const {creerService:creerPublication}=require('../../services/publication-atomique-experience.cjs');
-const {creerService:creerAnciennePublication}=require('../../services/publication-tutoriel-firestore.cjs');
-const {creerStockage}=require('../../services/stockage-suppression-ordre-experience.cjs');
+const {assembler}=require('../../services/assembler-hebergement-essai.cjs');
 const local=x=>/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(x||'');
 const hash=x=>createHash('sha256').update(x,'utf8').digest('hex');
 (async()=>{
  if(!local(process.env.FIRESTORE_EMULATOR_HOST)||!local(process.env.FIREBASE_AUTH_EMULATOR_HOST))throw Error('émulateurs locaux requis');
  const app=initializeApp({projectId:'demo-transition-hebergement'}),db=getFirestore(app),auth=getAuth(app);
  const now=Date.parse('2026-01-03T00:00:00.000Z'),section='Planning',id='ancienne-fictive',at='2026-01-01T00:00:00.000Z';
- const origine='https://site.example',autoriser=creerAutorisationAdmin({auth,uids:['fictif-a','fictif-b','fictif-c','fictif-disabled'],emails:[]});
- const opts={db,autoriser,horloge:()=>now},p=creerPublication(opts),ancien=creerAnciennePublication(opts);
- const api=creerApi({...opts,publicationService:{publier:p.publier,modifierTitre:ancien.modifierTitre},stockageSuppression:creerStockage(opts)});
- const serveur=creerServeur({api,originesNavigateur:[origine]});
+ const origine='https://site.example';
+ const opts={db,auth,uids:['fictif-a','fictif-b','fictif-c','fictif-disabled'],emails:[],originesNavigateur:[origine],horloge:()=>now};
+ const firestoreHost=process.env.FIRESTORE_EMULATOR_HOST;
+ delete process.env.FIRESTORE_EMULATOR_HOST;
+ try{assert.throws(()=>assembler(opts),/emulateurs-locaux-requis/);}finally{process.env.FIRESTORE_EMULATOR_HOST=firestoreHost;}
+ assert.throws(()=>assembler({...opts,auth:{app:{options:{projectId:'projet-non-demo'}}}}),/projet-demo-requis/);
+ assert.throws(()=>assembler({...opts,originesNavigateur:[]}),/origines-invalides/);
+ const serveur=assembler(opts);
  await new Promise((ok,ko)=>serveur.once('error',ko).listen(0,'127.0.0.1',ok));
  const endpoint='http://127.0.0.1:'+serveur.address().port+'/api/tutoriels';
  async function requete(token,body,origin=origine){const r=await fetch(endpoint,{method:'POST',headers:{origin,authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(body)});return {status:r.status,body:await r.json()};}

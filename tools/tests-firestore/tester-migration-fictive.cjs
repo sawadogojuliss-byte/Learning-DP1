@@ -5,6 +5,7 @@ const assert=require('node:assert/strict');
 const {initializeApp,deleteApp}=require('firebase-admin/app');
 const {getFirestore}=require('firebase-admin/firestore');
 const {preparer}=require('../../services/plan-transition-tutoriels.cjs');
+const {verifier}=require('../../services/verifier-transition-tutoriels.cjs');
 const {creerService}=require('../../services/publication-atomique-experience.cjs');
 (async()=>{
  if(!/^(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST||''))throw Error('émulateur local requis');
@@ -30,6 +31,15 @@ const {creerService}=require('../../services/publication-atomique-experience.cjs
   await simulation();
   for(let i=0;i<refs.length;i++)assert.deepEqual((await refs[i].get()).data(),writes[i][2]);
   await assert.rejects(simulation(),/destination-non-vide/);
+  const lireCollection=async nom=>(await db.collection(nom).get()).docs.map(x=>({cle:x.id,document:x.data()}));
+  const lireDestination=async()=>({lectureComplete:true,catalogue:await lireCollection('tutoriel_catalogue_prive'),ordres:await lireCollection('tutoriel_ordre_prive'),decors:await lireCollection('tutoriel_decors'),compteur:(await db.collection('tutoriel_decors_registre').doc('compteur').get()).data()});
+  assert.equal(verifier({sources:source,destinations:await lireDestination()}).pretPourMigration,false);
+  // Une altération, même sur un document existant, doit être détectée.
+  await refs[0].update({titre:'Altération fictive'});
+  const instantaneAlt=await lireDestination();
+  assert.throws(()=>verifier({sources:source,destinations:instantaneAlt}),/destination-incoherente/);
+  await refs[0].update({titre:'Vidéo fictive'});
+  assert.equal(verifier({sources:source,destinations:await lireDestination()}).catalogue,1);
   const service=creerService({db,autoriser:async()=> 'admin-fictif',horloge:()=>now});
   const result=await service.publier({id:'nouvelle-fictive',titre:'Autre vidéo',section,url:'https://example.test/autre.mp4'});
   assert.equal(result.decor,5);assert.equal(result.ordreRevision,2);

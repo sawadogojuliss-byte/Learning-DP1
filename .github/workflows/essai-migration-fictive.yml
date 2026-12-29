@@ -25,6 +25,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          node tools/tester-verification-transition-tutoriels.cjs
+          node tools/tester-audit-caches-tutoriels.cjs
           d=$(mktemp -d)
           trap 'rm -rf -- "$d"' EXIT
           npm install --prefix "$d/deps" --no-save --no-audit --no-fund firebase-tools@16.0.1 firebase-admin@14.7.0
