@@ -15,8 +15,10 @@ function creerClient({db,auth,doc,runTransaction,setDoc,serverTimestamp}={}){
   if(uid()!==u)throw Error('session-modifiee');
   const [r,v]=await Promise.all([tx.get(doc(db,'config_roles_demo','etat')),tx.get(doc(db,'videos_generations_demo',id))]);
   if(!r.exists()||!Number.isSafeInteger(r.data().epoque)||r.data().epoque<1||r.data().actifs?.[u]!==true)throw Error('administrateur-indisponible');
-  if(!v.exists()||!Number.isSafeInteger(v.data().generation)||v.data().generation<1||v.data().generation>1000000||typeof v.data().titre!=='string'||!v.data().titre)throw Error('catalogue-invalide');
-  const e=r.data().epoque,g=v.data().generation,version=jeton(g,e);
+  if(!v.exists()||!Number.isSafeInteger(v.data().generation)||v.data().generation<1||v.data().generation>1000000||typeof v.data().titre!=='string'||!v.data().titre||typeof v.data().versionAt!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v.data().versionAt))throw Error('catalogue-invalide');
+  const date=Date.parse(v.data().versionAt);
+  if(!Number.isFinite(date)||new Date(date).toISOString()!==v.data().versionAt)throw Error('catalogue-invalide');
+  const e=r.data().epoque,g=v.data().generation,version=jeton(g,e),versionAt=v.data().versionAt;
   if(attendu!==undefined&&attendu!==version)throw Error('confirmation-perimee');
   const chemins=refs(id,g,u),[q,p,s]=await Promise.all([tx.get(chemins.demande),tx.get(chemins.vote),tx.get(chemins.retrait)]);
   if(uid()!==u)throw Error('session-modifiee');
@@ -27,11 +29,11 @@ function creerClient({db,auth,doc,runTransaction,setDoc,serverTimestamp}={}){
   if(propre&&!actuel)throw Error('vote-sans-demande');
   if(s.exists()){
    const x=s.data();if(x.generation!==g||x.retire!==true||!demande||demande.compteur!==3)throw Error('retrait-invalide');
-   return {chemins,e,g,version,titre:v.data().titre,statut:'supprimee',confirmations:3,aConfirme:propre};
+   return {chemins,e,g,version,versionAt,titre:v.data().titre,statut:'supprimee',confirmations:3,aConfirme:propre};
   }
   if(actuel&&demande.compteur===3)throw Error('retrait-manquant');
   const n=actuel?demande.compteur:0;
-  return {chemins,e,g,version,titre:v.data().titre,statut:n?'en_attente':'aucune',confirmations:n,aConfirme:propre};
+  return {chemins,e,g,version,versionAt,titre:v.data().titre,statut:n?'en_attente':'aucune',confirmations:n,aConfirme:propre};
  }
  function publicEtat(x){return {statut:x.statut,confirmations:x.confirmations,aConfirme:x.aConfirme,at:x.version,titre:x.titre};}
  async function etatSuppression(id){idValide(id);const u=uid();return runTransaction(db,async tx=>publicEtat(await lecture(tx,id,u)));}
@@ -46,9 +48,13 @@ function creerClient({db,auth,doc,runTransaction,setDoc,serverTimestamp}={}){
    const h=await tx.get(x.chemins.horloge);
    if(!h.exists()||!h.data().at||typeof h.data().at.toDate!=='function')throw Error('horloge-indisponible');
    if(uid()!==u)throw Error('session-modifiee');
-   const n=x.confirmations+1;
+   const n=x.confirmations+1, dateRetrait=h.data().at.toDate().toISOString();
+   if(n===3&&dateRetrait<=x.versionAt)throw Error('version-date-future');
    tx.set(x.chemins.demande,{epoque:x.e,compteur:n});tx.set(x.chemins.vote,{confirme:true,epoque:x.e});
-   if(n===3){tx.set(x.chemins.retrait,{generation:x.g,retire:true});tx.set(x.chemins.event,{generation:x.g,retire:true,at:h.data().at.toDate().toISOString()});}
+   if(n===3){
+    tx.set(x.chemins.retrait,{generation:x.g,retire:true});
+    tx.set(x.chemins.event,{generation:x.g,type:'tutoriel',id:videoId,at:dateRetrait,publie:0,retire:1,titre:'',url:''});
+   }
    return publicEtat({...x,statut:n===3?'supprimee':'en_attente',confirmations:n,aConfirme:true});
   });
  }

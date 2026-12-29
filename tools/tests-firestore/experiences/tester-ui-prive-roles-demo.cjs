@@ -17,7 +17,7 @@ const {creerClient}=require('./client-prive-roles-demo.cjs'),{changer}=require('
  const a=make(dbA,'admin-a'),b=make(dbB,'admin-b'),c=make(dbC,'admin-c'),d=make(dbD,'admin-d');
  const id='video-ui',video=(x)=>doc(x,'videos_generations_demo',id),generation=(x,g)=>doc(x,'videos_generations_demo',id,'generations',String(g)),demande=(x,g)=>doc(x,'videos_generations_demo',id,'generations',String(g),'demande','etat'),vote=(x,g,u)=>doc(x,'videos_generations_demo',id,'generations',String(g),'votes',u);
  async function roles(ids){await env.withSecurityRulesDisabled(ctx=>changer(ctx.firestore(),ids));}
- async function modifier(g,titre){const batch=writeBatch(dbA),data={generation:g,titre};batch.set(video(dbA),data);batch.set(generation(dbA,g),data);await batch.commit();}
+ async function modifier(g,titre){const batch=writeBatch(dbA),data={generation:g,titre,versionAt:`2020-01-01T00:00:00.${String(g).padStart(3,'0')}Z`};batch.set(video(dbA),data);batch.set(generation(dbA,g),data);await batch.commit();}
  async function pagePour(cl,width){
   const page=await browser.newPage({viewport:{width,height:850}});let reseau=0,appels=0;
   await page.route('**/*',r=>{reseau++;return r.abort();});
