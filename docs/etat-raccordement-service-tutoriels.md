@@ -123,3 +123,6 @@ Un deuxième essai local, avec Wrangler 4.50.0 et Firebase Admin 13.6.0, ne dém
 
 ### Contrôle local supplémentaire avant migration
 `services/auditer-plan-transition-tutoriels.cjs` examine le plan fictif sans lire ni modifier Firebase. Il signale notamment les doublons et entrées absentes des ordres, les ordres orphelins ou créés, les sections par défaut et les nouvelles affectations de décors. `tools/tester-audit-transition-tutoriels.cjs` vérifie ces alertes, la stabilité face aux permutations et le refus de sources incomplètes déclarées ou contradictoires. Ces contrôles ont réussi localement, ainsi que les trois suites de planification existantes. Les déclarations d'exhaustivité ne constituent pas une preuve : aucun inventaire réel n'a été effectué et ce diagnostic n'autorise aucune bascule.
+
+### Vérification complémentaire de cohérence des sections
+Le plan refuse désormais deux libellés de sections qui produisent la même clé après passage en minuscules mais ne sont pas strictement identiques : le service expérimental compare en effet les libellés strictement et un tel regroupement rendrait l'index inutilisable. Les deux ordres d'inventaire et les suites de planification/audit ont réussi en local. Cette vérification reste préparatoire : les données réelles et le gel d'écriture n'ont pas été obtenus et aucun document n'a été migré.

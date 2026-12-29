@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {analyser}=require('../services/preparer-migration-decors.cjs');
+const options={historiqueComplet:true,affectations:[{id:'retire',numero:0},{id:'actif',numero:3}],idsCatalogue:['nouveau','actif']};
+const p=analyser(options);assert.equal(p.pretPourMigration,false);assert.deepEqual(p.decors.map(x=>x.document),[{id:'retire',numero:0},{id:'actif',numero:3},{id:'nouveau',numero:4}]);assert.equal(p.compteur.prochain,5);
+assert.throws(()=>analyser({...options,historiqueComplet:false}),/historique-incomplet/);
+assert.throws(()=>analyser({...options,affectations:[{id:'a',numero:1},{id:'b',numero:1}]}),/affectations-invalides/);
+assert.throws(()=>analyser({...options,affectations:[{id:'a',numero:14399}],idsCatalogue:['autre']}),/decors-epuises/);
+assert.throws(()=>analyser({...options,idsCatalogue:['a','a']}),/catalogue-invalide/);
+console.log('Plan de décors : historique, affectations conservées et non-réutilisation : OK.');
