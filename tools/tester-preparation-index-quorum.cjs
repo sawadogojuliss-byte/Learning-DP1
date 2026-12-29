@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {preparer}=require('../services/preparer-index-quorum.cjs');
+const actif={type:'tutoriel',id:'video-active',at:'2026-01-01T10:00:00.000Z',titre:'Vidéo fictive',section:'Planning',url:'https://example.test/a.mp4',publie:1};
+const retire={type:'tutoriel',id:'video-retiree',at:'2026-01-02T10:00:00.000Z',titre:'',url:'',publie:0,retire:1};
+const opt={evenementsFirestore:[actif,retire],evenementsFichier:[],inventaireComplet:true,horloge:Date.parse('2026-01-10T00:00:00.000Z')};
+const initial=JSON.stringify(opt),plan=preparer(opt);
+assert.equal(JSON.stringify(opt),initial);assert.equal(plan.pretPourMigration,false);
+assert.deepEqual(plan.videos,[{id:'video-active',document:{generation:1,titre:'Vidéo fictive',versionAt:actif.at}},{id:'video-retiree',document:{generation:1,titre:'Vidéo retirée',versionAt:retire.at}}]);
+assert.deepEqual(plan.generations,[{videoId:'video-active',generation:'1',document:plan.videos[0].document},{videoId:'video-retiree',generation:'1',document:plan.videos[1].document}]);
+assert.deepEqual(plan.retraits,[{id:'video-retiree',document:{generation:1,retire:true}}]);
+assert.deepEqual(preparer({...opt,evenementsFirestore:[retire,actif]}),plan);
+for(const id of ['avec espace','a/b','é','😀'])assert.throws(()=>preparer({...opt,evenementsFirestore:[{...actif,id}]}),/identifiant-incompatible-quorum/);
+assert.throws(()=>preparer({...opt,inventaireComplet:false}),/sources-ou-horloge-incompletes/);
+assert.throws(()=>preparer({...opt,evenementsFirestore:[retire,{...actif,id:retire.id,at:'2026-01-03T00:00:00.000Z'}]}),/identifiant-reutilise-apres-retrait/);
+assert.throws(()=>preparer({...opt,horloge:Date.parse('2025-01-01T00:00:00.000Z')}),/date-future/);
+console.log('Index local de quorum : clés inchangées, générations et retraits, refus prudents : OK.');

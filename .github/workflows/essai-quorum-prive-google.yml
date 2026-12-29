@@ -33,8 +33,10 @@ jobs:
           chrome=$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)
           test -n "$chrome" && test -x "$chrome"
           echo "CHROMIUM_PATH=$chrome" >> "$GITHUB_ENV"
-      - name: Tester l'interface seule
-        run: node tools/tester-interface-suppression-tutoriel.cjs
+      - name: Tester l'interface et le plan d'index locaux
+        run: |
+          node tools/tester-interface-suppression-tutoriel.cjs
+          node tools/tester-preparation-index-quorum.cjs
       - name: Tester les règles et la révocation sur émulateur officiel
         shell: bash
         run: |

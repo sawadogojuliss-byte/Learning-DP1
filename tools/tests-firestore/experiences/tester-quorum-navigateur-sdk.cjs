@@ -3,8 +3,9 @@
  * Les comptes et rôles sont fictifs ; aucun site réel n'est ouvert. */
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
-const {initializeTestEnvironment}=require('@firebase/rules-unit-testing');
+const {initializeTestEnvironment,assertFails}=require('@firebase/rules-unit-testing');
 const {changer}=require('./gestion-roles-demo.cjs');
+const {preparer}=require('../../../services/preparer-index-quorum.cjs');
 const root=path.resolve(__dirname,'../../..'),firebaseRoot=path.dirname(require.resolve('firebase/package.json'));
 (async()=>{
  const host=process.env.FIRESTORE_EMULATOR_HOST||'';
@@ -15,11 +16,24 @@ const root=path.resolve(__dirname,'../../..'),firebaseRoot=path.dirname(require.
  await new Promise(resolve=>serveur.listen(0,'127.0.0.1',resolve));
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
  try{
+  // L'index est préparé depuis des événements fictifs au format du site.
+  // Le contexte privilégié d'essai ne constitue pas une migration réelle.
+  const sources=[{type:'tutoriel',id:'video-browser',at:'2020-01-01T00:00:00.000Z',titre:'Vidéo fictive',section:'Planning',url:'https://example.test/video.mp4',publie:1},{type:'tutoriel',id:'video-retiree',at:'2020-01-02T00:00:00.000Z',publie:0,retire:1,titre:'',url:''}];
+  const plan=preparer({evenementsFirestore:sources,evenementsFichier:[],inventaireComplet:true,horloge:Date.parse('2020-01-03T00:00:00.000Z')});
+  assert.equal(plan.pretPourMigration,false);
   await env.withSecurityRulesDisabled(async ctx=>{
    const db=ctx.firestore();await changer(db,['admin-a','admin-b','admin-c']);
-   const v=db.collection('videos_generations_demo').doc('video-browser'),batch=db.batch(),data={generation:1,titre:'Vidéo fictive',versionAt:'2020-01-01T00:00:00.000Z'};
-   batch.set(v,data);batch.set(v.collection('generations').doc('1'),data);await batch.commit();
+   const batch=db.batch();
+   for(const v of plan.videos)batch.set(db.collection('videos_generations_demo').doc(v.id),v.document);
+   for(const g of plan.generations)batch.set(db.collection('videos_generations_demo').doc(g.videoId).collection('generations').doc(g.generation),g.document);
+   for(const r of plan.retraits)batch.set(db.collection('retraits_generations_demo').doc(r.id),r.document);
+   await batch.commit();
   });
+  // L'index initial conserve aussi les retraits historiques : aucun admin ne
+  // peut réutiliser l'identifiant en créant une nouvelle génération.
+  const admin=env.authenticatedContext('admin-a',{email_verified:true,firebase:{sign_in_provider:'google.com'}}).firestore();
+  const ancienne=admin.collection('videos_generations_demo').doc('video-retiree'),tentative=admin.batch(),reprise={generation:2,titre:'Réutilisation',versionAt:'2020-01-03T00:00:00.000Z'};
+  tentative.set(ancienne,reprise);tentative.set(ancienne.collection('generations').doc('2'),reprise);await assertFails(tentative.commit());
   async function pageAdmin(uid,width){
    const page=await browser.newPage({viewport:{width,height:850}}),erreurs=[];
    page.on('pageerror',e=>erreurs.push(e.message));
