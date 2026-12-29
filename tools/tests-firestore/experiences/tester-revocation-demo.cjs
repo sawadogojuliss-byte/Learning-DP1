@@ -2,7 +2,7 @@
 // Essai uniquement sur émulateur et comptes fictifs. La gestion de rôles est simulée.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
-const {doc,getDoc,setDoc,writeBatch,runTransaction,serverTimestamp}=require('firebase/firestore');
+const {doc,getDoc,setDoc,writeBatch,runTransaction,serverTimestamp,Timestamp}=require('firebase/firestore');
 const {changer}=require('./gestion-roles-demo.cjs');
 (async()=>{
  if(!/^(localhost|127\.0\.0\.1|\[::1\]):\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST||''))throw Error('émulateur local obligatoire');
@@ -10,9 +10,9 @@ const {changer}=require('./gestion-roles-demo.cjs');
  const claims={email_verified:true,firebase:{sign_in_provider:'google.com'}},admin=u=>env.authenticatedContext(u,claims).firestore();
  const a=admin('admin-a'),b=admin('admin-b'),c=admin('admin-c'),d=admin('admin-d'),x=admin('intrus'),anon=env.unauthenticatedContext().firestore();
  const config=db=>doc(db,'config_roles_demo','etat'),video=db=>doc(db,'videos_generations_demo','video'),gen=db=>doc(db,'videos_generations_demo','video','generations','1');
- const demande=db=>doc(db,'videos_generations_demo','video','generations','1','demande','etat'),vote=(db,u)=>doc(db,'videos_generations_demo','video','generations','1','votes',u),retrait=db=>doc(db,'retraits_generations_demo','video'),event=db=>doc(db,'evenements_generations_demo','video');
+ const demande=db=>doc(db,'videos_generations_demo','video','generations','1','demande','etat'),vote=(db,u)=>doc(db,'videos_generations_demo','video','generations','1','votes',u),retrait=db=>doc(db,'retraits_generations_demo','video'),event=db=>doc(db,'evenements_generations_demo','video'),horloge=(db,u)=>doc(db,'horloges_roles_demo',u);
  async function roles(epoque,actifs){let resultat;await env.withSecurityRulesDisabled(async ctx=>{resultat=await changer(ctx.firestore(),actifs);});assert.equal(resultat.epoque,epoque);return resultat;}
- async function confirmer(db,u){return runTransaction(db,async tx=>{const [r,v,p]=await Promise.all([tx.get(config(db)),tx.get(demande(db)),tx.get(vote(db,u))]);const e=r.data().epoque;if(p.exists()&&p.data().epoque===e)return v.data().compteur;const n=v.exists()&&v.data().epoque===e?v.data().compteur+1:1;tx.set(demande(db),{compteur:n,epoque:e});tx.set(vote(db,u),{confirme:true,epoque:e});if(n===3){tx.set(retrait(db),{generation:1,retire:true});tx.set(event(db),{generation:1,retire:true,at:serverTimestamp()});}return n;});}
+ async function confirmer(db,u){await setDoc(horloge(db,u),{at:serverTimestamp()});return runTransaction(db,async tx=>{const [r,v,p,h]=await Promise.all([tx.get(config(db)),tx.get(demande(db)),tx.get(vote(db,u)),tx.get(horloge(db,u))]);const e=r.data().epoque;if(p.exists()&&p.data().epoque===e)return v.data().compteur;const n=v.exists()&&v.data().epoque===e?v.data().compteur+1:1;tx.set(demande(db),{compteur:n,epoque:e});tx.set(vote(db,u),{confirme:true,epoque:e});if(n===3){tx.set(retrait(db),{generation:1,retire:true});tx.set(event(db),{generation:1,retire:true,at:h.data().at.toDate().toISOString()});}return n;});}
  try{
   assert.deepEqual(await roles(1,['admin-a','admin-b','admin-c','admin-d']),{epoque:1,modifie:true});
   assert.deepEqual(await roles(1,['admin-d','admin-b','admin-a','admin-c']),{epoque:1,modifie:false});
@@ -25,13 +25,14 @@ const {changer}=require('./gestion-roles-demo.cjs');
   assert.equal(await assertSucceeds(confirmer(b,'admin-b')),2);
   // Une confirmation commencée avant la révocation ne doit pas retirer après
   // changement d'époque ; un éventuel retry ne confirme pas silencieusement.
+  await assertSucceeds(setDoc(horloge(c,'admin-c'),{at:serverTimestamp()}));
   let lectureFaite,reprendre;const lu=new Promise(resolve=>lectureFaite=resolve),pause=new Promise(resolve=>reprendre=resolve);
   const concurrent=runTransaction(c,async tx=>{
-   const [r,q,p]=await Promise.all([tx.get(config(c)),tx.get(demande(c)),tx.get(vote(c,'admin-c'))]);
+   const [r,q,p,h]=await Promise.all([tx.get(config(c)),tx.get(demande(c)),tx.get(vote(c,'admin-c')),tx.get(horloge(c,'admin-c'))]);
    if(r.data().epoque!==1)throw Error('époque modifiée : nouvelle confirmation nécessaire');
    assert.equal(q.data().compteur,2);assert.equal(p.exists(),false);lectureFaite();await pause;
    tx.set(demande(c),{epoque:1,compteur:3});tx.set(vote(c,'admin-c'),{confirme:true,epoque:1});
-   tx.set(retrait(c),{generation:1,retire:true});tx.set(event(c),{generation:1,retire:true,at:serverTimestamp()});
+   tx.set(retrait(c),{generation:1,retire:true});tx.set(event(c),{generation:1,retire:true,at:h.data().at.toDate().toISOString()});
   });
   await lu;
   // Simulation d'une révocation gérée par un opérateur fiable hors de ce prototype.
@@ -45,9 +46,19 @@ const {changer}=require('./gestion-roles-demo.cjs');
   assert.equal(await assertSucceeds(confirmer(a,'admin-a')),2);
   assert.equal(await assertSucceeds(confirmer(a,'admin-a')),2);
   assert.equal((await getDoc(retrait(a))).exists(),false);
+  await assertFails(setDoc(horloge(d,'admin-c'),{at:serverTimestamp()}));
+  await assertFails(setDoc(horloge(d,'admin-d'),{at:Timestamp.fromMillis(0)}));
+  await assertFails(getDoc(horloge(anon,'admin-d')));
+  await setDoc(horloge(d,'admin-d'),{at:serverTimestamp()});
+  const fauxTemps=writeBatch(d);fauxTemps.set(demande(d),{epoque:2,compteur:3});fauxTemps.set(vote(d,'admin-d'),{confirme:true,epoque:2});fauxTemps.set(retrait(d),{generation:1,retire:true});fauxTemps.set(event(d),{generation:1,retire:true,at:'2099-01-01T00:00:00.000Z'});await assertFails(fauxTemps.commit());
+  await env.withSecurityRulesDisabled(async ctx=>{await setDoc(horloge(ctx.firestore(),'admin-d'),{at:Timestamp.fromMillis(Date.now()-120000)});});
+  const ancienneDate=(await getDoc(horloge(d,'admin-d'))).data().at.toDate().toISOString();
+  const tropAncien=writeBatch(d);tropAncien.set(demande(d),{epoque:2,compteur:3});tropAncien.set(vote(d,'admin-d'),{confirme:true,epoque:2});tropAncien.set(retrait(d),{generation:1,retire:true});tropAncien.set(event(d),{generation:1,retire:true,at:ancienneDate});await assertFails(tropAncien.commit());
+  assert.equal((await getDoc(demande(a))).data().compteur,2);
   assert.equal(await assertSucceeds(confirmer(d,'admin-d')),3);
   assert.deepEqual((await getDoc(retrait(a))).data(),{generation:1,retire:true});
-  assert.equal((await getDoc(event(anon))).exists(),true);
+  const evenementPublic=(await getDoc(event(anon))).data();
+  assert.equal(evenementPublic.at,(await getDoc(horloge(d,'admin-d'))).data().at.toDate().toISOString());
   await assertFails(setDoc(config(a),{epoque:1,actifs:{'admin-a':true,'admin-b':true}}));
   // Les mises à jour privilégiées concurrentes ne doivent pas réutiliser
   // la même époque. Une transaction peut échouer et doit alors être revue.

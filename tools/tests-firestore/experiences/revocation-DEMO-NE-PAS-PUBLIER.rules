@@ -17,11 +17,27 @@ service cloud.firestore {
     function vote(v,g,u) { return /databases/$(database)/documents/videos_generations_demo/$(v)/generations/$(g)/votes/$(u); }
     function retrait(v) { return /databases/$(database)/documents/retraits_generations_demo/$(v); }
     function evenement(v) { return /databases/$(database)/documents/evenements_generations_demo/$(v); }
+    function horloge(u) { return /databases/$(database)/documents/horloges_roles_demo/$(u); }
+    function deux(n) { return n < 10 ? '0' + string(n) : string(n); }
+    function trois(n) { return n < 10 ? '00' + string(n) : (n < 100 ? '0' + string(n) : string(n)); }
+    function iso(t) { return string(t.year()) + '-' + deux(t.month()) + '-' + deux(t.day())
+      + 'T' + deux(t.hours()) + ':' + deux(t.minutes()) + ':' + deux(t.seconds() % 60)
+      + '.' + trois(t.toMillis() % 1000) + 'Z'; }
     function retraitValide(v,g) {
       return courante(v,g) && existsAfter(retrait(v))
         && getAfter(retrait(v)).data == {'generation':get(video(v)).data.generation,'retire':true}
+        && exists(horloge(request.auth.uid)) && get(horloge(request.auth.uid)).data.at is timestamp
+        && get(horloge(request.auth.uid)).data.at <= request.time
+        && get(horloge(request.auth.uid)).data.at >= request.time - duration.value(30,'s')
         && existsAfter(evenement(v)) && getAfter(evenement(v)).data ==
-          {'generation':get(video(v)).data.generation,'retire':true,'at':request.time};
+          {'generation':get(video(v)).data.generation,'retire':true,'at':iso(get(horloge(request.auth.uid)).data.at)};
+    }
+    match /horloges_roles_demo/{uid} {
+      allow get: if admin() && request.auth.uid == uid;
+      allow list, delete: if false;
+      allow create, update: if admin() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['at']) && request.resource.data.keys().hasAll(['at'])
+        && request.resource.data.at == request.time;
     }
     function champsVideo(d) { return d.keys().hasAll(['generation','titre']) && d.keys().hasOnly(['generation','titre'])
       && d.generation is int && d.generation > 0 && d.generation <= 1000000
