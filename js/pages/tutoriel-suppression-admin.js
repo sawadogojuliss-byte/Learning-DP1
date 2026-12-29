@@ -15,7 +15,7 @@
         if (!conteneur || !conteneur.ownerDocument || !Array.isArray(videos) || typeof confirmer !== 'function') throw new Error('interface-indisponible');
         var vus = new Set();
         videos.forEach(function (v) {
-            if (!v || typeof v.id !== 'string' || !v.id || v.id !== v.id.trim() || vus.has(v.id) || typeof v.titre !== 'string' || !etatValide(v.suppression)) throw new Error('liste-invalide');
+            if (!v || typeof v.id !== 'string' || !v.id || v.id !== v.id.trim() || vus.has(v.id) || typeof v.titre !== 'string' || typeof v.at !== 'string' || !v.at || !etatValide(v.suppression)) throw new Error('liste-invalide');
             vus.add(v.id);
         });
         var doc = conteneur.ownerDocument;
@@ -56,8 +56,8 @@
                     if(occupe)return;
                     occupe=true;oui.disabled=true;retour.disabled=true;actualiser();
                     try {
-                        // Uniquement l'identifiant et la confirmation ; aucun UID ni rôle envoyé par l'interface.
-                        var resultat=await confirmer({videoId:video.id,confirmation:true});
+                        // Identifiant, version affichée et confirmation ; aucun UID ni rôle envoyé par l’interface.
+                        var resultat=await confirmer({videoId:video.id,confirmation:true,atAttendu:video.at});
                         var nouvelEtat={statut:resultat && resultat.statut,confirmations:resultat && resultat.confirmations,aConfirme:true};
                         if (!etatValide(nouvelEtat)) throw new Error('reponse-invalide');
                         etat=nouvelEtat;fermer();
