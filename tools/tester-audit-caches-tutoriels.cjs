@@ -15,6 +15,10 @@ assert.equal(analyser({...args,caches:[]}).pretPourMigration,false);
 assert.throws(()=>analyser({...args,caches:null}),/sources-incompletes/);
 assert.throws(()=>analyser({...args,caches:[{nom:'x',evenements:[]},{nom:'x',evenements:[]}]}),/cache-invalide/);
 assert.throws(()=>analyser({...args,evenementsDistants:[e('x',1,{at:'2026-02-30T00:00:00.000Z'})]}),/evenement-source-invalide/);
+for(const id of ['__proto__','constructor','toString','hasOwnProperty']){
+ assert.throws(()=>analyser({...args,evenementsDistants:[e(id,1)]}),/evenement-source-invalide/);
+ assert.deepEqual(analyser({...args,caches:[{nom:'fictif',evenements:[e(id,1)]}]}).alertes,[{cache:'fictif',type:'evenement-local-invalide'}]);
+}
 const ancien=e('x',1),different=e('x',1,{publie:0,retire:1}),nouveau=e('x',2);
 for(const liste of [[ancien,different,nouveau],[nouveau,ancien,different]])assert.throws(()=>analyser({...args,evenementsDistants:liste}),/evenements-source-ex-aequo/);
 assert.deepEqual(analyser({...args,evenementsDistants:[...args.evenementsDistants].reverse(),caches:[...args.caches].reverse()}),rapport);

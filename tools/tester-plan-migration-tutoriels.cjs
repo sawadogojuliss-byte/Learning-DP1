@@ -22,6 +22,10 @@ assert.throws(()=>analyser({...options,evenementsFirestore:[v1,video('futur',9,{
 assert.throws(()=>analyser({...options,evenementsFirestore:[{...v1,url:'https://youtube.com.evil.test/mauvais'}]}),/lien-ancien-a-revoir/);
 assert.throws(()=>analyser({...options,evenementsFirestore:[{...v1,titre:'  Espaces  '}]}),/video-invalide/);
 assert.throws(()=>analyser({...options,evenementsFirestore:[{...v1,id:'ordresection_fictif'}]}),/identifiant-reserve/);
+// Les lecteurs historiques utilisent des dictionnaires dont les clés héritées
+// peuvent empêcher l'affichage ou manipuler le prototype : pas de migration.
+for(const id of ['__proto__','constructor','toString','hasOwnProperty'])
+ assert.throws(()=>analyser({...options,evenementsFirestore:[video(id,1)]}),/evenement-invalide/);
 assert.throws(()=>analyser({...options,evenementsFirestore:[{...v1,retire:1,publie:1}]}),/etat-contradictoire/);
 for(const e of [{...v1,publie:'false'},{...v1,publie:2},{...v1,retire:'false'},{...v1,retire:-1}])
  assert.throws(()=>analyser({...options,evenementsFirestore:[e]}),/etat-invalide/);

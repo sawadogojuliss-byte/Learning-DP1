@@ -58,7 +58,7 @@ function tutorielSectionVisible(admin, liste) {
 }
 
 function tutorielFusionner(items) {
-    var map = {};
+    var map = Object.create(null);
     (items || []).forEach(function (item) {
         if (!item || item.type !== 'tutoriel' || !item.id) return;
         var deja = map[item.id];

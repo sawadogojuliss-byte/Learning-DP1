@@ -1372,7 +1372,7 @@ function boiteFusionner(items) {
     var vusR = {};
     var vusP = {};
     var vusC = {};
-    var vusT = {};
+    var vusT = Object.create(null);
     (items || []).forEach(function (item) {
         item = boiteEmploiDepuisDocument(boiteQuestionDepuisDocument(item));
         if (!item || !item.type || item.type === 'coffre') return;
