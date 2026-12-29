@@ -10,7 +10,7 @@ const propre=x=>String(x||'').replace(/\s+/g,' ').trim();
 // Les lecteurs historiques utilisent des objets simples comme dictionnaires.
 // Ces clés héritées peuvent être masquées ou modifier le prototype au lieu
 // d'identifier une vidéo. Ne pas les migrer sans réconciliation explicite.
-function idOK(x){return typeof x==='string'&&x.length>0&&x.length<=128&&x===x.trim()&&!/[\u0000-\u001f\u007f]/.test(x)&&!Object.prototype.hasOwnProperty.call(Object.prototype,x);}
+function idOK(x){return typeof x==='string'&&x.length>0&&x.length<=128&&x===x.trim()&&!/[\u0000-\u001f\u007f]/.test(x)&&!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(x)&&!Object.prototype.hasOwnProperty.call(Object.prototype,x);}
 function dateOK(x){if(typeof x!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(x))return false;const d=Date.parse(x);return Number.isFinite(d)&&new Date(d).toISOString()===x;}
 function lienOK(x){
  if(typeof x!=='string'||!/^https:\/\/\S+$/i.test(x)||/[<>"']/.test(x))return false;

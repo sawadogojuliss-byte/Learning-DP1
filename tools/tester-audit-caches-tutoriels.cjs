@@ -15,7 +15,7 @@ assert.equal(analyser({...args,caches:[]}).pretPourMigration,false);
 assert.throws(()=>analyser({...args,caches:null}),/sources-incompletes/);
 assert.throws(()=>analyser({...args,caches:[{nom:'x',evenements:[]},{nom:'x',evenements:[]}]}),/cache-invalide/);
 assert.throws(()=>analyser({...args,evenementsDistants:[e('x',1,{at:'2026-02-30T00:00:00.000Z'})]}),/evenement-source-invalide/);
-for(const id of ['__proto__','constructor','toString','hasOwnProperty']){
+for(const id of ['__proto__','constructor','toString','hasOwnProperty','\ud800','\udc00','a\ud800b']){
  assert.throws(()=>analyser({...args,evenementsDistants:[e(id,1)]}),/evenement-source-invalide/);
  assert.deepEqual(analyser({...args,caches:[{nom:'fictif',evenements:[e(id,1)]}]}).alertes,[{cache:'fictif',type:'evenement-local-invalide'}]);
 }

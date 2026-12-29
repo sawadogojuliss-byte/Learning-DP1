@@ -4,7 +4,7 @@
  * booléen ne prouve pas cette exhaustivité. N'écrit rien dans Firebase. */
 const {createHash}=require('node:crypto');
 const hash=x=>createHash('sha256').update(x,'utf8').digest('hex');
-function idOK(id){return typeof id==='string'&&id.length>0&&id.length<=128&&id===id.trim()&&!/[\u0000-\u001f\u007f]/.test(id);}
+function idOK(id){return typeof id==='string'&&id.length>0&&id.length<=128&&id===id.trim()&&!/[\u0000-\u001f\u007f]/.test(id)&&!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(id);}
 function analyser({historiqueComplet,affectations,idsCatalogue}={}){
  if(historiqueComplet!==true||!Array.isArray(affectations)||!Array.isArray(idsCatalogue))throw Error('historique-incomplet');
  const idOccupe=new Set(),numeroOccupe=new Set(),sortie=[];let prochain=0;

@@ -3,7 +3,7 @@
  * fournie ne prouve jamais que tous les appareils ont été recensés. */
 const {isDeepStrictEqual}=require('node:util');
 function evenementValide(e){
- if(!e||typeof e!=='object'||Array.isArray(e)||e.type!=='tutoriel'||typeof e.id!=='string'||!e.id||e.id!==e.id.trim()||e.id.length>128||/[\u0000-\u001f\u007f]/.test(e.id)||Object.prototype.hasOwnProperty.call(Object.prototype,e.id)||typeof e.at!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(e.at))return false;
+ if(!e||typeof e!=='object'||Array.isArray(e)||e.type!=='tutoriel'||typeof e.id!=='string'||!e.id||e.id!==e.id.trim()||e.id.length>128||/[\u0000-\u001f\u007f]/.test(e.id)||/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(e.id)||Object.prototype.hasOwnProperty.call(Object.prototype,e.id)||typeof e.at!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(e.at))return false;
  const temps=Date.parse(e.at);return Number.isFinite(temps)&&new Date(temps).toISOString()===e.at;
 }
 function analyser({evenementsDistants,evenementsFichier,caches}={}){

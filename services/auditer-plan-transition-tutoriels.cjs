@@ -43,6 +43,11 @@ function auditer(options){
   if(variantes.size>1) anomalies.push({type:'section-cle-depend-de-langue',ordre:x.document.id});
  }
  for(const x of plan.catalogue){
+  // Reproduire la clé utilisée par le lecteur historique pour les vues. Une
+  // chaîne mal formée ou trop longue ne doit pas être supposée compatible.
+  let cleVues='';
+  try{cleVues='v_'+encodeURIComponent(x.document.id).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());}catch(_){}
+  if(!/^v_[A-Za-z0-9_.%~-]{1,300}$/.test(cleVues))anomalies.push({type:'cle-vues-indisponible',id:x.document.id});
   if(!affectes.has(x.document.id)) anomalies.push({type:'decor-attribue',id:x.document.id});
   const source=actuels.get(x.document.id);
   const section=typeof source.section==='string'?source.section.replace(/\s+/g,' ').trim():'';

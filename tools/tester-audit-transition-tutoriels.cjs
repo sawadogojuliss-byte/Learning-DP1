@@ -21,6 +21,13 @@ const avecMetadonnees={...video('a',1),nom:'Nom fictif confidentiel',description
 const metadonnees=auditer({...options,evenementsFirestore:[avecMetadonnees],affectations:[{id:'a',numero:0}]});
 assert.deepEqual(metadonnees.anomalies.find(x=>x.type==='champs-non-repris'),{type:'champs-non-repris',id:'a',champs:['description','nom']});
 assert(!JSON.stringify(metadonnees).includes('fictif confidentiel'));
+// La borne du lecteur concerne la clé encodée, pas la longueur brute de l'ID.
+for(const id of ['é'.repeat(51),'😀'.repeat(26)]){
+ const rapport=auditer({...options,evenementsFirestore:[video(id,1)],affectations:[{id,numero:0}]});
+ assert(rapport.anomalies.some(x=>x.type==='cle-vues-indisponible'&&x.id===id));
+}
+const idUnicode='é'.repeat(50);
+assert(!auditer({...options,evenementsFirestore:[video(idUnicode,1)],affectations:[{id:idUnicode,numero:0}]}).anomalies.some(x=>x.type==='cle-vues-indisponible'));
 const retrait={type:'tutoriel',id:'r',at:date(2),publie:0,retire:1,titre:'',url:''};
 const auditRetrait=auditer({...options,evenementsFirestore:[retrait],affectations:[{id:'r',numero:0}]});
 assert.deepEqual(auditRetrait.anomalies.find(x=>x.type==='champs-non-repris').champs,['titre','url']);

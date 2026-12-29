@@ -12,6 +12,11 @@ assert.equal(p.pretPourMigration,false);
 assert.equal(p.catalogue.length,1);assert.equal(p.retraits.length,1);
 assert.deepEqual(p.decors.map(x=>x.document),[{id:'retire',numero:1},{id:'actif',numero:3}]);
 assert.deepEqual(p.ordres[0].document.ordreVideos,['actif']);
+// Les chaînes Unicode mal formées ne doivent pas être normalisées silencieusement.
+for(const id of ['\ud800','\udc00','a\ud800b']){
+ assert.throws(()=>preparer({...opt,evenementsFirestore:[video(id,'2026-01-01T00:00:00.000Z')],affectations:[]}),/evenement-invalide/);
+ assert.throws(()=>preparer({...opt,affectations:[{id,numero:0}]}),/affectations-invalides/);
+}
 assert.throws(()=>preparer({...opt,inventaireComplet:false}),/sources-ou-horloge-incompletes/);
 assert.throws(()=>preparer({...opt,historiqueComplet:false}),/historique-incomplet/);
 assert.throws(()=>preparer({...opt,affectations:[{id:'actif',numero:3}]}),/decor-historique-retrait-manquant/);
