@@ -1,0 +1,30 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {classifier,inventorier}=require('../services/registre-comptes-gmail.cjs');
+function user(uid,email='prenom@gmail.com') {return {uid,email,emailVerified:true,disabled:false,providerData:[{providerId:'google.com',email}],metadata:{lastSignInTime:'2026-01-01T00:00:00.000Z'}};}
+(async()=>{
+ assert.equal(classifier(user('a','PRENOM@GMAIL.COM')).email,'prenom@gmail.com');
+ assert.equal(classifier(user('b','autre@googlemail.com')).statut,'eligible_inventaire');
+ assert.equal(classifier(user('c','eleve@lycee.edu')).raison,'adresse-non-gmail');
+ assert.equal(classifier({...user('d'),disabled:true}).raison,'compte-desactive');
+ assert.equal(classifier({...user('e'),emailVerified:false}).raison,'adresse-non-verifiee');
+ assert.equal(classifier({...user('f'),providerData:[]}).raison,'connexion-google-absente');
+ assert.equal(classifier({...user('g'),providerData:[{providerId:'google.com',email:'autre@gmail.com'}]}).raison,'adresse-google-incertaine');
+ assert.equal(classifier({...user('h'),metadata:{}}).raison,'connexion-anterieure-non-verifiable');
+ assert.equal(classifier({...user('i'),providerData:undefined}).raison,'fournisseur-inconnu');
+ assert.throws(()=>classifier({uid:''}),/invalide/);
+ const pages=[Array.from({length:1000},(_,i)=>user('uid'+i,'eleve'+i+'@gmail.com')),Array.from({length:205},(_,i)=>user('uid'+(i+1000),'eleve'+(i+1000)+'@gmail.com'))];
+ const appels=[];const auth={listUsers:async (n,token)=>{appels.push([n,token]);return token?{users:pages[1]}:{users:pages[0],pageToken:'suite'};}};
+ const resultat=await inventorier(auth);
+ assert.equal(resultat.comptes.length,1205);assert.equal(resultat.listeParcourue,true);assert.equal(resultat.pretPourEnvoi,false);
+ assert.deepEqual(appels,[[1000,undefined],[1000,'suite']]);
+ const incertain=await inventorier({listUsers:async()=>({users:[{...user('prive'),emailVerified:false}]})});
+ assert.deepEqual(incertain.aVerifier,[{uid:'prive',raison:'adresse-non-verifiee'}]);assert.equal(incertain.comptes.length,0);assert.equal(incertain.pretPourEnvoi,false);
+ await assert.rejects(inventorier({listUsers:async(_,t)=>t?Promise.reject(Error('lecture impossible')):{users:[user('a')],pageToken:'suite'}}),/lecture impossible/);
+ await assert.rejects(inventorier({listUsers:async()=>({users:[],pageToken:'boucle'})}),/pagination/);
+ await assert.rejects(inventorier({listUsers:async()=>({users:[user('a'),user('a','autre@gmail.com')]})}),/uid-auth-duplique/);
+ await assert.rejects(inventorier({listUsers:async()=>({users:[user('a'),user('b')]})}),/adresse-gmail-dupliquee/);
+ await assert.rejects(inventorier({listUsers:async()=>({})}),/page-auth-invalide/);
+ await assert.rejects(inventorier(null),/source-auth-indisponible/);
+ console.log('Inventaire Gmail : critères, 1 205 comptes paginés, incertitudes et erreurs : OK (aucun accès Firebase).');
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,17 @@
+# Registre des comptes Gmail — préparation hors Firebase
+
+## Périmètre confirmé
+
+L'utilisateur souhaite atteindre les personnes qui se sont connectées au moins une fois à Studyplan avec un compte Gmail, même si elles ne sont pas actuellement en ligne. Le prototype interprète « Gmail » comme une adresse vérifiée `@gmail.com` ou `@googlemail.com`, associée au fournisseur Google et avec une date de connexion disponible dans Firebase Authentication. Les adresses de domaines Google Workspace personnalisés ne sont pas incluses par cette interprétation ; à confirmer avant activation si elles sont également souhaitées.
+
+`services/registre-comptes-gmail.cjs` prépare un inventaire **côté serveur uniquement** à partir d'un adaptateur Auth `listUsers`. Il parcourt toutes les pages, sans limite de 40 ou 100 comptes, rejette les pages ou identifiants incohérents et interrompt le traitement en cas d'erreur. Les comptes désactivés, sans fournisseur Google ou sans adresse Gmail sont exclus ; les cas invérifiables (adresse non vérifiée, données fournisseur ou date de connexion manquantes, etc.) sont signalés pour examen et jamais considérés automatiquement comme éligibles. Les conflits d'adresses sont signalés au lieu d'envoyer deux fois à la même adresse exacte.
+
+Cet inventaire est un **prototype en mémoire**. Il ne crée ni collection ni document Firebase, n'accède à aucun compte réel et ne constitue pas une liste autorisée pour l'envoi. `pretPourEnvoi` reste toujours faux. Les tests utilisent uniquement des données fictives : `node tools/tester-registre-comptes-gmail.cjs` (pagination sur 1 205 comptes, erreurs, exclusions et cas incertains).
+
+## À réaliser avant utilisation réelle
+
+- Vérifier avec le projet exact que Firebase Authentication contient les comptes historiques attendus. Il ne permet pas de retrouver les visiteurs non connectés, les comptes déjà supprimés, ni des connexions qui n'y ont jamais été enregistrées. Un parcours paginé n'est pas nécessairement un instantané atomique pendant des inscriptions ou suppressions simultanées ; prévoir synchronisation et réconciliation.
+- Construire un service privilégié exécuté côté serveur, autorisé explicitement à lire Authentication. Initialiser les comptes existants de manière paginée, puis synchroniser les connexions et les changements, désactivations et suppressions de comptes. Revérifier l'adresse, le statut et les préférences au moment d'envoyer. Ne jamais laisser un client choisir une adresse ou déclarer lui-même qu'une liste est complète.
+- Enregistrer les données dans une collection **privée** aux accès strictement limités. Les utilisateurs ne doivent pas pouvoir lire les adresses des autres, et les administrateurs n'ont pas besoin d'un accès en lecture aux preuves privées de vues depuis le navigateur. Limiter les champs et la durée de conservation, prévoir suppression, correction, désinscription et la gestion des préférences et du fondement de l'envoi.
+- Pour le moteur de diffusion, ne marquer une liste comme complète et autorisée qu'après contrôle serveur de la source, de la confirmation admin et des préférences. Utiliser le quota réel, un journal privé durable et un planificateur : la collection seule ne réalise pas les envois ni leur reprise.
+- Prévoir des tests de sécurité avec les règles effectivement utilisées et un environnement de test avant tout déploiement. Aucun changement Firebase ou envoi réel n'a été effectué ; la partie Firebase reste à la fin comme convenu. Aucun forfait payant sans accord.
