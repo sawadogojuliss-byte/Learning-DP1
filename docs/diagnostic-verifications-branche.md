@@ -1,0 +1,18 @@
+# Diagnostic des vérifications de la branche de travail
+
+Ce document décrit un diagnostic de développement, **pas une autorisation de publier**.
+
+## Corrigé sur la branche
+
+- `index.html`, `js/boot.js` et `service-worker.js` utilisent la même version de cache. Les vérifications `verifier-chargement.js`, `verifier-hors-ligne.js` et `verifier-parametres-minuteur.js` réussissent localement.
+- Les assertions dans `verifier-emploi.js` et `verifier-habitudes.js` correspondent maintenant à la version `20261211a` des règles du planning, introduite par la correction des jours fériés. Ces deux tests et `verifier-feries.js` réussissent localement.
+
+## Blocage de synchronisation identifié
+
+En exécutant les vérifications sur un export propre de la branche, la suite `verifier-synchro-deux-telephones.js` signale des problèmes de thème en direct puis s'arrête car `statsActualiserLancement` manque dans le fichier de statistiques de cette branche. Il ne faut ni supprimer ces assertions ni conclure que la synchronisation fonctionne sur le site depuis ce diagnostic.
+
+Le commit de production connu `a8cc21524cd3a776b2cb483f494220c85a528998` contient des versions différentes de `js/compte.js`, `js/synchro.js`, `js/pages/statistiques.js` et `js/pages/pomodoro-page.js` ; une copie partielle issue de ce commit a déjà réussi la suite de synchronisation. Le déploiement effectif du commit de production n'est pas confirmé.
+
+Un essai **hors du dépôt** de fusion à trois voies, utilisant comme ancêtre `c48f28763cdddbfd0eda054b51e6e928572d94a2`, n'a produit aucun conflit textuel pour les deux premiers fichiers mais a détecté 6 conflits dans `statistiques.js` et 10 dans `pomodoro-page.js`. Aucun fichier fusionné n'a été appliqué au site. Ces conflits mêlent notamment suivi de durée, traduction et fonctions du lecteur ; une fusion manuelle suivie de tests de synchronisation, statistiques, thèmes, langues et navigation est nécessaire. Une absence de conflit textuel ne prouve pas l'absence de régression.
+
+La correction de ces vérifications ne termine pas la migration Firestore, l'identification et la révocation réelles des administrateurs, l'intégration du quorum ni la protection des anciens chemins `/publie`. Les règles de démonstration ne doivent pas être publiées.
