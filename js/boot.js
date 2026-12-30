@@ -23,7 +23,7 @@
         }
     }
 
-var version = 'p-tutoriel-relecture-12';
+var version = 'p-feries-20261230095117';
 
     /* ── Le site se met à jour tout seul ──────────────────────────────
        Un navigateur garde volontiers l'ancienne page : sans cela, un
