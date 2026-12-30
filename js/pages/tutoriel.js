@@ -396,10 +396,49 @@ function tutorielPublier() {
     });
 }
 
+// Raccord injectable pour l'essai ; aucune configuration de production n'est
+// installée ici. Les règles serveur et la migration restent indispensables.
+var tutorielQuorumEssai = null;
+var tutorielQuorumOuverture = 0;
+function tutorielConfigurerQuorumEssai(options) {
+    if (!options || !options.client || !options.raccord || !options.interfaceSuppression ||
+        typeof options.client.etatSuppression !== 'function' || typeof options.client.confirmerSuppression !== 'function' ||
+        typeof options.raccord.monter !== 'function' || typeof options.interfaceSuppression.monter !== 'function') throw new Error('configuration-quorum-invalide');
+    tutorielQuorumEssai = options;
+}
 function tutorielRetirer(id) {
     if (!tutorielEstAdmin() || !id) return;
-    // Suspension de l'ancien retrait direct tant que le quorum n'est pas raccordé.
-    tutorielDire('Le retrait est temporairement indisponible : la confirmation par trois administrateurs est en préparation.', true);
+    if (!tutorielQuorumEssai) {
+        tutorielDire('Le retrait est temporairement indisponible : la confirmation par trois administrateurs est en préparation.', true);
+        return;
+    }
+    var options = tutorielQuorumEssai, seq = ++tutorielQuorumOuverture;
+    var video = tutorielPublies(tutorielListe).find(function (v) { return v.id === id; });
+    var compose = document.getElementById('tutorielCompose');
+    if (!video || !compose) { tutorielDire('Vidéo indisponible. Recharge la page.', true); return; }
+    var attendu = {id:video.id,titre:video.titre,at:video.at};
+    function identique() {
+        var v = tutorielPublies(tutorielListe).find(function (x) { return x.id === id; });
+        return tutorielEstAdmin() && seq === tutorielQuorumOuverture && v && v.titre === attendu.titre && v.at === attendu.at;
+    }
+    var client = {
+        etatSuppression:function (cle) { return options.client.etatSuppression(cle); },
+        confirmerSuppression:function (demande) {
+            if (!identique() || !demande || demande.videoId !== id) return Promise.reject(new Error('catalogue-perime'));
+            return options.client.confirmerSuppression(demande);
+        }
+    };
+    var zone = document.createElement('div');
+    tutorielDire('Vérification de la demande…', false);
+    return options.raccord.monter({conteneur:zone,videos:[attendu],client:client,interfaceSuppression:options.interfaceSuppression}).then(function () {
+        if (!identique() || !compose.isConnected) throw new Error('catalogue-perime');
+        var ancienne = document.getElementById('tutorielQuorumEssai');
+        if (ancienne) ancienne.remove();
+        zone.id = 'tutorielQuorumEssai'; compose.appendChild(zone);
+        tutorielDire('', false);
+    }).catch(function () {
+        if (seq === tutorielQuorumOuverture) tutorielDire('Impossible de vérifier la demande. Recharge la page avant de réessayer.', true);
+    });
 }
 
 function initTutoriel() {
