@@ -81,21 +81,30 @@ const root=path.resolve(__dirname,'../../..'),firebaseRoot=path.dirname(require.
   assert.equal((await a.page.evaluate(()=>window.client.etatSuppression('video-browser'))).confirmations,0);
   await a.page.evaluate(()=>{window.boiteEstAdmin=()=>true;});await a.page.locator('[data-tutoriel-retirer]').click();
   await a.page.waitForFunction(()=>document.querySelector('.tsa-supprimer') && !document.querySelector('.tsa-supprimer').disabled);
+  await a.page.evaluate(()=>{
+   tutorielListe.push({type:'tutoriel',id:'autre-video',titre:'Autre vidéo',at:'2020-01-01T00:00:00.000Z',section:'Planning',url:'https://example.test/autre.mp4',publie:1});
+   window.etatRetraits='attente';
+   window.arreterRetraits=StudyplanTutorielRetraitsPublics.suivre({db:window.dbEssai,collection:'evenements_generations_demo',notifier:e=>{
+    window.etatRetraits=e.statut;
+    if(e.statut==='synchronise'){
+     try{tutorielMemoriser(StudyplanTutorielRetraitsPublics.verifierCompatibilite(tutorielLireLocal().concat(tutorielListe),e.retraits));}
+     catch(_){window.etatRetraits='cache-incompatible';}
+    }
+   }});
+  });
+  await a.page.waitForFunction(()=>window.etatRetraits==='synchronise');
   await voter(a,1);
   const aRecharge=await pageAdmin('admin-a',320);
   assert.equal(await aRecharge.page.locator('.tsa-supprimer').isDisabled(),true);
   assert.match(await aRecharge.page.locator('.tsa-statut').textContent(),/1 sur 3/);
   const b=await pageAdmin('admin-b',390);await voter(b,2);const c=await pageAdmin('admin-c',1440);await voter(c,3);
-  // Lecture serveur des tombes publiques, puis fusion par la vraie page. Une
-  // autre vidéo et les états individuels ne sont pas modifiés par cette lecture.
-  await a.page.evaluate(async()=>{
-   const autre={type:'tutoriel',id:'autre-video',titre:'Autre vidéo',at:'2020-01-01T00:00:00.000Z',section:'Planning',url:'https://example.test/autre.mp4',publie:1};
-   const retraits=await StudyplanTutorielRetraitsPublics.charger({db:window.dbEssai,collection:'evenements_generations_demo',champIdentifiant:firebase.firestore.FieldPath.documentId(),taillePage:1});
-   const donnees=StudyplanTutorielRetraitsPublics.verifierCompatibilite(tutorielLireLocal().concat(tutorielListe,autre),retraits);
-   tutorielMemoriser(donnees);
-  });
-  assert.equal(await a.page.locator('[data-tutoriel-retirer="video-browser"]').count(),0);
+  // La photographie serveur suivie en direct propage le troisième vote à la
+  // vraie page, sans attendre une lecture paginée ou effacer l'autre vidéo.
+  await a.page.waitForFunction(()=>window.etatRetraits==='synchronise' && !document.querySelector('[data-tutoriel-retirer="video-browser"]'));
   assert.equal(await a.page.locator('[data-tutoriel-retirer="autre-video"]').count(),1);
+  const trouves=await a.page.evaluate(()=>StudyplanTutorielRetraitsPublics.charger({db:window.dbEssai,collection:'evenements_generations_demo',champIdentifiant:firebase.firestore.FieldPath.documentId(),taillePage:1}));
+  assert.equal(trouves.length,1);assert.equal(trouves[0].id,'video-browser');
+  await a.page.evaluate(()=>window.arreterRetraits());
   for(const x of [a,aRecharge,b,c]){assert.deepEqual(x.erreurs,[]);assert.equal(await x.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await x.page.close();}
   const publicDb=env.unauthenticatedContext().firestore(),evenement=(await publicDb.collection('evenements_generations_demo').doc('video-browser').get()).data();
   assert.equal(evenement.id,'video-browser');assert.equal(evenement.retire,1);assert.equal(evenement.publie,0);

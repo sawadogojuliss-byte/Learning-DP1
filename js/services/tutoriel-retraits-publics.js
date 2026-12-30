@@ -45,6 +45,33 @@
             dernier=suite;
         }
     }
+    // La première photographie et chaque mise à jour portent sur la requête
+    // entière, pas sur des pages séparées. L'absence de connexion ou une donnée
+    // invalide est signalée : ce module ne décide pas quoi afficher hors ligne.
+    function suivre(options) {
+        options=options||{};
+        var db=options.db, nom=options.collection, notifier=options.notifier;
+        if(!db||typeof db.collection!=='function'||typeof nom!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(nom)||typeof notifier!=='function')throw new Error('configuration-invalide');
+        var arrete=false, ref=db.collection(nom);
+        if(!ref||typeof ref.onSnapshot!=='function')throw new Error('configuration-invalide');
+        function emettre(e) { if(!arrete)notifier(e); }
+        var arreter=ref.onSnapshot({includeMetadataChanges:true},function (snap) {
+            if(arrete)return;
+            if(!snap||!snap.metadata||snap.metadata.fromCache!==false||snap.metadata.hasPendingWrites!==false) { emettre({statut:'indisponible'});return; }
+            var liste;
+            try {
+                if(!Array.isArray(snap.docs)||snap.docs.length>100000)throw new Error('lecture-invalide');
+                var vus=new Set();liste=snap.docs.map(function (doc) {
+                    var v=verifier(doc);
+                    if(vus.has(v.id))throw new Error('retrait-duplique');
+                    vus.add(v.id);return v;
+                });
+            } catch(e) { emettre({statut:'invalide'});return; }
+            emettre({statut:'synchronise',retraits:liste});
+        },function () { emettre({statut:'indisponible'}); });
+        if(typeof arreter!=='function')throw new Error('abonnement-invalide');
+        return function () { if(!arrete){arrete=true;arreter();} };
+    }
     function verifierCompatibilite(caches,retraits) {
         if(!Array.isArray(caches)||!Array.isArray(retraits))throw new Error('liste-invalide');
         var index=new Map();
@@ -60,5 +87,5 @@
         });
         return caches.concat(retraits);
     }
-    return Object.freeze({charger:charger,verifierCompatibilite:verifierCompatibilite});
+    return Object.freeze({charger:charger,suivre:suivre,verifierCompatibilite:verifierCompatibilite});
 });
