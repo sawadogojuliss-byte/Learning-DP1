@@ -1,23 +1,54 @@
-# Suppression d'un tutoriel avec trois confirmations — préparation locale
+# Suppression d'un tutoriel avec trois confirmations — en production
 
-## Comportement préparé
+## Comportement
 
-1. Un administrateur choisit « Supprimer », puis confirme explicitement dans une boîte de dialogue. Annuler ne contacte pas le service. Cette première confirmation crée la demande et compte comme **premier vote**.
-2. La demande affiche son compteur dans la liste administrative. Chaque autre compte administrateur peut confirmer à son tour ; un même UID ne compte qu'une fois, même après plusieurs clics ou des requêtes simultanées.
-3. À la troisième confirmation distincte, le service enregistre le vote et retire la vidéo dans la même transaction. Si l'une des deux opérations échoue, aucune n'est validée. Le retrait et les votes suivants sont idempotents.
+1. Dans l'espace admin (section Tutoriel), chaque vidéo publiée affiche un bouton **« Supprimer »**. Cliquer dessus n'efface rien : un panneau « Demandes de suppression » s'ouvre dans la carte, puis une **boîte de dialogue de confirmation** (« Confirmer la suppression » / « Annuler »). Annuler ne contacte pas Firestore.
+2. Confirmer enregistre le vote du compte administrateur connecté dans la collection privée `demandes_suppression_tutoriels/{id de la vidéo}`, puis envoie un mail aux autres comptes administrateurs pour leur demander de confirmer à leur tour. La vidéo reste visible, avec le compteur « X sur 3 » sur sa carte.
+3. Chaque autre compte administrateur peut appuyer à son tour sur « Supprimer » puis confirmer. Son vote s'ajoute ; un même compte ne compte **qu'une fois**, même après plusieurs clics.
+4. Au **troisième vote distinct**, la même transaction Firestore écrit aussi l'événement de retrait dans `publie` (`retire: 1, publie: 0, titre: '', url: ''`) : la vidéo disparaît pour tout le monde. Si l'une des deux écritures échoue, aucune n'est validée.
 
-`services/suppression-tutoriel.cjs` contient la logique destinée à un **service de confiance**, avec deux dépendances à fournir :
+## Protection côté serveur (firestore.rules)
 
-- `autoriser(contexte)` vérifie l'identité authentifiée côté serveur et renvoie l'UID d'un compte administrateur autorisé. Le navigateur ne doit jamais fournir lui-même l'UID à compter, ni décider qu'il est administrateur.
-- `stockage.transaction(callback)` doit être sérialisable et atomique, y compris le retrait effectif. Le callback lit `lireDemande(videoId)` puis `lireVideo(videoId)` avant d'écrire avec `ecrireDemande(demande)` et `retirerVideo(video)`. `lireVideo` doit normaliser le catalogue courant en `{id,publie:true,retire:false}` ; l'adaptateur devra convertir vers le modèle réel d'événements du site. Un retrait d'événement doit avoir un identifiant stable et ne pas être émis en dehors de la transaction. Les adaptateurs et l'endpoint restent à écrire et tester.
+Le navigateur n'est pas la serrure. Les règles imposent :
 
-`js/pages/tutoriel-suppression-admin.js` et `css/pages/tutoriel-suppression-admin.css` contiennent une interface réutilisable, testée avec un service simulé. Elle accepte une liste de vidéos et d'états autorisés, affiche le compteur et une confirmation explicite, et n'envoie pas d'UID ni de rôle. Elle n'est pas branchée au site ; le service futur doit lui fournir les demandes existantes au chargement et leurs mises à jour. Après une erreur ambiguë, l'interface demande de vérifier l'état avant de réessayer. Les détails d'identité des votants ne doivent pas être exposés publiquement ; un état autorisé par administrateur peut se limiter au total et à son propre vote.
+- seuls les administrateurs (`estAdmin()`) peuvent lire ou écrire les demandes ;
+- une demande naît avec exactement un vote, celui de son créateur ;
+- chaque mise à jour ajoute **uniquement** le vote de l'administrateur connecté (`votes.diff(...)` limité à son UID), sans modifier les votes précédents, et le compteur n'avance que d'un pas (2, puis 3) ;
+- `statut` ne devient `supprimee` qu'à trois votes ; une demande ne peut jamais être effacée ;
+- un événement de retrait de tutoriel dans `publie` n'est accepté que si la demande, **dans la même transaction**, est `supprimee` avec trois votes incluant l'auteur de l'événement, et si sa date est postérieure à la publication ;
+- une vidéo dont la demande est `supprimee` ne peut plus être republiée sous le même identifiant.
 
-## Obligatoire avant toute activation
+Le vote d'un administrateur qui arrive après coup (les trois votes sont déjà réunis) est idempotent : aucun écrit, l'interface affiche l'état final.
 
-- Les règles communiquées par l'utilisateur comme étant en production autorisent actuellement un administrateur à créer directement un événement de type `tutoriel` dans `/publie`. Le client actuel peut donc toujours contourner le quorum avec un événement de retrait : **le prototype ne protège pas la production**. Il faudra bloquer côté serveur/règles toutes les voies de retrait direct et ne permettre le retrait qu'après quorum imposé côté serveur, sans casser les publications et modifications légitimes.
-- Vérifier la version effectivement déployée, les règles complètes et les autorisations de service ; tester les accès non autorisés, toutes les variantes d'événements de retrait, les doublons et les accès directs avec l'émulateur et un projet de test avant toute publication.
-- Intégrer l'interface à la version actuelle sans changer les lecteurs, filtres, titres et autres fonctionnalités ; vérifier ordinateur et mobile.
-- Aucun changement Firebase, aucune suppression réelle, aucune publication et aucune migration n'ont été effectués par ce prototype. La partie Firebase est prévue en dernier, conformément à la demande.
+## Déploiement — étape obligatoire
 
-Tests locaux : `node tools/tester-suppression-tutoriel.cjs` et `node tools/tester-interface-suppression-tutoriel.cjs` (ce dernier nécessite Playwright et Chromium). Ils utilisent exclusivement un stockage et des réponses fictifs ; ils ne démontrent pas la sécurité des règles réelles ni l'atomicité d'un futur adaptateur.
+Ce code ne protège rien tant que les règles du dépôt ne sont pas déployées
+dans le projet Firebase **study-plan-ib** : publier le fichier
+`firestore.rules` à jour (console Firebase → Firestore → Règles, ou
+`firebase deploy --only firestore:rules`). Le site (GitHub Pages) sert le
+nouveau code dès la publication du code ; les votes seront refusés tant que
+les règles déployées ignorent encore la collection
+`demandes_suppression_tutoriels`.
+
+Vérification conseillée après déploiement des règles, avec deux comptes
+administrateurs : voter sur une vidéo fictive (compteur 1/3, mail reçu),
+confirmer depuis un second compte (2/3), puis un troisième (la vidéo
+disparaît). Tenter le même vote deux fois doit rester à 1/3.
+
+## Fichiers
+
+- `js/pages/tutoriel.js` : bouton par vidéo, compteur, client transactionnel
+  (`tutorielSuppressionConfirmer`), notification mail aux autres administrateurs.
+- `js/pages/tutoriel-suppression-admin.js` + `css/pages/tutoriel-suppression-admin.css` :
+  interface de confirmation (boîte de dialogue), chargée par `js/registre.js`.
+- `firestore.rules` : collection `demandes_suppression_tutoriels` et condition
+  de quorum sur les retraits dans `publie`.
+- `services/suppression-tutoriel.cjs` : prototype historique de service de
+  confiance, non utilisé par le site déployé (le rôle est tenu par la
+  transaction Firestore + les règles ci-dessus).
+
+Tests : `node tools/tester-suppression-video-trois-admins.cjs` (client de
+production, Firestore simulé : confirmation obligatoire, mail aux autres
+admins, trois votes distincts, rollback, retrait unique) et
+`node tools/verifier-tutoriel.js` (garde-fous CI). L'émulateur Firestore
+reste recommandé pour valider les règles déployées avant publication.

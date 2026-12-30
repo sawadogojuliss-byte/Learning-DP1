@@ -1,6 +1,6 @@
 /* Coquille hors-ligne : uniquement fichiers publics, jamais les comptes,
    les messages, les documents importés ni les bibliothèques audio/OCR. */
-const VERSION = '20261211politesse1';
+const VERSION = '20261230suppression3admins';
 const CACHE = 'study-plan-coquille-' + VERSION;
 const FICHIERS = [
     "index.html",
@@ -19,6 +19,7 @@ const FICHIERS = [
     "css/pages/parametres.css",
     "css/compte.css",
     "css/accessibilite.css",
+    "css/pages/tutoriel-suppression-admin.css",
     "js/accessibilite.js",
     "images/logo.png",
     "app.webmanifest",
@@ -88,6 +89,7 @@ const FICHIERS = [
     "js/pages/langue.js",
     "js/pages/boite.js",
     "js/pages/annonce.js",
+    "js/pages/tutoriel-suppression-admin.js",
     "js/pages/tutoriel.js",
     "js/pages/statistiques.js",
     "js/pages/i18n.js",

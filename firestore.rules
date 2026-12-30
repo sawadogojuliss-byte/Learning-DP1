@@ -238,11 +238,103 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    /* Annonces et tutoriels : contenu public volontaire. */
+    /* Suppression d'un tutoriel : trois comptes administrateurs distincts
+       doivent confirmer. Une demande par vidéo (identifiant de la demande =
+       identifiant interne de la vidéo, lié à sa version « videoAt »). Chaque
+       confirmation ajoute exactement le vote de l'administrateur connecté,
+       sans jamais retirer ni modifier un vote précédent : un même compte ne
+       peut pas voter deux fois, et le compteur ne peut avancer que d'un pas.
+       La demande devient « supprimee » uniquement à trois votes. Personne ne
+       peut effacer une demande. Lecture réservée aux administrateurs. */
+    function demandeSuppressionValide(data, videoId) {
+      return data.keys().hasOnly([
+               'videoId', 'titre', 'videoAt', 'votes', 'compteur', 'statut',
+               'premierVoteAt', 'misAJourLe'
+             ])
+        && data.keys().hasAll([
+             'videoId', 'titre', 'videoAt', 'votes', 'compteur', 'statut',
+             'premierVoteAt', 'misAJourLe'
+           ])
+        && data.videoId == videoId
+        && data.titre is string && data.titre.size() >= 1 && data.titre.size() <= 80
+        && data.videoAt is string && data.videoAt.size() <= 50
+        && data.premierVoteAt is string && data.premierVoteAt.size() <= 50
+        && data.votes is map
+        && data.votes.size() == data.compteur
+        && data.compteur is int
+        && data.misAJourLe == request.time;
+    }
+    match /demandes_suppression_tutoriels/{videoId} {
+      allow read: if estAdmin();
+      /* Premier vote : la demande naît avec exactement le vote du créateur. */
+      allow create: if estAdmin()
+        && demandeSuppressionValide(request.resource.data, videoId)
+        && request.resource.data.compteur == 1
+        && request.resource.data.statut == 'en_attente'
+        && request.resource.data.votes.keys().hasAll([request.auth.uid])
+        && request.resource.data.votes.keys().hasOnly([request.auth.uid])
+        && request.resource.data.votes[request.auth.uid] is string
+        && request.resource.data.votes[request.auth.uid].size() <= 50;
+      /* Votes suivants : seul l'ajout de son propre vote est accepté, les
+         votes déjà enregistrés restent inchangés, le compteur avance d'un
+         pas, et « supprimee » n'arrive qu'au troisième vote distinct. */
+      allow update: if estAdmin()
+        && demandeSuppressionValide(request.resource.data, videoId)
+        && resource.data.statut == 'en_attente'
+        && request.resource.data.titre == resource.data.titre
+        && request.resource.data.videoAt == resource.data.videoAt
+        && request.resource.data.premierVoteAt == resource.data.premierVoteAt
+        && !(request.auth.uid in resource.data.votes.keys())
+        && request.resource.data.votes.diff(resource.data.votes).affectedKeys().hasOnly([request.auth.uid])
+        && request.resource.data.votes[request.auth.uid] is string
+        && request.resource.data.votes[request.auth.uid].size() <= 50
+        && request.resource.data.compteur == resource.data.compteur + 1
+        && request.resource.data.compteur >= 2 && request.resource.data.compteur <= 3
+        && ((request.resource.data.compteur < 3
+             && request.resource.data.statut == 'en_attente')
+            || (request.resource.data.compteur == 3
+                && request.resource.data.statut == 'supprimee'));
+      allow delete: if false;
+    }
+
+    /* Annonces et tutoriels : contenu public volontaire.
+       Pour un tutoriel, l'événement de retrait (retire == 1) n'est accepté
+       que si la demande de suppression atteint, dans la même transaction,
+       trois confirmations d'administrateurs distincts — et l'administrateur
+       qui l'écrit doit faire partie de ces trois votes. Une vidéo supprimée
+       ne peut pas être republiée sous le même identifiant. */
     match /publie/{message} {
       allow read: if true;
       allow create: if estAdmin() && messageValide()
-        && request.resource.data.type in ['annonce', 'tutoriel'];
+        && request.resource.data.type in ['annonce', 'tutoriel']
+        && (
+          request.resource.data.type == 'annonce'
+          || (
+            /* Publication normale d'un tutoriel : jamais un retrait déguisé. */
+            (!('retire' in request.resource.data) || request.resource.data.retire != 1)
+            && request.resource.data.publie == 1
+            && !(
+                 exists(/databases/$(database)/documents/demandes_suppression_tutoriels/$(request.resource.data.id))
+                 && get(/databases/$(database)/documents/demandes_suppression_tutoriels/$(request.resource.data.id)).data.statut == 'supprimee'
+               )
+          )
+          || (
+            /* Retrait d'un tutoriel : forme stricte, quorum prouvé côté serveur. */
+            request.resource.data.keys().hasOnly(['type', 'id', 'at', 'titre', 'url', 'publie', 'retire'])
+            && request.resource.data.keys().hasAll(['type', 'id', 'at', 'titre', 'url', 'publie', 'retire'])
+            && request.resource.data.titre == ''
+            && request.resource.data.url == ''
+            && request.resource.data.publie == 0
+            && request.resource.data.retire == 1
+            && request.resource.data.id is string
+            && existsAfter(/databases/$(database)/documents/demandes_suppression_tutoriels/$(request.resource.data.id))
+            && getAfter(/databases/$(database)/documents/demandes_suppression_tutoriels/$(request.resource.data.id)).data.videoId == request.resource.data.id
+            && getAfter(/databases/$(database)/documents/demandes_suppression_tutoriels/$(request.resource.data.id)).data.statut == 'supprimee'
+            && getAfter(/databases/$(database)/documents/demandes_suppression_tutoriels/$(request.resource.data.id)).data.compteur == 3
+            && request.auth.uid in getAfter(/databases/$(database)/documents/demandes_suppression_tutoriels/$(request.resource.data.id)).data.votes.keys()
+            && request.resource.data.at > getAfter(/databases/$(database)/documents/demandes_suppression_tutoriels/$(request.resource.data.id)).data.videoAt
+          )
+        );
       allow update, delete: if false;
     }
 
