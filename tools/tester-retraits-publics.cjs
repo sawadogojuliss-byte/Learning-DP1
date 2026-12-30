@@ -21,7 +21,11 @@ function simulate(docs,erreurPage){let appels=0;return {db:{collection(){let pos
  callback({metadata:{fromCache:true,hasPendingWrites:false},docs:documents});assert.equal(recues.at(-1).statut,'indisponible');
  callback({metadata:{fromCache:false,hasPendingWrites:true},docs:documents});assert.equal(recues.at(-1).statut,'indisponible');
  callback({metadata:{fromCache:false,hasPendingWrites:false},docs:documents});assert.equal(recues.at(-1).retraits.length,3);
+ callback({metadata:{fromCache:false,hasPendingWrites:false},docs:documents.slice(0,2)});assert.equal(recues.at(-1).statut,'invalide');
+ const change={id:'a',data:()=>({...data('a'),at:'2026-01-03T00:00:00.000Z'})};
+ callback({metadata:{fromCache:false,hasPendingWrites:false},docs:[change,documents[1],documents[2]]});assert.equal(recues.at(-1).statut,'invalide');
  callback({metadata:{fromCache:false,hasPendingWrites:false},docs:[documents[0],documents[0]]});assert.equal(recues.at(-1).statut,'invalide');
+ callback({metadata:{fromCache:false,hasPendingWrites:false},docs:documents});assert.equal(recues.at(-1).statut,'synchronise');
  erreur(Error('hors-ligne'));assert.equal(recues.at(-1).statut,'indisponible');
  arreter();arreter();assert.equal(arrets,1);const n=recues.length;callback({metadata:{fromCache:false,hasPendingWrites:false},docs:[]});assert.equal(recues.length,n);
  console.log('Retraits publics fictifs : pagination serveur complète, erreurs fermées et caches contradictoires : OK.');

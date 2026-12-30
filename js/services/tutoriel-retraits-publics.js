@@ -52,7 +52,7 @@
         options=options||{};
         var db=options.db, nom=options.collection, notifier=options.notifier;
         if(!db||typeof db.collection!=='function'||typeof nom!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(nom)||typeof notifier!=='function')throw new Error('configuration-invalide');
-        var arrete=false, ref=db.collection(nom);
+        var arrete=false, precedents=new Map(), ref=db.collection(nom);
         if(!ref||typeof ref.onSnapshot!=='function')throw new Error('configuration-invalide');
         function emettre(e) { if(!arrete)notifier(e); }
         var arreter=ref.onSnapshot({includeMetadataChanges:true},function (snap) {
@@ -61,11 +61,17 @@
             var liste;
             try {
                 if(!Array.isArray(snap.docs)||snap.docs.length>100000)throw new Error('lecture-invalide');
-                var vus=new Set();liste=snap.docs.map(function (doc) {
+                var vus=new Set(), nouveaux=new Map();liste=snap.docs.map(function (doc) {
                     var v=verifier(doc);
                     if(vus.has(v.id))throw new Error('retrait-duplique');
-                    vus.add(v.id);return v;
+                    vus.add(v.id);nouveaux.set(v.id,JSON.stringify(v));return v;
                 });
+                // Un retrait ne doit jamais disparaître ou changer dans une
+                // session, y compris après une reconnexion ou un accès privilégié.
+                precedents.forEach(function (v,id) {
+                    if(!nouveaux.has(id)||nouveaux.get(id)!==v)throw new Error('retrait-modifie');
+                });
+                precedents=nouveaux;
             } catch(e) { emettre({statut:'invalide'});return; }
             emettre({statut:'synchronise',retraits:liste});
         },function () { emettre({statut:'indisponible'}); });

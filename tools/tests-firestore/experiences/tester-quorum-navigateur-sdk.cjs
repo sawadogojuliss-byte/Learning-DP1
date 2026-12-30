@@ -104,6 +104,13 @@ const root=path.resolve(__dirname,'../../..'),firebaseRoot=path.dirname(require.
   assert.equal(await a.page.locator('[data-tutoriel-retirer="autre-video"]').count(),1);
   const trouves=await a.page.evaluate(()=>StudyplanTutorielRetraitsPublics.charger({db:window.dbEssai,collection:'evenements_generations_demo',champIdentifiant:firebase.firestore.FieldPath.documentId(),taillePage:1}));
   assert.equal(trouves.length,1);assert.equal(trouves[0].id,'video-browser');
+  // Une suppression privilégiée fictive du retrait ne doit pas être
+  // interprétée comme un catalogue intact ; signaler l'incohérence.
+  await env.withSecurityRulesDisabled(async ctx=>ctx.firestore().collection('evenements_generations_demo').doc('video-browser').delete());
+  await a.page.waitForFunction(()=>window.etatRetraits==='invalide');
+  assert.equal(await a.page.locator('[data-tutoriel-retirer="video-browser"]').count(),0);
+  await env.withSecurityRulesDisabled(async ctx=>ctx.firestore().collection('evenements_generations_demo').doc('video-browser').set(trouves[0]));
+  await a.page.waitForFunction(()=>window.etatRetraits==='synchronise');
   await a.page.evaluate(()=>window.arreterRetraits());
   for(const x of [a,aRecharge,b,c]){assert.deepEqual(x.erreurs,[]);assert.equal(await x.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await x.page.close();}
   const publicDb=env.unauthenticatedContext().firestore(),evenement=(await publicDb.collection('evenements_generations_demo').doc('video-browser').get()).data();
