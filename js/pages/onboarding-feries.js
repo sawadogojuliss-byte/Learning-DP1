@@ -284,12 +284,13 @@ function renderHolidays(preserverDonnees) {
 function holidayDropList(cle) {
     let events = [];
     let dayIndex = 0;
+    let d;
     try {
-        const d = new Date(String(cle) + 'T12:00:00');
+        d = new Date(String(cle) + 'T12:00:00');
         dayIndex = (d.getDay() + 6) % 7;
     } catch (e) {}
     try {
-        events = (typeof normalDayEvents === 'function' ? normalDayEvents(dayIndex) : []).filter(function (ev) {
+        events = (typeof normalDayEvents === 'function' ? normalDayEvents(dayIndex, d) : []).filter(function (ev) {
             return ev && ev.id !== 'wakeup' && ev.id !== 'sleep' && !ev.hidden;
         });
     } catch (e) {

@@ -116,6 +116,14 @@ function monterContexte(instant) {
 }
 
 const semaineA = monterContexte(new Date(2026, 9, 19, 10, 0, 0).getTime());
+/* Les élèves sans jour férié conservent exactement l'ancienne signature. */
+const sansFerie = JSON.parse(semaineA.emploiFaitsSignature());
+ok(sansFerie.reglesPlanning === '20261019a' && !Object.prototype.hasOwnProperty.call(sansFerie, 'reglesFeries'), 'sans jour férié, ne pas reconstruire tous les emplois figés');
+const historiqueFerie = monterContexte(new Date(2026, 9, 19, 10, 0, 0).getTime());
+historiqueFerie.holidayPoserDate('2026-10-22', 'light');
+historiqueFerie.holidayRetirerDate('2026-10-22');
+ok(JSON.parse(historiqueFerie.emploiFaitsSignature()).reglesFeries === '20261211a', 'un ancien férié retiré invalide aussi un cache potentiellement contaminé');
+
 
 /* L'élève : natation le jeudi après-midi. */
 semaineA.selectedActivities = [{ name: 'Natation', icon: '🏊', days: [3], sameTime: true, startTime: '14:00', endTime: '16:00', dayTimes: {} }];
@@ -142,6 +150,40 @@ semaineA.holidayDecocher('2026-10-22', idNatation);
 const jeudiAlloge = semaineA.generateDayEvents(3);
 ok(!jeudiAlloge.some(function (ev) { return String(ev.title).indexOf('Natation') !== -1; }), 'la natation décochée doit disparaître du jeudi férié');
 ok(jeudiAlloge.some(function (ev) { return ev.id === 'wakeup' || ev.id === 'sleep'; }), 'le jeudi allégé garde réveil et coucher');
+
+/* La liste des cases est rendue après chaque clic : elle ne doit ni
+   contaminer le cache, ni empêcher de recocher une activité retirée. */
+const scenario = monterContexte(new Date(2026, 9, 19, 10, 0, 0).getTime());
+scenario.selectedActivities = semaineA.selectedActivities;
+scenario.phoneDays = [3];
+scenario.phoneDuration = 30;
+scenario.holidayPoserDate('2026-10-22', 'light');
+scenario.holidayDecocher('2026-10-22', 'phone');
+scenario.holidayDecocher('2026-10-22', idNatation);
+let liste = scenario.holidayDropList('2026-10-22');
+ok(liste.indexOf('Natation') !== -1 && liste.indexOf('Téléphone') !== -1, 'la liste permet toujours de recocher les activités retirées');
+ok(!scenario.generateDayEvents(3).some(function (ev) { return ev.id === 'phone' || ev.id === idNatation; }), 'la liste ne doit pas remettre les activités retirées dans le cache');
+liste = scenario.holidayDropList('2026-10-22');
+ok(liste.indexOf('Natation') !== -1 && liste.indexOf('Téléphone') !== -1, 'la liste normale ne doit pas lire le cache allégé');
+scenario.holidayDecocher('2026-10-22', 'phone');
+ok(scenario.generateDayEvents(3).some(function (ev) { return ev.id === 'phone'; }), 'recocher le téléphone doit le rétablir');
+scenario.holidayPoserMode('2026-10-22', 'keep');
+ok(scenario.generateDayEvents(3).some(function (ev) { return ev.id === idNatation; }), 'le mode garder doit ignorer les activités précédemment retirées');
+scenario.holidayPoserMode('2026-10-22', 'free');
+ok(scenario.generateDayEvents(3).length === 0, 'le mode libre reste vide');
+scenario.holidayRetirerDate('2026-10-22');
+ok(scenario.generateDayEvents(3).some(function (ev) { return ev.id === idNatation; }), 'supprimer le férié restaure la journée normale');
+scenario.holidayPoserDate('2026-10-29', 'light');
+scenario.holidayDecocher('2026-10-29', idNatation);
+ok(scenario.holidayDropList('2026-10-29').indexOf('Natation') !== -1, 'la liste de la semaine suivante propose aussi les activités retirées');
+ok(vm.runInContext("generateDayEvents(3, new Date('2026-10-29T12:00:00')).every(function (ev) { return ev.id !== 'activity-Natation'; })", scenario), 'le férié allégé de la semaine suivante retire son activité');
+ok(scenario.generateDayEvents(3).some(function (ev) { return ev.id === idNatation; }), 'le férié de la semaine suivante ne modifie pas la semaine courante');
+const ancienFige = vm.runInContext('emploiCloner(emploiFige)', scenario);
+const signatureAncienne = JSON.parse(ancienFige.sig);
+delete signatureAncienne.reglesFeries;
+ancienFige.sig = JSON.stringify(signatureAncienne);
+scenario.emploiFige = ancienFige;
+ok(!scenario.emploiEstFige(), 'un ancien cache potentiellement contaminé doit être invalidé');
 
 /* La semaine change : lundi 26 octobre. Le profil (localStorage) est
    le même : mêmes fériés enregistrés, et l'emploi figé de la semaine
