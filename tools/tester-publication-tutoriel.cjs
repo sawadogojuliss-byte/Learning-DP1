@@ -19,6 +19,6 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
  c.tutorielPublier(); await flush(); assert.match(elements.tutorielStatut.textContent,/publication a échoué/g); assert(!c.tutorielListe.some(x=>x.titre==='Échec')); assert.equal(elements.tutorielTitre.value,'Échec');
  ecrire=()=>Promise.resolve(false); c.tutorielPublier(); await flush(); assert.match(elements.tutorielStatut.textContent,/publication a échoué/g);
  let resolve; ecrire=()=>new Promise(r=>{resolve=r}); c.tutorielPublier(); c.tutorielPublier(); await flush(); assert.equal(demandes.length,4,'double clic ignoré'); resolve(true); await flush();
- ecrire=()=>Promise.reject(new Error('refus')); const before=c.tutorielListe.length; c.tutorielRetirer(demandes[0].id); await flush(); assert.equal(c.tutorielListe.length,before); assert.match(elements.tutorielStatut.textContent,/retrait/);
+ ecrire=()=>Promise.reject(new Error('refus')); const before=c.tutorielListe.length; c.tutorielRetirer(demandes[0].id); await flush(); assert.equal(c.tutorielListe.length,before); assert.match(elements.tutorielStatut.textContent,/confirmation de suppression est indisponible/); assert.ok(c.tutorielPublies(c.tutorielListe).some(x=>x.id===demandes[0].id),'sans confirmation, rien n’est supprimé');
  console.log('Publication, échec distant, double clic, sections, anciennes vidéos et retrait : OK (services simulés).');
 })().catch(e=>{console.error(e);process.exitCode=1});
