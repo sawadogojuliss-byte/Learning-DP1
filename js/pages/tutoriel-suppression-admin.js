@@ -24,7 +24,7 @@
         zone.append(element('h2','tsa-titre','Demandes de suppression'),element('p','tsa-intro','Une vidéo est supprimée après confirmation de trois comptes administrateurs distincts.'));
         var liste=element('div','tsa-liste'); zone.appendChild(liste); conteneur.replaceChildren(zone);
         videos.forEach(function (video) {
-            var etat=Object.assign({}, video.suppression), occupe=false;
+            var etat=Object.assign({}, video.suppression), occupe=false, verificationRequise=false;
             var carte=element('section','tsa-carte');carte.setAttribute('data-video-id',video.id);
             var titre=element('h3','tsa-nom',video.titre), statut=element('p','tsa-statut');statut.setAttribute('role','status');
             var bouton=element('button','tsa-supprimer');bouton.type='button';
@@ -32,8 +32,8 @@
             carte.append(titre,statut,bouton,erreur);liste.appendChild(carte);
             function actualiser() {
                 statut.textContent=etat.statut==='supprimee' ? 'Vidéo supprimée · 3 confirmations sur 3' : 'Confirmations : '+etat.confirmations+' sur 3';
-                bouton.textContent=etat.statut==='supprimee' ? 'Vidéo supprimée' : etat.aConfirme ? 'Déjà confirmé' : etat.statut==='aucune' ? 'Supprimer' : 'Confirmer la suppression';
-                bouton.disabled=occupe || etat.aConfirme || etat.statut==='supprimee';
+                bouton.textContent=verificationRequise ? 'Vérification nécessaire' : etat.statut==='supprimee' ? 'Vidéo supprimée' : etat.aConfirme ? 'Déjà confirmé' : etat.statut==='aucune' ? 'Supprimer' : 'Confirmer la suppression';
+                bouton.disabled=occupe || verificationRequise || etat.aConfirme || etat.statut==='supprimee';
             }
             bouton.addEventListener('click',function () {
                 if (occupe || bouton.disabled) return;
@@ -58,11 +58,11 @@
                     try {
                         // Identifiant, version affichée et confirmation ; aucun UID ni rôle envoyé par l’interface.
                         var resultat=await confirmer({videoId:video.id,confirmation:true,atAttendu:video.at});
-                        var nouvelEtat={statut:resultat && resultat.statut,confirmations:resultat && resultat.confirmations,aConfirme:true};
-                        if (!etatValide(nouvelEtat)) throw new Error('reponse-invalide');
+                        var nouvelEtat={statut:resultat && resultat.statut,confirmations:resultat && resultat.confirmations,aConfirme:resultat && resultat.aConfirme};
+                        if (!etatValide(nouvelEtat) || !nouvelEtat.aConfirme) throw new Error('reponse-invalide');
                         etat=nouvelEtat;fermer();
                     } catch(e) {
-                        fermer();erreur.textContent='La confirmation n’a pas pu être enregistrée. Vérifie l’état avant de réessayer.';
+                        verificationRequise=true;fermer();erreur.textContent='Résultat incertain. Vérifie l’état en rechargeant les demandes avant toute nouvelle confirmation.';
                     } finally {occupe=false;actualiser();}
                 });
                 dialog.showModal();retour.focus();
