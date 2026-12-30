@@ -77,6 +77,8 @@ window.STUDYPLAN_SCRIPTS = [
     'js/pages/boite.js',
     'js/pages/annonce.js',
     'js/pages/tutoriel-suppression-admin.js',
+    'js/services/tutoriel-decors.js',
+    'js/services/tutoriel-mail-preparation.js',
     'js/pages/tutoriel.js',
     'js/pages/tutoriel-annonce.js',
     'js/pages/statistiques.js',

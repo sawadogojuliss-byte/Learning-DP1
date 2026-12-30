@@ -162,32 +162,43 @@ function annonceEstDue(item, maintenant) {
 function annonceTexteMail(item) {
     var titre = String(item && item.titre || '').trim();
     var corps = String(item && item.texte || '').trim();
-    var texte = 'Annonce\n\nChers utilisateurs\n\n';
+    var texte = 'Bonjour à toutes et à tous,\n\n';
     if (titre) texte += titre + '\n\n';
     texte += corps + '\n\nÀ bientôt,\nL\'équipe Studyplan';
     return texte.slice(0, 4000);
 }
 
+/* Maquette 02 « Annonce à la communauté » (galerie des maquettes de mails) :
+   même coquille que les autres courriers — fond gris, carte blanche, bandeau
+   vert #059669 avec le logo, salutation en gras, signature verte. */
 function annonceHtmlMail(item) {
     var echap = typeof boiteEchap === 'function' ? boiteEchap : function (s) { return String(s || ''); };
     var lignes = typeof boiteEchapHtml === 'function' ? boiteEchapHtml : echap;
     var titre = String(item && item.titre || '').trim();
     var titreHtml = titre
-        ? '<p style="margin:0 0 16px;font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:1.35;font-weight:700;color:#111827;">' + echap(titre) + '</p>'
+        ? '<p style="margin:0 0 18px;font-size:20px;line-height:1.35;font-weight:700;color:#111827;">' + echap(titre) + '</p>'
         : '';
-    return '<div style="display:none;max-height:0;overflow:hidden;">Annonce — Chers utilisateurs</div>'
+    var paragraphes = String(item && item.texte || '').split(/\n\s*\n/).filter(function (p) { return p.trim(); })
+        .map(function (p) { return '<p style="margin:0 0 18px;">' + lignes(p.trim()) + '</p>'; }).join('');
+    if (!paragraphes) paragraphes = '<p style="margin:0;">' + lignes(String(item && item.texte || '')) + '</p>';
+    return '<div style="display:none;max-height:0;overflow:hidden;">Annonce — Studyplan</div>'
         + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6;">'
         + '<tr><td align="center" style="padding:24px 12px;">'
         + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:18px;overflow:hidden;">'
-        + '<tr><td style="background:#059669;padding:28px 28px 22px;">'
-        + '<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:34px;line-height:1.05;font-weight:700;color:#ffffff;">Annonce</p>'
-        + '<p style="margin:12px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:1.3;font-weight:700;color:#d1fae5;">Chers utilisateurs</p>'
-        + '</td></tr>'
-        + '<tr><td style="padding:28px 28px 32px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.65;color:#1f2937;">'
+        + '<tr><td style="background:#059669;padding:22px 28px;">'
+        + '<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
+        + '<td style="padding-right:14px;vertical-align:middle;"><img src="https://sawadogojuliss-byte.github.io/Learning-DP1/images/logo.png" width="46" height="46" alt="Logo Studyplan" style="display:block;border:0;border-radius:12px;background:#ecfdf5;"></td>'
+        + '<td style="vertical-align:middle;">'
+        + '<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#d1fae5;">Studyplan</p>'
+        + '<p style="margin:6px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:24px;line-height:1.15;font-weight:700;color:#ffffff;">Annonce</p>'
+        + '<p style="margin:4px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.3;color:#d1fae5;">Un message de l’équipe</p>'
+        + '</td></tr></table></td></tr>'
+        + '<tr><td style="padding:32px 28px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#1f2937;">'
+        + '<p style="margin:0 0 18px;font-size:18px;font-weight:700;color:#111827;">Bonjour à toutes et à tous,</p>'
         + titreHtml
-        + '<p style="margin:0;">' + lignes(String(item && item.texte || '')) + '</p>'
-        + '<p style="margin:32px 0 0;">À bientôt,</p>'
-        + '<p style="margin:4px 0 0;font-weight:700;color:#047857;"><strong>L\'équipe Studyplan</strong></p>'
+        + paragraphes
+        + '<p style="margin:28px 0 0;">À bientôt,</p>'
+        + '<p style="margin:4px 0 0;font-weight:700;color:#047857;">L\'équipe Studyplan</p>'
         + '</td></tr></table></td></tr></table>';
 }
 

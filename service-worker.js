@@ -1,6 +1,6 @@
 /* Coquille hors-ligne : uniquement fichiers publics, jamais les comptes,
    les messages, les documents importés ni les bibliothèques audio/OCR. */
-const VERSION = 'p-tutoriel-drive-02';
+const VERSION = 'p-tutoriel-relecture-12';
 const CACHE = 'study-plan-coquille-' + VERSION;
 const FICHIERS = [
     "index.html",
@@ -46,6 +46,8 @@ const FICHIERS = [
     "css/pages/tutoriel-suppression-admin.css",
     "js/accessibilite.js",
     "js/pages/tutoriel-suppression-admin.js",
+    "js/services/tutoriel-decors.js",
+    "js/services/tutoriel-mail-preparation.js",
     "images/logo.png",
     "app.webmanifest",
     "pages/onboarding-prenom.html",

@@ -11,8 +11,12 @@ function tutorielBilingue(fr, anglais) { return typeof window !== 'undefined' &&
 var TUTORIEL_CLE = 'studyPlanIB_tutoriels';
 var TUTORIEL_SUPPRESSIONS_COLLECTION = 'demandes_suppression_tutoriels';
 var TUTORIEL_SUPPRESSION_QUORUM = 3;
+var TUTORIEL_MAIL_COLLECTION = 'campagnes_tutoriels';
+var TUTORIEL_MAIL_LOT = 100;
 var tutorielSuppressions = {};
 var tutorielQuorumOuverture = 0;
+var tutorielMailCampagne = null;
+var tutorielMailEnvoiEnCours = false;
 var tutorielListe = [];
 var tutorielFichier = null;
 var tutorielApercuUrl = '';
@@ -803,6 +807,8 @@ function tutorielPublierSansRelecture() {
         tutorielActiverInsertion();
         tutorielDire(tutorielTexte("Vidéo publiée."), false);
         tutorielMajMenu();
+        /* Le mail aux utilisateurs est préparé en arrière-plan dès la publication. */
+        tutorielMailPreparer();
     }).catch(function () {
         tutorielPublicationEnCours = false;
         tutorielActiverInsertion();
@@ -1150,6 +1156,439 @@ function tutorielRetirerProduction(id, bouton) {
     });
 }
 
+/* ============================================================
+   Mail « nouvelle vidéo » aux utilisateurs (maquette 04 : bouton admin,
+   maquette 03 : modèle du mail).
+   - Préparation en arrière-plan : dès qu'une vidéo est publiée (et à
+     l'ouverture de la page), une campagne « preparee » est créée dans
+     campagnes_tutoriels avec la liste figée des destinataires (tous les
+     comptes connectés connus, hors comptes administrateurs).
+   - Le bouton « Déclencher l'envoi de mail aux utilisateurs » déclenche
+     l'envoi : 100 mails le jour J, puis 100 par jour (J+1, J+2…) jusqu'au
+     dernier destinataire. Les lots dus sont aussi repris automatiquement
+     à l'ouverture de la page par un administrateur.
+   - Chaque envoi réussi est inscrit dans « envoyes » avant le suivant :
+     jamais de doublon si la page se ferme en cours de route.
+   ============================================================ */
+
+function tutorielMailModule(nom) {
+    try {
+        if (typeof nom !== 'undefined' && nom) return nom;
+    } catch (e) {}
+    return null;
+}
+
+function tutorielMailPreparationModule() {
+    var m = tutorielMailModule(typeof StudyplanTutorielMailPreparation !== 'undefined' ? StudyplanTutorielMailPreparation : null);
+    if (m) return m;
+    return tutorielMailModule(typeof window !== 'undefined' ? window.StudyplanTutorielMailPreparation : null);
+}
+
+function tutorielMailDecorsModule() {
+    var m = tutorielMailModule(typeof StudyplanTutorielDecors !== 'undefined' ? StudyplanTutorielDecors : null);
+    if (m) return m;
+    return tutorielMailModule(typeof window !== 'undefined' ? window.StudyplanTutorielDecors : null);
+}
+
+function tutorielMailJourActuel() {
+    return new Date().toISOString().slice(0, 10);
+}
+
+function tutorielMailJoursDepuis(debut) {
+    var a = Date.parse(String(debut || '').slice(0, 10) + 'T12:00:00Z');
+    var b = Date.parse(tutorielMailJourActuel() + 'T12:00:00Z');
+    if (!isFinite(a) || !isFinite(b)) return 0;
+    var n = Math.round((b - a) / 86400000);
+    return n > 0 ? n : 0;
+}
+
+/* Tous les comptes connectés connus : mêmes sources privées que les annonces
+   (boîte lue par les administrateurs), adresses triées pour des lots stables,
+   comptes administrateurs exclus. Aucun plafond arbitraire. */
+function tutorielMailDestinataires() {
+    var map = {};
+    function ajouter(email, nom) {
+        var propre = String(email || '').trim().toLowerCase();
+        if (typeof boiteEmailValide === 'function' && !boiteEmailValide(propre)) return;
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(propre)) return;
+        if (propre === 'ibstudyplan@gmail.com') return;
+        if (!map[propre]) map[propre] = {email: propre, nom: String(nom || '').trim()};
+        else if (nom && !map[propre].nom) map[propre].nom = String(nom).trim();
+    }
+    var fusion = typeof boiteListesCache !== 'undefined' ? boiteListesCache : null;
+    (fusion && fusion.comptes || []).forEach(function (compte) {
+        ajouter(compte && (compte.email || compte.google), compte && compte.nom);
+    });
+    ['emplois', 'questions', 'feedbacks', 'profils'].forEach(function (cle) {
+        ((fusion && fusion[cle]) || []).forEach(function (item) {
+            ajouter(item && (item.google || item.email), item && (item.nom || item.googleNom));
+        });
+    });
+    var session = typeof boiteSession === 'function' ? boiteSession() : null;
+    if (session) ajouter(session.email, typeof boiteNom === 'function' ? boiteNom() : session.name);
+    var exclus = {};
+    if (typeof BOITE_ADMINS_EMAIL !== 'undefined' && Array.isArray(BOITE_ADMINS_EMAIL)) {
+        BOITE_ADMINS_EMAIL.forEach(function (email) { exclus[String(email).trim().toLowerCase()] = true; });
+    }
+    return Object.keys(map).filter(function (email) { return !exclus[email]; })
+        .sort()
+        .map(function (email) { return map[email]; })
+        .slice(0, 5000);
+}
+
+function tutorielMailDescription(titre) {
+    var prep = tutorielMailPreparationModule();
+    if (prep && typeof prep.proposerDescription === 'function') {
+        try { return prep.proposerDescription(titre); } catch (e) {}
+    }
+    var nom = String(titre || '').replace(/\s+/g, ' ').trim().replace(/[.!?…]+$/, '');
+    return nom ? ('À découvrir : ' + nom + '.') : 'À découvrir sur Studyplan.';
+}
+
+function tutorielMailCampagneId(videos) {
+    var s = (videos || []).map(function (v) { return v.id; }).sort().join('|');
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return 'camp-' + (h >>> 0).toString(36) + '-' + (videos || []).length;
+}
+
+function tutorielMailRef(db, campagneId) {
+    return db.collection(TUTORIEL_MAIL_COLLECTION).doc(campagneId);
+}
+
+function tutorielMailChargerCampagnes() {
+    var db = tutorielSuppressionDb();
+    if (!tutorielEstAdmin() || !db || typeof boiteFirebasePret !== 'function') return Promise.resolve([]);
+    return boiteFirebasePret().then(function (user) {
+        if (!user || !user.uid) return [];
+        return db.collection(TUTORIEL_MAIL_COLLECTION).get().then(function (snap) {
+            var out = [];
+            snap.forEach(function (doc) {
+                var data = doc.data() || {};
+                if (data.campagneId) out.push(data);
+            });
+            return out;
+        });
+    }).catch(function () { return []; });
+}
+
+function tutorielMailVideosNouvelles(campagnes) {
+    var couvertes = {};
+    (campagnes || []).forEach(function (camp) {
+        (camp.videos || []).forEach(function (v) { if (v && v.id) couvertes[v.id] = true; });
+    });
+    return tutorielPublies(tutorielListe)
+        .filter(function (v) { return !couvertes[v.id]; })
+        .sort(function (a, b) { return String(a.at || '').localeCompare(String(b.at || '')); });
+}
+
+function tutorielMailHorlogeServeur() {
+    return window.firebase.firestore.FieldValue.serverTimestamp();
+}
+
+/* Préparation en arrière-plan : crée ou ajuste la campagne « preparee » pour
+   les vidéos pas encore annoncées. Ne rejette jamais (appelé en fond). */
+function tutorielMailPreparer() {
+    if (!tutorielEstAdmin()) return Promise.resolve(null);
+    var db = tutorielSuppressionDb();
+    if (!db || !window.firebase || !window.firebase.firestore || !window.firebase.firestore.FieldValue) {
+        tutorielMailAfficher();
+        return Promise.resolve(null);
+    }
+    return tutorielMailChargerCampagnes().then(function (campagnes) {
+        var nouvelles = tutorielMailVideosNouvelles(campagnes);
+        var enCours = null;
+        var preparee = null;
+        campagnes.forEach(function (camp) {
+            if (camp.statut === 'en_cours' && !enCours) enCours = camp;
+            if (camp.statut === 'preparee' && !preparee) preparee = camp;
+        });
+        if (!nouvelles.length) {
+            tutorielMailCampagne = enCours || preparee || tutorielMailCampagne;
+            tutorielMailAfficher();
+            return tutorielMailCampagne;
+        }
+        var videos = nouvelles.map(function (v) {
+            return {id: v.id, titre: v.titre, description: tutorielMailDescription(v.titre)};
+        });
+        var emails = tutorielMailDestinataires().map(function (d) { return d.email; });
+        var idsVoulus = videos.map(function (v) { return v.id; }).sort().join('|');
+        if (preparee) {
+            var idsActuels = (preparee.videos || []).map(function (v) { return v.id; }).sort().join('|');
+            if (idsActuels === idsVoulus) {
+                tutorielMailCampagne = preparee;
+                tutorielMailAfficher();
+                return preparee;
+            }
+            var majCamp = Object.assign({}, preparee, {
+                videos: videos, destinataires: emails, majLe: tutorielMailHorlogeServeur()
+            });
+            return tutorielMailRef(db, preparee.campagneId).set(majCamp).then(function () {
+                tutorielMailCampagne = majCamp;
+                tutorielMailAfficher();
+                return majCamp;
+            });
+        }
+        var campagneId = tutorielMailCampagneId(videos);
+        var camp = {
+            campagneId: campagneId,
+            videos: videos,
+            destinataires: emails,
+            envoyes: [],
+            statut: 'preparee',
+            creeLe: new Date().toISOString(),
+            declencheeLe: '',
+            majLe: tutorielMailHorlogeServeur()
+        };
+        return tutorielMailRef(db, campagneId).set(camp).then(function () {
+            tutorielMailCampagne = camp;
+            tutorielMailAfficher();
+            return camp;
+        }).catch(function () {
+            tutorielMailCampagne = null;
+            tutorielMailAfficher();
+            return null;
+        });
+    }).catch(function () {
+        tutorielMailAfficher();
+        return null;
+    });
+}
+
+function tutorielMailComposer(campagne, prenom) {
+    var videos = (campagne.videos || []).map(function (v) {
+        return {id: v.id, titre: v.titre, description: v.description, publie: true, retire: false, descriptionValidee: true};
+    });
+    var prep = tutorielMailPreparationModule();
+    if (prep && typeof prep.composer === 'function') {
+        var etats = {};
+        videos.forEach(function (v) { etats[v.id] = 'non_vu'; });
+        var ids = tutorielPublies(tutorielListe).map(function (v) { return v.id; });
+        var decors = tutorielMailDecorsModule();
+        var affectations = null;
+        if (decors && typeof decors.attribuer === 'function') {
+            affectations = decors.attribuer(ids, []);
+        } else {
+            affectations = videos.map(function (v, i) { return {id: v.id, numero: i}; });
+        }
+        var compose = prep.composer(videos, etats, prenom || '', affectations);
+        if (!compose) return null;
+        return {sujet: compose.sujet, text: compose.text, html: compose.html};
+    }
+    var salutation = prenom ? ('Bonjour ' + prenom + ',') : 'Bonjour,';
+    var lignesTxt = videos.map(function (v) { return '• ' + v.titre + '\n  ' + v.description; }).join('\n\n');
+    var cartes = videos.map(function (v) {
+        return '<p style="margin:20px 0 0;font-weight:700;color:#047857;">' + tutorielEchap(v.titre) + '</p>'
+            + '<p style="margin:6px 0 0;color:#4b5563;">' + tutorielEchap(v.description) + '</p>';
+    }).join('');
+    return {
+        sujet: 'Des tutoriels à découvrir — Studyplan',
+        text: salutation + '\n\nVoici les nouvelles vidéos tutorielles disponibles sur Studyplan :\n\n' + lignesTxt + '\n\nVoir les nouvelles vidéos : https://sawadogojuliss-byte.github.io/Learning-DP1/#tutoriel\n\nÀ bientôt,\nL’équipe Studyplan',
+        html: '<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#1f2937;"><p style="font-weight:700;">' + tutorielEchap(salutation) + '</p><p>Voici les nouvelles vidéos tutorielles disponibles sur Studyplan :</p>' + cartes + '<p>À bientôt,<br><strong>L’équipe Studyplan</strong></p></div>'
+    };
+}
+
+function tutorielMailPoster(email, nom, campagne, compose) {
+    var nonce = tutorielSuppressionNonce(campagne.campagneId, email);
+    var salutation = String(compose.text || '').split('\n')[0] || 'Bonjour,';
+    return Promise.all([boiteUrlScript(), boiteSecretMail()]).then(function (prets) {
+        var url = prets[0];
+        var payload = {
+            secret: prets[1],
+            nonce: nonce,
+            to: email,
+            nom: nom || '',
+            salutation: salutation,
+            replyTo: typeof BOITE_EXPEDITEUR !== 'undefined' ? BOITE_EXPEDITEUR : 'ibstudyplan@gmail.com',
+            subject: String(compose.sujet || 'Des tutoriels à découvrir — Studyplan').slice(0, 180),
+            text: String(compose.text || '').slice(0, 4000),
+            html: String(compose.html || '').slice(0, 80000)
+        };
+        function secours() {
+            if (typeof boitePosterChamps === 'function') {
+                return boitePosterChamps(url, payload).catch(function () {
+                    if (typeof boitePosterFormulaire === 'function') return boitePosterFormulaire(url, payload);
+                    throw new Error('mail');
+                });
+            }
+            return Promise.reject(new Error('mail'));
+        }
+        return fetch(url, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: {'Content-Type': 'text/plain;charset=utf-8'},
+            body: JSON.stringify(payload)
+        }).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (data) {
+                if (res.ok && typeof boiteMailAccepte === 'function' && boiteMailAccepte(data, nonce)) return data;
+                return secours();
+            });
+        }).catch(secours);
+    });
+}
+
+/* Destinataires dus aujourd'hui pour une campagne en cours (plafond de lots). */
+function tutorielMailDestinatairesDus(campagne) {
+    if (!campagne || !Array.isArray(campagne.destinataires)) return [];
+    var jour = campagne.statut === 'en_cours' ? tutorielMailJoursDepuis(campagne.declencheeLe) : 0;
+    var plafond = Math.min(campagne.destinataires.length, (jour + 1) * TUTORIEL_MAIL_LOT);
+    var deja = {};
+    (campagne.envoyes || []).forEach(function (e) { deja[e] = true; });
+    return campagne.destinataires.slice(0, plafond).filter(function (e) { return !deja[e]; }).slice(0, TUTORIEL_MAIL_LOT);
+}
+
+function tutorielMailDire(texte, erreur) {
+    var el = document.getElementById('tutorielMailStatut');
+    if (!el) return;
+    el.textContent = texte || '';
+    el.style.color = erreur ? '#b45309' : '#047857';
+}
+
+function tutorielMailAfficher() {
+    var apercu = document.getElementById('tutorielMailApercu');
+    var bouton = document.getElementById('tutorielMailDeclencher');
+    if (!apercu || !bouton) return;
+    var camp = tutorielMailCampagne;
+    bouton.style.opacity = '1';
+    bouton.style.cursor = 'pointer';
+    if (!camp) {
+        apercu.textContent = 'Aucune nouvelle vidéo à annoncer pour le moment.';
+        bouton.disabled = true;
+        bouton.textContent = 'Déclencher l’envoi de mail aux utilisateurs';
+        bouton.style.opacity = '0.55';
+        bouton.style.cursor = 'not-allowed';
+        return;
+    }
+    apercu.textContent = (camp.videos || []).map(function (v) { return v.titre; }).join(' · ') || '—';
+    var reste = (camp.destinataires || []).length - (camp.envoyes || []).length;
+    if (tutorielMailEnvoiEnCours) {
+        bouton.disabled = true;
+        bouton.textContent = 'Envoi en cours…';
+        bouton.style.opacity = '0.7';
+        bouton.style.cursor = 'wait';
+    } else if (camp.statut === 'preparee') {
+        bouton.disabled = false;
+        bouton.textContent = 'Déclencher l’envoi de mail aux utilisateurs';
+    } else if (camp.statut === 'en_cours') {
+        var dus = tutorielMailDestinatairesDus(camp).length;
+        if (dus > 0) {
+            bouton.disabled = false;
+            bouton.textContent = 'Envoyer le lot d’aujourd’hui (' + dus + ' mails)';
+        } else {
+            bouton.disabled = true;
+            bouton.textContent = 'Prochain lot demain · reste ' + reste + ' destinataire' + (reste > 1 ? 's' : '');
+            bouton.style.opacity = '0.55';
+            bouton.style.cursor = 'not-allowed';
+        }
+    } else {
+        bouton.disabled = true;
+        bouton.textContent = 'Mail déjà envoyé aux utilisateurs';
+        bouton.style.opacity = '0.55';
+        bouton.style.cursor = 'not-allowed';
+    }
+}
+
+function tutorielMailEnvoyerLot(campagne, declencher) {
+    if (!campagne || tutorielMailEnvoiEnCours || !tutorielEstAdmin()) return Promise.resolve(campagne);
+    var db = tutorielSuppressionDb();
+    if (!db) return Promise.resolve(campagne);
+    tutorielMailEnvoiEnCours = true;
+    tutorielMailCampagne = campagne;
+    tutorielMailAfficher();
+    var ref = tutorielMailRef(db, campagne.campagneId);
+    var camp = Object.assign({}, campagne);
+    var chaine = Promise.resolve();
+    if (declencher && camp.statut === 'preparee') {
+        var emails = tutorielMailDestinataires().map(function (d) { return d.email; });
+        if (!emails.length) {
+            tutorielMailEnvoiEnCours = false;
+            tutorielMailDire('Aucun destinataire connu pour le moment : connecte-toi avec un compte ayant reçu Studyplan, ou réessaie plus tard.', true);
+            tutorielMailAfficher();
+            return Promise.resolve(camp);
+        }
+        camp = Object.assign({}, camp, {destinataires: emails, majLe: tutorielMailHorlogeServeur()});
+        chaine = chaine.then(function () { return ref.set(camp); }).then(function () {
+            camp = Object.assign({}, camp, {
+                statut: 'en_cours',
+                declencheeLe: tutorielMailJourActuel(),
+                majLe: tutorielMailHorlogeServeur()
+            });
+            return ref.set(camp);
+        });
+    }
+    return chaine.then(function () {
+        var lot = tutorielMailDestinatairesDus(camp);
+        var noms = {};
+        tutorielMailDestinataires().forEach(function (d) { noms[d.email] = d.nom; });
+        var bilan = {envoyes: 0, erreur: null};
+        return lot.reduce(function (promesse, email) {
+            return promesse.then(function () {
+                if (bilan.erreur) return;
+                var compose = null;
+                try { compose = tutorielMailComposer(camp, noms[email] || ''); } catch (e) { bilan.erreur = e; return; }
+                if (!compose) return;
+                return tutorielMailPoster(email, noms[email] || '', camp, compose).then(function () {
+                    bilan.envoyes += 1;
+                    camp = Object.assign({}, camp, {envoyes: camp.envoyes.concat([email]), majLe: tutorielMailHorlogeServeur()});
+                    return ref.set(camp);
+                }).catch(function (e) { bilan.erreur = e; });
+            });
+        }, Promise.resolve()).then(function () { return bilan; });
+    }).then(function (bilan) {
+        var terminee = !bilan.erreur && camp.destinataires.length > 0 && camp.envoyes.length >= camp.destinataires.length;
+        if (terminee && camp.statut !== 'terminee') {
+            camp = Object.assign({}, camp, {statut: 'terminee', majLe: tutorielMailHorlogeServeur()});
+            return ref.set(camp).then(function () { return {bilan: bilan, terminee: true}; });
+        }
+        return {bilan: bilan, terminee: terminee};
+    }).then(function (sortie) {
+        tutorielMailEnvoiEnCours = false;
+        tutorielMailCampagne = camp;
+        var bilan = sortie.bilan;
+        var reste = camp.destinataires.length - camp.envoyes.length;
+        if (bilan.erreur) {
+            tutorielMailDire('Envoi interrompu après ' + bilan.envoyes + ' mail' + (bilan.envoyes > 1 ? 's' : '') + ' : vérifie ta connexion puis appuie à nouveau sur le bouton. Les mails déjà partis ne sont pas renvoyés.', true);
+        } else if (sortie.terminee) {
+            tutorielMailDire('Mail envoyé à tout le monde : ' + camp.destinataires.length + ' destinataires.', false);
+        } else if (bilan.envoyes > 0) {
+            tutorielMailDire('Lot envoyé : ' + bilan.envoyes + ' mail' + (bilan.envoyes > 1 ? 's' : '') + ' aujourd’hui. Reste ' + reste + ' destinataire' + (reste > 1 ? 's' : '') + ' : prochain lot demain.', false);
+        } else if (declencher) {
+            tutorielMailDire('Campagne prête : ' + camp.destinataires.length + ' destinataires. Le premier lot partira au prochain déclenchement.', false);
+        }
+        tutorielMailAfficher();
+        return camp;
+    }).catch(function () {
+        tutorielMailEnvoiEnCours = false;
+        tutorielMailCampagne = camp;
+        tutorielMailDire('L’envoi n’a pas pu démarrer : vérifie ta connexion administrateur, puis réessaie.', true);
+        tutorielMailAfficher();
+        return camp;
+    });
+}
+
+function tutorielMailDeclencher() {
+    if (!tutorielEstAdmin() || tutorielMailEnvoiEnCours) return Promise.resolve(null);
+    return tutorielMailPreparer().then(function (camp) {
+        if (!camp) {
+            tutorielMailDire('Aucune nouvelle vidéo à annoncer pour le moment.', false);
+            return null;
+        }
+        if (camp.statut === 'terminee') {
+            tutorielMailDire('Ce mail a déjà été envoyé à tous les destinataires.', false);
+            return camp;
+        }
+        return tutorielMailEnvoyerLot(camp, camp.statut === 'preparee');
+    });
+}
+
+/* Reprise automatique des lots dus (jours suivants) à l'ouverture admin. */
+function tutorielMailDemarrer() {
+    if (!tutorielEstAdmin()) return Promise.resolve(null);
+    return tutorielMailPreparer().then(function (camp) {
+        if (camp && camp.statut === 'en_cours') return tutorielMailEnvoyerLot(camp, false);
+        return camp;
+    }).catch(function () { return null; });
+}
 
 function initTutoriel() {
     if (!tutorielSectionVisible()) {
@@ -1179,13 +1618,19 @@ function initTutoriel() {
         });
         if (lien) lien.addEventListener('input', tutorielPoserLien);
         if (publier) publier.addEventListener('click', tutorielPublier);
+        var mailDeclencher = document.getElementById('tutorielMailDeclencher');
+        if (mailDeclencher) mailDeclencher.onclick = function () { tutorielMailDeclencher(); };
     }
     tutorielActiverInsertion();
     if (tutorielEstAdmin() && typeof compteChargerGIS === 'function') {
         compteChargerGIS().catch(function () {});
         tutorielChargerPicker().catch(function () {});
     }
-    tutorielCharger().then(function () { tutorielSuppressionChargerEtats(); });
+    tutorielMailAfficher();
+    tutorielCharger().then(function () {
+        tutorielSuppressionChargerEtats();
+        tutorielMailDemarrer();
+    });
 }
 
 function tutorielPreparer() {

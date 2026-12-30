@@ -1910,6 +1910,7 @@ function boiteSalutation(nom, quand) {
 function boiteTexteMail(message, question, nom, quand) {
     var texte = boiteSalutation(nom, quand) + '\n\n' + boiteLignes(message);
     if (boiteLignes(question)) texte += '\n\nTa question :\n' + boiteLignes(question);
+    texte += '\n\nBesoin d’un coup de main supplémentaire ? Tu peux simplement répondre à ce mail. Nous serons ravis de t’aider.';
     texte += '\n\nÀ bientôt,\nL\'équipe Studyplan';
     return texte.slice(0, 4000);
 }
@@ -1930,7 +1931,7 @@ function boiteHtmlMail(message, question, nom, quand) {
         + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:18px;overflow:hidden;">'
         + '<tr><td style="background:#059669;padding:22px 28px;">'
         + '<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
-        + '<td style="padding-right:14px;vertical-align:middle;"><img src="https://sawadogojuliss-byte.github.io/Learning-DP1/images/logo.png" width="46" height="46" alt="" style="display:block;border:0;border-radius:12px;background:#ecfdf5;"></td>'
+        + '<td style="padding-right:14px;vertical-align:middle;"><img src="https://sawadogojuliss-byte.github.io/Learning-DP1/images/logo.png" width="46" height="46" alt="Logo Studyplan" style="display:block;border:0;border-radius:12px;background:#ecfdf5;"></td>'
         + '<td style="vertical-align:middle;">'
         + '<p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#d1fae5;">Studyplan</p>'
         + '<p style="margin:6px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:26px;line-height:1.15;font-weight:700;color:#ffffff;white-space:nowrap;">' + boiteEchap(ligne) + '</p>'
@@ -1940,6 +1941,7 @@ function boiteHtmlMail(message, question, nom, quand) {
         + '<p style="margin:0 0 18px;font-size:18px;font-weight:700;color:#111827;white-space:nowrap;">' + boiteEchap(ligne) + '</p>'
         + '<p style="margin:0;">' + boiteEchapHtml(boiteLignes(message)) + '</p>'
         + questionHtml
+        + '<p style="margin:22px 0 0;">Besoin d’un coup de main supplémentaire ? Tu peux simplement répondre à ce mail. Nous serons ravis de t’aider.</p>'
         + '<p style="margin:28px 0 0;">À bientôt,</p>'
         + '<p style="margin:4px 0 0;font-weight:700;color:#047857;">L\'équipe Studyplan</p>'
         + '</td></tr></table></td></tr></table>';

@@ -262,6 +262,17 @@ html[data-apparence="sombre"] .tuto-nouveautes { background:#10271f; border-colo
             <button type="button" id="tutorielPublier" disabled style="width:100%;margin-top:0.9rem;padding:0.9rem 1rem;border:none;border-radius:0.9rem;background:#d1d5db;color:white;font-weight:800;font-size:0.95rem;cursor:pointer;" data-i18n="static.d1e5426ddc3e">Publier</button>
             <p id="tutorielManque" style="min-height:1.1rem;margin:0.5rem 0 0;font-size:0.8rem;color:#b45309;"></p>
             <p id="tutorielStatut" style="min-height:1.25rem;margin-top:0.7rem;font-size:0.85rem;font-weight:650;color:#047857;"></p>
+            <div style="margin-top:1rem;border-top:1.5px dashed #dce8de;padding-top:1rem;">
+                <p style="margin:0;font-size:0.7rem;font-weight:800;letter-spacing:0.14em;color:#047857;">ESPACE ADMIN · MAILS</p>
+                <p style="margin:0.45rem 0 0;font-size:1rem;font-weight:800;color:#111827;">Informer la communauté</p>
+                <p style="margin:0.45rem 0 0;font-size:0.85rem;line-height:1.5;color:#4b5563;">Dès qu’une nouvelle vidéo est publiée, le mail est préparé en arrière-plan. Ce bouton déclenche l’envoi à tous les comptes connectés à Studyplan : 100 mails aujourd’hui, puis 100 par jour jusqu’au dernier destinataire.</p>
+                <div style="margin-top:0.85rem;background:#f7f8f7;border-radius:12px;padding:0.9rem 1.05rem;border-left:3px solid #34d399;">
+                    <p style="margin:0 0 6px;font-size:0.68rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#047857;">Aperçu du message</p>
+                    <p id="tutorielMailApercu" style="margin:0;font-size:0.9rem;line-height:1.5;color:#4b5563;">Aucune nouvelle vidéo à annoncer pour le moment.</p>
+                </div>
+                <button type="button" id="tutorielMailDeclencher" disabled style="width:100%;margin-top:0.9rem;padding:0.85rem 1rem;border:none;border-radius:0.9rem;background:#059669;color:white;font-weight:800;font-size:0.92rem;cursor:pointer;">Déclencher l’envoi de mail aux utilisateurs</button>
+                <p id="tutorielMailStatut" role="status" aria-live="polite" style="min-height:1.2rem;margin:0.6rem 0 0;font-size:0.82rem;font-weight:650;color:#047857;"></p>
+            </div>
         </div>
 
         <div id="tutorielListe"></div>
