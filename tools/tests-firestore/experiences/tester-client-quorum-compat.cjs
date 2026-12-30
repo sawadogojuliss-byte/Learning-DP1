@@ -47,6 +47,29 @@ const {monter}=require('../../../js/services/tutoriel-quorum-raccord.js');
   await assert.rejects(a.client.etatSuppression('../mauvais'),/identifiant-incompatible/);
   const ancienUtilisateur=a.auth.currentUser;a.auth.currentUser={uid:'admin-a',isAnonymous:true};
   await assert.rejects(a.client.etatSuppression('video-compat'),/connexion-requise/);a.auth.currentUser=ancienUtilisateur;
+  // Trois confirmations déclenchées simultanément : chaque compte ne vote
+  // qu'une fois. Un refus de transaction est traité comme résultat incertain,
+  // jamais rejoué automatiquement ; on relit avant toute action ultérieure.
+  await video('video-course-compat',1,'Vidéo en concurrence');
+  const acteurs=[a,b,c],versions=await Promise.all(acteurs.map(u=>u.client.etatSuppression('video-course-compat')));
+  const resultats=await Promise.allSettled(acteurs.map((u,i)=>voter(u,'video-course-compat',versions[i].at)));
+  const lectures=await Promise.all(acteurs.map(u=>u.client.etatSuppression('video-course-compat')));
+  assert(lectures.every(e=>e.confirmations===lectures[0].confirmations));
+  assert.equal(lectures.filter(e=>e.aConfirme).length,lectures[0].confirmations);
+  for(let i=0;i<3;i++)if(resultats[i].status==='fulfilled')assert.equal(lectures[i].aConfirme,true);
+  let nombre=lectures[0].confirmations;
+  const referenceCourse=a.db.collection(noms.retraits).doc('video-course-compat');
+  assert.equal((await referenceCourse.get()).exists,nombre===3);
+  // Le test simule un choix humain explicite après relecture, jamais un retry
+  // automatique par le client ou l'interface.
+  for(let i=0;i<3;i++)if(!lectures[i].aConfirme){
+   const lu=await acteurs[i].client.etatSuppression('video-course-compat');
+   assert.equal(lu.aConfirme,false);
+   const confirmation=await voter(acteurs[i],'video-course-compat',lu.at);
+   assert.equal(confirmation.confirmations,++nombre);
+  }
+  assert.equal(nombre,3);assert.equal((await referenceCourse.get()).exists,true);
+  verifierRetrait((await env.unauthenticatedContext().firestore().collection(noms.evenements).doc('video-course-compat').get()).data());
   await video('video-revocation-compat',1,'Vidéo fictive');
   const avantRevocation=await b.client.etatSuppression('video-revocation-compat');
   assert.equal((await voter(a,'video-revocation-compat',avantRevocation.at)).confirmations,1);
