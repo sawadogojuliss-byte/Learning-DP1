@@ -33,6 +33,16 @@ jobs:
           chrome=$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)
           test -n "$chrome" && test -x "$chrome"
           echo "CHROMIUM_PATH=$chrome" >> "$GITHUB_ENV"
+      - name: Auditer une base complète fictive sans déploiement
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/quorum-demo"
+          export RULES_BASE="$GITHUB_WORKSPACE/tools/tests-firestore/fixtures/base-complete-fictive.rules"
+          export RULES_FILE="$d/regles-fictives.rules"
+          python3 tools/tests-firestore/tester-generateur-regles.py
+          python3 tools/publication/preparer-regles-firebase.py --base "$RULES_BASE" --sortie "$RULES_FILE"
+          "$d/deps/node_modules/.bin/firebase" emulators:exec --project demo-regles-completes-audit --config "$d/firebase.json" --only firestore "node '$GITHUB_WORKSPACE/tools/tests-firestore/tester-regles-completes-candidates.cjs'"
       - name: Tester l'interface et le plan d'index locaux
         run: |
           node tools/tester-interface-suppression-tutoriel.cjs

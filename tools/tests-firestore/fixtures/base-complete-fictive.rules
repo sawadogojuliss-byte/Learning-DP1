@@ -1,0 +1,707 @@
+// BASE FICTIVE POUR ÉMULATEUR UNIQUEMENT — NE PAS PUBLIER.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /* Les quatre comptes personnels et le compte de l'équipe. La décision
+       est prise par Firebase Authentication, jamais par le nom saisi sur
+       le site. L'adresse du compte d'équipe n'est pas dans la page. */
+    function estAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && (request.auth.uid in [
+              'admin-fictif',
+              'admin-fictif-b',
+              'admin-fictif-c',
+              'admin-fictif-d'
+            ]
+            || request.auth.token.email in [
+              'fictif-2470@example.test',
+              'fictif-2010@example.test',
+              'fictif-2336@example.test',
+              'fictif-2687@example.test',
+              'fictif-2150@example.test'
+            ]);
+    }
+
+    function messageValide() {
+      return request.resource.data.type is string
+        && request.resource.data.at is string
+        && request.resource.data.id is string
+        && request.resource.data.size() < 80;
+    }
+
+    /* Nouveau format des questions/feedbacks : champs lisibles et
+       groupe technique privé. Les archives à plat restent lisibles,
+       mais plus aucun nouveau document à plat n'est accepté. */
+    function ficheValide(type, champTexte) {
+      return request.resource.data.keys().hasAll([
+               '01_heure_envoi', '02_nom_utilisateur', champTexte,
+               'z_donnees_techniques'
+             ])
+        && request.resource.data.keys().hasOnly([
+             '01_heure_envoi', '02_nom_utilisateur', '03_compte_gmail',
+             champTexte, 'z_donnees_techniques'
+           ])
+        && request.resource.data['01_heure_envoi'] is string
+        && request.resource.data['02_nom_utilisateur'] is string
+        && request.resource.data[champTexte] is string
+        && request.resource.data.z_donnees_techniques is map
+        && request.resource.data.z_donnees_techniques.keys().hasAll([
+             'type', 'at', 'id', 'email_reponse'
+           ])
+        && request.resource.data.z_donnees_techniques.keys().hasOnly([
+             'type', 'at', 'id', 'email_reponse',
+             'google_connecte', 'google_nom'
+           ])
+        && request.resource.data.z_donnees_techniques.type == type
+        && request.resource.data.z_donnees_techniques.at is string
+        && request.resource.data.z_donnees_techniques.id is string
+        && request.resource.data.z_donnees_techniques.email_reponse is string;
+    }
+
+    /* Archives : les anciens documents restent visibles pour les cinq
+       admins. Aucun ancien onglet ne peut plus y écrire de question ou
+       feedback à plat : après actualisation, le site reprend son envoi. */
+    match /boite/{message} {
+      allow read: if estAdmin();
+      allow create: if messageValide()
+        && request.resource.data.type in [
+             'profil', 'profilpart', 'connexion', 'reponse'
+           ]
+        && (request.resource.data.type != 'reponse' || estAdmin());
+      allow update: if false;
+      /* Suppression d'une semaine d'emploi depuis la vue admin, admins seulement. */
+      allow delete: if estAdmin() && resource.data.type == 'emploi';
+    }
+
+    /* Une collection par catégorie, avec la même protection serveur.
+       L'élève peut déposer ses données, jamais consulter celles d'autrui. */
+    match /questions/{message} {
+      allow read: if estAdmin();
+      allow create: if ficheValide('question', '04_question');
+      allow update, delete: if false;
+    }
+    match /feedbacks/{message} {
+      allow read: if estAdmin();
+      allow create: if ficheValide('feedback', '04_feedback');
+      allow update, delete: if false;
+    }
+    /* Une fiche par élève, identifiée par son UID (même identifiant que comptes/{uid}
+       et synchronisation/{uid}), remplacée chaque semaine : seul son propriétaire la
+       met à jour. Les admins lisent toutes les fiches ; un compte connecté ne peut
+       vérifier QUE ses propres documents via une requête filtrée par son UID. Jamais
+       de lecture d'emplois d'un autre élève, ni de liste publique. */
+    function emploiValide() {
+      return request.resource.data.keys().hasAll([
+               'type', 'id', 'at', '01_nom_utilisateur', '02_matieres',
+               '03_emploi_du_temps', 'z_donnees_techniques'
+             ])
+        && request.resource.data.keys().hasOnly([
+             'type', 'id', 'at', 'Semaine actuelle', '01_nom_utilisateur', '02_matieres',
+             '03_emploi_du_temps', 'z_donnees_techniques'
+           ])
+        /* Sous-section « Semaine actuelle » (titre du calendrier) : dates de la semaine,
+           mises à jour chaque lundi. Absente des anciennes fiches : elles restent valides. */
+        /* Semaine de la fiche (AAAA-MM-JJ, lundi) et identifiant de l'accusé : absents des anciennes fiches. */
+        && (!('semaine' in request.resource.data.z_donnees_techniques)
+            || (request.resource.data.z_donnees_techniques.semaine is string
+                && request.resource.data.z_donnees_techniques.semaine.size() <= 10))
+        && (!('accuse' in request.resource.data.z_donnees_techniques)
+            || (request.resource.data.z_donnees_techniques.accuse is string
+                && request.resource.data.z_donnees_techniques.accuse.size() <= 60))
+        && (!('Semaine actuelle' in request.resource.data)
+            || (request.resource.data['Semaine actuelle'] is map
+                && request.resource.data['Semaine actuelle'].dates is string
+                && request.resource.data['Semaine actuelle'].debut is string
+                && request.resource.data['Semaine actuelle'].fin is string
+                && request.resource.data['Semaine actuelle'].numero is int
+                && request.resource.data['Semaine actuelle'].annee is int))
+        && request.resource.data.type == 'emploi'
+        && request.resource.data.id is string
+        && request.resource.data.id.size() <= 100
+        && request.resource.data.at is string
+        && request.resource.data.at.size() <= 50
+        && request.resource.data['01_nom_utilisateur'] is string
+        && request.resource.data['01_nom_utilisateur'].size() > 0
+        && request.resource.data['01_nom_utilisateur'].size() <= 80
+        && request.resource.data['02_matieres'] is list
+        && request.resource.data['02_matieres'].size() <= 6
+        && request.resource.data['03_emploi_du_temps'] is map
+        && request.resource.data['03_emploi_du_temps'].size() <= 7
+        && request.resource.data.z_donnees_techniques is map
+        && request.resource.data.z_donnees_techniques.jours is list
+        && request.resource.data.z_donnees_techniques.jours.size() == 7
+        && request.resource.data.z_donnees_techniques.schema == 2
+        && request.resource.data.z_donnees_techniques.complet == 1
+        && request.resource.data.z_donnees_techniques.firebaseUid is string
+        && request.resource.data.z_donnees_techniques.googleSub is string
+        && request.resource.data.z_donnees_techniques.google is string
+        && request.resource.data.z_donnees_techniques.email is string
+        && (request.auth != null
+            ? (request.resource.data.z_donnees_techniques.firebaseUid == request.auth.uid
+               && request.resource.data.z_donnees_techniques.google == request.resource.data.z_donnees_techniques.email
+               && (request.resource.data.z_donnees_techniques.email == ''
+                   || request.resource.data.z_donnees_techniques.email == request.auth.token.email))
+            : (request.resource.data.z_donnees_techniques.firebaseUid == ''
+               && request.resource.data.z_donnees_techniques.googleSub == ''
+               && request.resource.data.z_donnees_techniques.google == ''
+               && request.resource.data.z_donnees_techniques.email == ''));
+    }
+    match /emplois_du_temps/{message} {
+      allow get: if estAdmin() || (request.auth != null
+        && resource.data.z_donnees_techniques.firebaseUid == request.auth.uid);
+      allow list: if estAdmin() || (request.auth != null
+        && request.query.limit <= 1
+        && resource.data.z_donnees_techniques.firebaseUid == request.auth.uid);
+      /* Création seulement pour soi-même, et seulement si l'administration n'a pas
+         supprimé cette semaine-là (trace par semaine : UID_AAAA-MM-JJ). */
+      allow create: if (request.auth != null
+          && message == request.auth.uid
+          && request.resource.data.z_donnees_techniques.semaine is string
+          && emploiValide()
+          && !exists(/databases/$(database)/documents/suppressions_emplois/$(message + '_' + request.resource.data.z_donnees_techniques.semaine)))
+        /* Élève sans compte Google : identifiant aléatoire, fiche sans UID (comme avant). */
+        || (request.auth == null
+          && emploiValide()
+          && !exists(/databases/$(database)/documents/suppressions_emplois/$(message)));
+      /* Mise à jour de sa propre fiche, à chaque changement et chaque semaine. */
+      allow update: if request.auth != null
+        && message == request.auth.uid
+        && resource.data.z_donnees_techniques.firebaseUid == request.auth.uid
+        && emploiValide();
+      /* Suppression réservée aux cinq admins, depuis le bouton de la vue admin. */
+      allow delete: if estAdmin();
+    }
+    /* Accusé sans nom, UID ni créneaux. Son identifiant est aléatoire : il est rangé
+       dans la fiche privée (z_donnees_techniques.accuse), et seule une écriture atomique
+       de la fiche et de l'accusé peut le créer. Un visiteur peut connaître la réception
+       avec son identifiant, jamais parcourir la collection ni lire la semaine privée. */
+    match /receptions_emplois/{message} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.resource.data.keys().hasOnly(['recu'])
+        && request.resource.data.keys().hasAll(['recu'])
+        && request.resource.data.recu == true
+        && !exists(/databases/$(database)/documents/receptions_emplois/$(message))
+        && (
+          (request.auth != null
+            && existsAfter(/databases/$(database)/documents/emplois_du_temps/$(request.auth.uid))
+            && getAfter(/databases/$(database)/documents/emplois_du_temps/$(request.auth.uid)).data.type == 'emploi'
+            && getAfter(/databases/$(database)/documents/emplois_du_temps/$(request.auth.uid)).data.z_donnees_techniques.firebaseUid
+              == request.auth.uid
+            && getAfter(/databases/$(database)/documents/emplois_du_temps/$(request.auth.uid)).data.z_donnees_techniques.accuse
+              == message)
+          || (request.auth == null
+            && existsAfter(/databases/$(database)/documents/emplois_du_temps/$(message))
+            && getAfter(/databases/$(database)/documents/emplois_du_temps/$(message)).data.type == 'emploi'
+            && getAfter(/databases/$(database)/documents/emplois_du_temps/$(message)).data.z_donnees_techniques.firebaseUid == ''));
+      allow update, delete: if false;
+    }
+    /* Trace d'une suppression faite par un admin : la fiche de cette semaine ne
+       peut plus être recréée par l'élève. Lecture par identifiant seulement,
+       jamais de liste. Personne ne peut la modifier ni l'effacer. */
+    match /suppressions_emplois/{message} {
+      /* Lecture par l'élève seulement pour ses propres traces (UID_semaine), et par l'admin. */
+      allow get: if estAdmin() || (request.auth != null && message.split('_')[0] == request.auth.uid);
+      allow list: if false;
+      allow create: if estAdmin()
+        && request.resource.data.keys().hasOnly(['supprime', 'at'])
+        && request.resource.data.supprime == true
+        && request.resource.data.at is string;
+      allow update, delete: if false;
+    }
+
+    /* Les collections de transition restent privées si elles existent.
+       Les nouveaux formulaires ne les utilisent plus. */
+    match /emplois/{message} {
+      allow read: if estAdmin();
+      allow create: if false;
+      allow update: if false;
+      allow delete: if estAdmin() && resource.data.type == 'emploi';
+    }
+    match /profils/{message} {
+      allow read: if estAdmin();
+      allow create: if messageValide()
+        && request.resource.data.type in ['profil', 'profilpart'];
+      allow update, delete: if false;
+    }
+    match /connexions/{message} {
+      allow read: if estAdmin();
+      allow create: if estAdmin() && messageValide()
+        && request.resource.data.type == 'connexion';
+      allow update, delete: if false;
+    }
+    match /reponses/{message} {
+      allow read: if estAdmin();
+      allow create: if estAdmin() && messageValide()
+        && request.resource.data.type == 'reponse';
+      allow update, delete: if false;
+    }
+
+    /* Annonces et tutoriels : contenu public volontaire. */
+    match /publie/{message} {
+      allow read: if true;
+      allow create: if estAdmin() && messageValide()
+        && request.resource.data.type in ['annonce', 'tutoriel'];
+      allow update, delete: if false;
+    }
+
+    /* Comptage agrégé des ouvertures, sans identifiant d'utilisateur.
+       La lecture est réservée aux admins. Un client ne peut qu'ajouter 1 ;
+       ces compteurs sont approximatifs et ne prouvent pas le visionnage. */
+    match /tutoriel_compteurs/{video} {
+      allow read: if estAdmin();
+      allow create: if video.matches('^v_[A-Za-z0-9_.%~-]{1,300}$')
+        && request.resource.data.keys().hasOnly(['ouvertures'])
+        && request.resource.data.ouvertures is int
+        && request.resource.data.ouvertures == 1;
+      allow update: if video.matches('^v_[A-Za-z0-9_.%~-]{1,300}$')
+        && request.resource.data.keys().hasOnly(['ouvertures'])
+        && resource.data.ouvertures is int
+        && request.resource.data.ouvertures is int
+        && request.resource.data.ouvertures == resource.data.ouvertures + 1;
+      allow delete: if false;
+    }
+
+    // BROUILLON À AJOUTER dans match /databases/{database}/documents,
+    // après vérification des règles réellement en production et tests à l'émulateur.
+    // Ne remplace pas les règles existantes. Les anciennes ouvertures restent séparées.
+    match /tutoriel_vues_uniques/{video} {
+      function compteurValide() {
+        return video.matches('^v_[A-Za-z0-9_.%~-]{1,300}$')
+          && request.auth != null
+          && request.auth.token.firebase.sign_in_provider != 'anonymous'
+          && request.resource.data.keys().hasOnly(['vues'])
+          && request.resource.data.vues is int
+          && !exists(/databases/$(database)/documents/tutoriel_vues_uniques/$(video)/comptes/$(request.auth.uid))
+          && existsAfter(/databases/$(database)/documents/tutoriel_vues_uniques/$(video)/comptes/$(request.auth.uid));
+      }
+      allow read: if estAdmin();
+      allow create: if compteurValide() && request.resource.data.vues == 1;
+      allow update: if compteurValide() && resource.data.vues is int
+        && request.resource.data.vues == resource.data.vues + 1;
+      allow delete: if false;
+
+      match /comptes/{uid} {
+        function compteurApres() {
+          return getAfter(/databases/$(database)/documents/tutoriel_vues_uniques/$(video)).data.vues;
+        }
+        allow read: if false;
+        allow create: if request.auth != null && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider != 'anonymous'
+          && video.matches('^v_[A-Za-z0-9_.%~-]{1,300}$')
+          && request.resource.data.keys().hasOnly([])
+          && (exists(/databases/$(database)/documents/tutoriel_vues_uniques/$(video))
+            ? compteurApres() == get(/databases/$(database)/documents/tutoriel_vues_uniques/$(video)).data.vues + 1
+            : compteurApres() == 1);
+        allow update, delete: if false;
+      }
+    }
+
+    // BROUILLON séparé : état privé des annonces de tutoriels déjà présentées.
+    // À ajouter au même niveau que la collection ci-dessus, après tests de règles.
+    match /tutoriel_annonces_lues/{uid} {
+      function proprietaire() {
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      }
+      allow get: if proprietaire();
+      allow list: if false;
+      allow create, update: if proprietaire()
+        && request.resource.data.keys().hasOnly(['videos'])
+        && request.resource.data.videos is list
+        && request.resource.data.videos.size() <= 10000;
+      allow delete: if false;
+    }
+
+    /* Secret mail : les cinq admins seulement ; écriture dans la console. */
+    match /config/{doc} {
+      allow read: if estAdmin();
+      allow write: if false;
+    }
+
+    /* Progression personnelle inchangée : un compte ne lit que la sienne.
+       Ni les autres élèves ni les admins ne lisent comptes/{uid} d'autrui. */
+    match /comptes/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    /* Progression personnelle, dans sa propre collection (séparée de comptes/{uid}).
+       Seul l'élève connecté lit et écrit son document ; personne d'autre, admins compris.
+       Une seule donnée : le texte JSON de sa progression, et l'heure de l'écriture. */
+    match /progressions/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['progression', 'progressionLe'])
+        && request.resource.data.progression is string
+        && request.resource.data.progression.size() <= 900000;
+      allow delete: if false;
+    }
+
+    /* Fiche de l'élève : documents/{uid}, même identifiant que progressions/{uid}.
+       L'élève lit et écrit SA fiche. Les administrateurs la lisent (présentation
+       dans l'espace admin) et ne la modifient jamais. Personne ne la supprime.
+
+       Contenu :
+       - identité : uid, nom, classe, objectif (points IB, 24 à 45)
+       - flammes : flammes, flammeJour, joursConnectes, dernierJour
+       - matières : nbMatieres (nombre) + matieresJson (liste en texte JSON)
+       - activités : nbActivites + activitesJson
+       - exercices et devoirs : nbExercices + exercicesJson, devoirsJson
+       - documents importés : nbDocuments + iaDocs (documents IA, texte JSON),
+         emploiScolaireJson (emploi du temps scolaire importé)
+       - autres réglages modifiés par l'élève : reglagesJson
+       - dates : documentsLe et misAJourLe (heure du serveur)
+       Les listes complexes restent en texte JSON : Firestore refuse les tableaux
+       dans un tableau. Les nombres restent lisibles directement dans la console. */
+    match /documents/{uid} {
+      allow read: if request.auth != null
+        && (request.auth.uid == uid || estAdmin());
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+             'uid', 'nom', 'classe', 'objectif',
+             'flammes', 'flammeJour', 'joursConnectes', 'dernierJour',
+             'nbMatieres', 'matieresJson',
+             'nbActivites', 'activitesJson',
+             'nbExercices', 'exercicesJson', 'devoirsJson',
+             'nbDocuments', 'iaDocs', 'emploiScolaireJson',
+             'reglagesJson',
+             'documentsLe', 'misAJourLe'
+           ])
+        && (!('uid' in request.resource.data) || request.resource.data.uid == uid)
+        && (!('nom' in request.resource.data)
+            || (request.resource.data.nom is string && request.resource.data.nom.size() <= 120))
+        && (!('classe' in request.resource.data)
+            || request.resource.data.classe in ['DP1', 'DP2', ''])
+        && (!('objectif' in request.resource.data)
+            || (request.resource.data.objectif is number
+                && request.resource.data.objectif >= 0
+                && request.resource.data.objectif <= 100))
+        && (!('flammes' in request.resource.data)
+            || (request.resource.data.flammes is number
+                && request.resource.data.flammes >= 0
+                && request.resource.data.flammes <= 100000))
+        && (!('flammeJour' in request.resource.data)
+            || (request.resource.data.flammeJour is string
+                && request.resource.data.flammeJour.size() <= 20))
+        && (!('joursConnectes' in request.resource.data)
+            || (request.resource.data.joursConnectes is number
+                && request.resource.data.joursConnectes >= 0
+                && request.resource.data.joursConnectes <= 1000000))
+        && (!('dernierJour' in request.resource.data)
+            || (request.resource.data.dernierJour is string
+                && request.resource.data.dernierJour.size() <= 20))
+        && (!('nbMatieres' in request.resource.data)
+            || (request.resource.data.nbMatieres is number
+                && request.resource.data.nbMatieres >= 0
+                && request.resource.data.nbMatieres <= 50))
+        && (!('matieresJson' in request.resource.data)
+            || (request.resource.data.matieresJson is string
+                && request.resource.data.matieresJson.size() <= 10000))
+        && (!('nbActivites' in request.resource.data)
+            || (request.resource.data.nbActivites is number
+                && request.resource.data.nbActivites >= 0
+                && request.resource.data.nbActivites <= 100))
+        && (!('activitesJson' in request.resource.data)
+            || (request.resource.data.activitesJson is string
+                && request.resource.data.activitesJson.size() <= 20000))
+        && (!('nbExercices' in request.resource.data)
+            || (request.resource.data.nbExercices is number
+                && request.resource.data.nbExercices >= 0
+                && request.resource.data.nbExercices <= 10000))
+        && (!('exercicesJson' in request.resource.data)
+            || (request.resource.data.exercicesJson is string
+                && request.resource.data.exercicesJson.size() <= 200000))
+        && (!('devoirsJson' in request.resource.data)
+            || (request.resource.data.devoirsJson is string
+                && request.resource.data.devoirsJson.size() <= 100000))
+        && (!('nbDocuments' in request.resource.data)
+            || (request.resource.data.nbDocuments is number
+                && request.resource.data.nbDocuments >= 0
+                && request.resource.data.nbDocuments <= 10))
+        && (!('iaDocs' in request.resource.data)
+            || (request.resource.data.iaDocs is string
+                && request.resource.data.iaDocs.size() <= 60000))
+        && (!('emploiScolaireJson' in request.resource.data)
+            || (request.resource.data.emploiScolaireJson is string
+                && request.resource.data.emploiScolaireJson.size() <= 150000))
+        && (!('reglagesJson' in request.resource.data)
+            || (request.resource.data.reglagesJson is string
+                && request.resource.data.reglagesJson.size() <= 100000))
+        && (!('misAJourLe' in request.resource.data)
+            || request.resource.data.misAJourLe == request.time);
+      allow delete: if false;
+    }
+
+    /* Synchronisation : un seul document par élève, identifiant = son UID.
+       Lu et écrit par lui seul ; jamais listé, jamais public, admins compris.
+       Il pointe vers sa semaine courante dans emplois_du_temps et porte
+       l'indicateur d'effacement qui suit l'élève d'une semaine à l'autre. */
+    match /synchronisation/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list: if false;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+             'uid', 'semaine', 'emploi', 'misAJourLe', 'effaceParEleve', 'effaceLe'
+           ])
+        && request.resource.data.uid == uid
+        && (!('semaine' in request.resource.data) || request.resource.data.semaine is string)
+        && (!('emploi' in request.resource.data) || request.resource.data.emploi is string)
+        && (!('effaceParEleve' in request.resource.data) || request.resource.data.effaceParEleve == true);
+      allow delete: if false;
+
+      /* Historique des synchronisations de l'élève : une entrée par écriture, datée
+         par l'heure du serveur. Lecture par l'élève seulement ; jamais modifiable ni
+         effaçable par lui (la conservation est décidée séparément). */
+      match /historique/{entree} {
+        allow get, list: if request.auth != null && request.auth.uid == uid;
+        allow create: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['semaine', 'emploi', 'action', 'at'])
+          && request.resource.data.keys().hasAll(['semaine', 'emploi', 'action', 'at'])
+          && request.resource.data.semaine is string
+          && request.resource.data.emploi == uid
+          && request.resource.data.action in ['creation', 'mise_a_jour']
+          && request.resource.data.at == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    /* BROUILLON pour le Salon focus : ne pas publier avant validation avec
+       l'émulateur et un projet d'essai. Le lien aléatoire est une clé d'accès :
+       toute personne authentifiée qui le connaît peut voir un salon déverrouillé. */
+    function salonIdValide(id) { return id.matches('^[0-9a-f]{48}$'); }
+    function salonOptionsValides(o) {
+      return o is map && o.keys().hasAll(['theme', 'minuteur', 'horloge', 'sons', 'musique', 'citations'])
+        && o.keys().hasOnly(['theme', 'minuteur', 'horloge', 'sons', 'musique', 'citations'])
+        && o.theme is bool && o.minuteur is bool && o.horloge is bool
+        && o.sons is bool && o.musique is bool && o.citations is bool;
+    }
+    function salonSonsValides(sons) {
+      return sons is list && sons.size() <= 20
+        && sons.hasOnly(['pluie', 'ocean', 'cafe', 'train', 'bibliotheque', 'matin', 'orage', 'piano', 'vent', 'gamma', 'concentration']);
+    }
+    function salonPartageValide(o, p) {
+      return p is map && p.keys().hasOnly(['theme', 'durees', 'horloge', 'sons', 'musique', 'citation'])
+        && (o.theme == ('theme' in p)) && (o.minuteur == ('durees' in p))
+        && (o.horloge == ('horloge' in p)) && (o.sons == ('sons' in p))
+        && (o.musique == ('musique' in p)) && (o.citations == ('citation' in p))
+        && (!o.theme || (p.theme is string && p.theme.size() <= 80))
+        && (!o.minuteur || (p.durees is map && p.durees.keys().hasOnly(['focus','short','long','seances'])
+            && p.durees.keys().hasAll(['focus','short','long'])
+            && p.durees.focus is int && p.durees.focus >= 1 && p.durees.focus <= 180
+            && p.durees.short is int && p.durees.short >= 1 && p.durees.short <= 60
+            && p.durees.long is int && p.durees.long >= 1 && p.durees.long <= 60
+            && (!('seances' in p.durees) || (p.durees.seances is int && p.durees.seances >= 1 && p.durees.seances <= 12))))
+        && (!o.horloge || (p.horloge is map && p.horloge.keys().hasOnly(['police','taille'])
+            && p.horloge.keys().hasAll(['police','taille']) && p.horloge.police is string
+            && p.horloge.police.size() <= 40 && p.horloge.taille is string && p.horloge.taille.size() <= 40))
+        && (!o.sons || salonSonsValides(p.sons))
+        && (!o.musique || (p.musique is map && p.musique.keys().hasOnly(['nom','sons'])
+            && p.musique.keys().hasAll(['nom','sons']) && p.musique.nom is string
+            && p.musique.nom.size() <= 40 && salonSonsValides(p.musique.sons)))
+        && (!o.citations || (p.citation is map && p.citation.keys().hasOnly(['visible','texte'])
+            && p.citation.keys().hasAll(['visible','texte']) && p.citation.visible is bool
+            && p.citation.texte is string && p.citation.texte.size() <= 160));
+    }
+    function salonChronoValide(c) {
+      return c is map && c.keys().hasOnly(['mode','total','restant','running','fin'])
+        && c.keys().hasAll(['mode','total','restant','running','fin'])
+        && c.mode in ['focus','short','long'] && c.total is int && c.total >= 1 && c.total <= 10800
+        && c.restant is int && c.restant >= 0 && c.restant <= c.total && c.running is bool
+        && c.fin is int && c.fin >= 0 && c.fin <= 8640000000000000
+        && (c.running ? c.fin > 0 : c.fin == 0);
+    }
+    function salonValide(d) {
+      return d.keys().hasOnly(['nom','organisateurUid','revision','ferme','verrouille','chrono','options','partage','expireLe'])
+        && d.keys().hasAll(['nom','organisateurUid','revision','ferme','verrouille','chrono','options','partage','expireLe'])
+        && d.nom is string && d.nom.size() > 0 && d.nom.size() <= 60
+        && d.organisateurUid is string && d.organisateurUid.size() <= 128
+        && d.revision is int && d.revision >= 1 && d.revision <= 1000000
+        && d.ferme is bool && d.verrouille is bool && d.expireLe is timestamp
+        && salonChronoValide(d.chrono) && salonOptionsValides(d.options)
+        && salonPartageValide(d.options,d.partage);
+    }
+    match /salons_focus_horloges/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list: if false;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['at']) && request.resource.data.keys().hasAll(['at'])
+        && request.resource.data.at == request.time;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+    match /salons_focus/{salonId} {
+      function membre() {
+        return exists(/databases/$(database)/documents/salons_focus/$(salonId)/membres/$(request.auth.uid));
+      }
+      allow get: if request.auth != null && salonIdValide(salonId)
+        && (resource == null || (resource.data.expireLe > request.time
+            && ((!resource.data.ferme && !resource.data.verrouille) || membre())));
+      allow list: if false;
+      allow create: if request.auth != null && salonIdValide(salonId)
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && salonValide(request.resource.data) && request.resource.data.organisateurUid == request.auth.uid
+        && request.resource.data.revision == 1 && request.resource.data.ferme == false
+        && request.resource.data.verrouille == false && request.resource.data.expireLe > request.time
+        && request.resource.data.expireLe <= request.time + duration.value(13, 'h');
+      allow update: if request.auth != null && resource.data.organisateurUid == request.auth.uid
+        && resource.data.ferme == false && resource.data.expireLe > request.time
+        && request.resource.data.revision == resource.data.revision + 1 && salonValide(request.resource.data)
+        && (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['chrono','options','partage','revision','ferme'])
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['organisateurUid','revision'])
+              && request.resource.data.organisateurUid != resource.data.organisateurUid
+              && exists(/databases/$(database)/documents/salons_focus/$(salonId)/membres/$(request.resource.data.organisateurUid))
+              && get(/databases/$(database)/documents/salons_focus/$(salonId)/membres/$(request.resource.data.organisateurUid)).data.vuLe is timestamp
+              && get(/databases/$(database)/documents/salons_focus/$(salonId)/membres/$(request.resource.data.organisateurUid)).data.vuLe >= request.time - duration.value(120, 's')
+              && get(/databases/$(database)/documents/salons_focus/$(salonId)/membres/$(request.resource.data.organisateurUid)).data.vuLe <= request.time)
+        );
+      allow delete: if false;
+      match /membres/{uid} {
+        function parentActif() {
+          return request.auth != null && salonIdValide(salonId)
+            && existsAfter(/databases/$(database)/documents/salons_focus/$(salonId))
+            && getAfter(/databases/$(database)/documents/salons_focus/$(salonId)).data.ferme == false
+            && getAfter(/databases/$(database)/documents/salons_focus/$(salonId)).data.expireLe > request.time;
+        }
+        function parentDeverrouille() {
+          return getAfter(/databases/$(database)/documents/salons_focus/$(salonId)).data.verrouille == false;
+        }
+        function parentLisible() {
+          return request.auth != null && salonIdValide(salonId)
+            && exists(/databases/$(database)/documents/salons_focus/$(salonId))
+            && get(/databases/$(database)/documents/salons_focus/$(salonId)).data.ferme == false
+            && get(/databases/$(database)/documents/salons_focus/$(salonId)).data.expireLe > request.time
+            && (get(/databases/$(database)/documents/salons_focus/$(salonId)).data.verrouille == false || membre());
+        }
+        function pseudoValide() {
+          return request.resource.data.keys().hasAll(['pseudo']) && request.resource.data.keys().hasOnly(['pseudo', 'vuLe', 'messageLe', 'dernierMessageId'])
+            && request.resource.data.pseudo is string && request.resource.data.pseudo.size() > 0
+            && request.resource.data.pseudo.size() <= 30 && request.resource.data.pseudo.matches('.*[^ ].*')
+            && (!('vuLe' in request.resource.data) || request.resource.data.vuLe is timestamp)
+            && (('messageLe' in request.resource.data) == ('dernierMessageId' in request.resource.data))
+            && (!('messageLe' in request.resource.data) || (request.resource.data.messageLe is timestamp
+                && request.resource.data.dernierMessageId is string
+                && request.resource.data.dernierMessageId.matches('^[A-Za-z0-9]{20}$')));
+        }
+        function messageAutorise() {
+          let d = request.resource.data;
+          let cheminMessage = /databases/$(database)/documents/salons_focus/$(salonId)/messages/$(d.dernierMessageId);
+          return ('messageLe' in d) && d.messageLe == request.time
+            && (!('messageLe' in resource.data) || resource.data.messageLe <= request.time - duration.value(2, 's'))
+            && existsAfter(cheminMessage) && getAfter(cheminMessage).data.auteurUid == uid
+            && getAfter(cheminMessage).data.envoyeLe == request.time;
+        }
+        function champsMessageInchanges() {
+          return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['messageLe', 'dernierMessageId']);
+        }
+        allow get, list: if parentLisible();
+        allow create: if parentActif() && parentDeverrouille() && request.auth.uid == uid && pseudoValide()
+          && !('messageLe' in request.resource.data)
+          && (!('vuLe' in request.resource.data) || request.resource.data.vuLe == request.time);
+        allow update: if parentActif() && request.auth.uid == uid && pseudoValide()
+          && (champsMessageInchanges() || messageAutorise())
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['vuLe'])
+              || !('vuLe' in request.resource.data) || request.resource.data.vuLe == request.time);
+        allow delete: if request.auth != null && request.auth.uid == uid
+          && (!exists(/databases/$(database)/documents/salons_focus/$(salonId))
+              || get(/databases/$(database)/documents/salons_focus/$(salonId)).data.ferme == true
+              || get(/databases/$(database)/documents/salons_focus/$(salonId)).data.expireLe <= request.time
+              || get(/databases/$(database)/documents/salons_focus/$(salonId)).data.organisateurUid != uid);
+      }
+      // Signalisation WebRTC : l'audio ne transite pas par Firestore.
+      // Les descriptions SDP peuvent contenir des adresses réseau. Chaque
+      // signal n'est lisible que par son destinataire, et est supprimé après
+      // réception ; une politique TTL doit aussi supprimer les signaux abandonnés.
+      match /salon_voix_presence/{voixId} {
+        function salonVocalActif() {
+          return request.auth != null && salonIdValide(salonId)
+            && exists(/databases/$(database)/documents/salons_focus/$(salonId))
+            && get(/databases/$(database)/documents/salons_focus/$(salonId)).data.ferme == false
+            && get(/databases/$(database)/documents/salons_focus/$(salonId)).data.expireLe > request.time
+            && membre();
+        }
+        function presenceValide(d) {
+          return d.keys().hasAll(['proprietaire','slot','instance','vuLe','expireLe','actif'])
+            && d.keys().hasOnly(['proprietaire','slot','instance','vuLe','expireLe','actif','signalLe','signalId','signalCible'])
+            && d.proprietaire == request.auth.uid && d.slot in ['0','1','2','3']
+            && voixId == request.auth.uid + '_' + d.slot
+            && d.instance is string && d.instance.matches('^[0-9a-f]{32}$')
+            && d.actif is bool && d.vuLe is timestamp && d.expireLe is timestamp
+            && d.expireLe > request.time && d.expireLe <= request.time + duration.value(10, 'm')
+            && (('signalLe' in d) == ('signalId' in d))
+            && (('signalLe' in d) == ('signalCible' in d))
+            && (!('signalLe' in d) || (d.signalLe is timestamp && d.signalId is string
+              && d.signalId.matches('^[A-Za-z0-9]{20}$') && d.signalCible is string && d.signalCible.size() <= 130));
+        }
+        function nouveauSignalValide() {
+          let d = request.resource.data;
+          let chemin = /databases/$(database)/documents/salons_focus/$(salonId)/salon_voix_presence/$(d.signalCible)/salon_voix_signaux/$(d.signalId);
+          return d.signalLe == request.time && (!('signalLe' in resource.data) || resource.data.signalLe <= request.time - duration.value(1, 's'))
+            && existsAfter(chemin) && getAfter(chemin).data.auteur == voixId && getAfter(chemin).data.creeLe == request.time;
+        }
+        allow get: if salonVocalActif();
+        allow list: if salonVocalActif() && request.query.limit != null && request.query.limit <= 50;
+        allow create: if salonVocalActif() && presenceValide(request.resource.data)
+          && request.resource.data.vuLe == request.time && request.resource.data.actif == true && !('signalLe' in request.resource.data);
+        allow update: if salonVocalActif() && resource.data.proprietaire == request.auth.uid && presenceValide(request.resource.data)
+          && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['instance','vuLe','expireLe','actif']) && request.resource.data.vuLe == request.time
+                && (request.resource.data.instance == resource.data.instance || resource.data.actif == false
+                    || resource.data.expireLe <= request.time))
+            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['signalLe','signalId','signalCible']) && nouveauSignalValide()));
+        // Quatre emplacements maximum par compte, conservés jusqu'au TTL pour
+        // empêcher leur recréation et la remise à zéro du délai d'envoi.
+        allow delete: if false;
+        match /salon_voix_signaux/{signalId} {
+          function source() { return /databases/$(database)/documents/salons_focus/$(salonId)/salon_voix_presence/$(request.resource.data.auteur); }
+          function cible() { return /databases/$(database)/documents/salons_focus/$(salonId)/salon_voix_presence/$(voixId); }
+          function proprietaireCible() { return exists(cible()) && get(cible()).data.proprietaire == request.auth.uid; }
+          allow get: if salonVocalActif() && proprietaireCible();
+          allow list: if salonVocalActif() && proprietaireCible() && request.query.limit != null && request.query.limit <= 50;
+          allow create: if salonVocalActif() && signalId.matches('^[A-Za-z0-9]{20}$')
+            && request.resource.data.keys().hasAll(['auteur','deInstance','versInstance','type','sdp','creeLe','expireLe'])
+            && request.resource.data.keys().hasOnly(['auteur','deInstance','versInstance','type','sdp','creeLe','expireLe'])
+            && request.resource.data.auteur is string && request.resource.data.auteur != voixId
+            && exists(source()) && exists(cible()) && get(source()).data.actif == true && get(cible()).data.actif == true
+            && get(source()).data.proprietaire == request.auth.uid
+            && exists(/databases/$(database)/documents/salons_focus/$(salonId)/membres/$(get(cible()).data.proprietaire))
+            && request.resource.data.deInstance == get(source()).data.instance
+            && request.resource.data.versInstance == get(cible()).data.instance
+            && request.resource.data.type in ['offer','answer','candidate']
+            && request.resource.data.sdp is string && request.resource.data.sdp.size() > 0 && request.resource.data.sdp.size() <= 32000
+            && request.resource.data.creeLe == request.time && request.resource.data.expireLe is timestamp
+            && request.resource.data.expireLe > request.time && request.resource.data.expireLe <= request.time + duration.value(10, 'm')
+            && getAfter(source()).data.signalLe == request.time && getAfter(source()).data.signalId == signalId
+            && getAfter(source()).data.signalCible == voixId;
+          allow update: if false;
+          allow delete: if request.auth != null && proprietaireCible();
+        }
+      }
+      // Les messages restent dans Firestore après la fermeture : prévoir une
+      // suppression serveur/TTL séparée avant tout usage avec des données sensibles.
+      match /messages/{messageId} {
+        function membreActif() {
+          return request.auth != null && salonIdValide(salonId)
+            && exists(/databases/$(database)/documents/salons_focus/$(salonId))
+            && get(/databases/$(database)/documents/salons_focus/$(salonId)).data.ferme == false
+            && get(/databases/$(database)/documents/salons_focus/$(salonId)).data.expireLe > request.time
+            && membre();
+        }
+        function identite() {
+          return getAfter(/databases/$(database)/documents/salons_focus/$(salonId)/membres/$(request.auth.uid)).data;
+        }
+        allow get: if membreActif();
+        allow list: if membreActif() && request.query.limit != null && request.query.limit <= 50;
+        allow create: if membreActif() && messageId.matches('^[A-Za-z0-9]{20}$')
+          && request.resource.data.keys().hasOnly(['auteurUid', 'pseudo', 'texte', 'envoyeLe'])
+          && request.resource.data.keys().hasAll(['auteurUid', 'pseudo', 'texte', 'envoyeLe'])
+          && request.resource.data.auteurUid == request.auth.uid
+          && request.resource.data.pseudo == identite().pseudo
+          && request.resource.data.texte is string && request.resource.data.texte.size() > 0
+          && request.resource.data.texte.size() <= 1000 && request.resource.data.envoyeLe == request.time
+          && identite().messageLe == request.time && identite().dernierMessageId == messageId;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
