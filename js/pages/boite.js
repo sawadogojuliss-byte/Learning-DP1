@@ -16,6 +16,7 @@ function boiteDateAdmin(iso) {
 
 var BOITE_COLLECTION = 'boite'; /* archive conservée, jamais utilisée pour les nouveaux formulaires */
 var BOITE_PUBLIE = 'publie';
+var BOITE_EMAILS_COLLECTION = 'emails_utilisateurs';
 /* Les semaines valides sont désormais publiées ; les archives restent intactes. */
 var BOITE_EMPLOIS_SUSPENDUS = false;
 var BOITE_COLLECTIONS = {
@@ -504,6 +505,65 @@ function boiteSemaineSupprimee(db, id) {
     }, function () { return false; });
 }
 
+/* Registre des adresses mail des utilisateurs connectés ou ayant laissé un
+   contact (question, retour, profil). Lecture : administrateurs seulement
+   (voir firestore.rules, collection emails_utilisateurs). L'envoi des
+   annonces et des tutoriels lit cette liste en plus des sources habituelles.
+   Toute écriture ici est sans effet sur l'opération principale : un échec
+   du registre ne doit jamais bloquer un envoi ni une connexion. */
+var boiteEmailsRegistreCache = null;
+function boiteEnregistrerEmailUtilisateur(email, nom) {
+    var propre = String(email || '').trim().toLowerCase();
+    if (!boiteEmailValide(propre)) return Promise.resolve(null);
+    var nomPropre = String(nom || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    return boiteFirebasePret().then(function (user) {
+        if (!window.firebase || typeof window.firebase.firestore !== 'function') return null;
+        var db = firebase.firestore();
+        var horloge = firebase.firestore.FieldValue.serverTimestamp();
+        if (user && user.uid && user.email && String(user.email).trim().toLowerCase() === propre) {
+            /* Compte connecté : un document par compte, creeLe conservé. */
+            var ref = db.collection(BOITE_EMAILS_COLLECTION).doc(user.uid);
+            return ref.get().then(function (snap) {
+                var avant = snap && snap.exists ? snap.data() : null;
+                return ref.set({
+                    email: propre,
+                    nom: nomPropre || (avant && avant.nom) || '',
+                    creeLe: avant && avant.creeLe ? avant.creeLe : horloge,
+                    majLe: horloge
+                });
+            });
+        }
+        /* Contact laissé sans compte Google correspondant : entrée publique
+           aléatoire, dédupliquée à la lecture. */
+        var refPub = db.collection(BOITE_EMAILS_COLLECTION).doc('pub_' + boiteNouvelIdentifiant().slice(0, 24));
+        return refPub.set({email: propre, nom: nomPropre, creeLe: horloge, majLe: horloge});
+    }).then(function () { return propre; }).catch(function () { return null; });
+}
+function boiteEnregistrerEmailDepuisRecord(record) {
+    if (!record || ['question', 'feedback', 'profil', 'profilpart'].indexOf(record.type) === -1) return;
+    var technique = record.z_donnees_techniques || {};
+    var email = record.z_email_reponse || record.email || record.google || record['03_compte_gmail'] || technique.email_reponse || '';
+    var nom = record.z_google_nom || record['02_nom_utilisateur'] || record.nom || technique.google_nom || '';
+    if (String(email || '').trim()) boiteEnregistrerEmailUtilisateur(email, nom);
+}
+function boiteChargerRegistreEmails(force) {
+    if (!boiteEstAdmin()) return Promise.resolve([]);
+    if (boiteEmailsRegistreCache && !force && boiteEmailsRegistreCache.length) return Promise.resolve(boiteEmailsRegistreCache);
+    return boiteFirebasePret().then(function (user) {
+        if (!user || !window.firebase || typeof window.firebase.firestore !== 'function') return [];
+        return firebase.firestore().collection(BOITE_EMAILS_COLLECTION).get().then(function (snap) {
+            var out = [];
+            snap.forEach(function (doc) {
+                var data = doc.data() || {};
+                var email = String(data.email || '').trim().toLowerCase();
+                if (boiteEmailValide(email)) out.push({email: email, nom: String(data.nom || '')});
+            });
+            boiteEmailsRegistreCache = out;
+            return out;
+        });
+    }).catch(function () { return boiteEmailsRegistreCache || []; });
+}
+
 function boiteEcrireBoite(record) {
     if (record && record.type === 'emploi') {
         if (BOITE_EMPLOIS_SUSPENDUS) return Promise.reject(new Error('emploi_suspendu'));
@@ -610,7 +670,7 @@ function boiteEcrireBoite(record) {
                 return envoyer(creation, creation ? boiteNouvelIdentifiant() : accuseActuel);
             });
         }
-        return firebase.firestore().collection(collection).add(propre).then(function () { return true; });
+        return firebase.firestore().collection(collection).add(propre).then(function () { boiteEnregistrerEmailDepuisRecord(record); return true; });
     });
 }
 
@@ -3840,7 +3900,7 @@ function boiteEmploiActualiserLangue() {
 }
 
 // Repeindre uniquement le cache déjà autorisé ; ne déclenche aucune lecture.
-document.addEventListener('studyplan:langue', function () {
+if (typeof document !== 'undefined') document.addEventListener('studyplan:langue', function () {
     ['aide', 'feedback'].forEach(function (type) {
         boiteCompteurMots(type);
         boiteImagesTraduire(type);

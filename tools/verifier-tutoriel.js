@@ -78,5 +78,23 @@ attendre('préparation dès la publication', codeTutoriel.includes('tutorielMail
 attendre('reprise des lots dus à l’ouverture', codeTutoriel.includes('tutorielMailDemarrer'));
 attendre('aucun plafond de destinataires', !codeTutoriel.includes('slice(0, 40)'));
 
+
+/* Registre des emails (emails_utilisateurs) et expediteur force. */
+var codeBoite = fs.readFileSync(path.join(root, 'js/pages/boite.js'), 'utf8');
+var codeCompte = fs.readFileSync(path.join(root, 'js/compte.js'), 'utf8');
+var codeAnnonce = fs.readFileSync(path.join(root, 'js/pages/annonce.js'), 'utf8');
+var scriptMail = fs.readFileSync(path.join(root, 'tools/envoi-mail.gs'), 'utf8');
+attendre('collection emails_utilisateurs dans les regles', regles.includes('match /emails_utilisateurs/{cle}'));
+attendre('registre lisible seulement par les admins', /match \/emails_utilisateurs\/\{cle\} \{\s*allow read: if estAdmin\(\);/.test(regles));
+attendre('entrees publiques du registre borness', regles.includes("cle.matches('^pub_[A-Za-z0-9_-]{8,64}$')"));
+attendre('enregistrement a la connexion', codeCompte.includes('boiteEnregistrerEmailUtilisateur(user.email'));
+attendre('enregistrement depuis les envois boite', codeBoite.includes('boiteEnregistrerEmailDepuisRecord(record)'));
+attendre('chargement du registre cote admin', codeBoite.includes('function boiteChargerRegistreEmails'));
+attendre('annonces branchees au registre', codeAnnonce.includes('boiteChargerRegistreEmails(true)'));
+attendre('campagnes branchees au registre', codeTutoriel.includes('boiteEmailsRegistreCache'));
+attendre('expediteur force ibstudyplan dans le script mail', scriptMail.includes("var EXPEDITEUR = 'ibstudyplan@gmail.com';") && scriptMail.includes('replyTo: EXPEDITEUR'));
+attendre('script mail refuse un mauvais compte expediteur', scriptMail.includes("'compte-expediteur'") && scriptMail.includes('Session.getEffectiveUser()'));
+attendre('tous les envois client declarent BOITE_EXPEDITEUR', codeBoite.includes("replyTo: BOITE_EXPEDITEUR") && codeAnnonce.includes('BOITE_EXPEDITEUR') && codeTutoriel.includes('BOITE_EXPEDITEUR'));
+
 console.log('échecs', echecs);
 if (echecs) process.exit(1);

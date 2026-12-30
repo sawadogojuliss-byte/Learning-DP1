@@ -403,6 +403,42 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+
+    /* Registre des adresses mail des utilisateurs : un document par compte
+       connecté (identifiant = UID Firebase, adresse = celle du jeton), ou une
+       entrée publique aléatoire quand un contact est laissé sans compte
+       Google correspondant. Lecture : administrateurs seulement — c'est la
+       liste « tout le monde » utilisée pour les envois d'annonces et de
+       tutoriels. Aucune suppression ; une entrée publique ne se modifie pas. */
+    function registreEmailsValide(data) {
+      return data.keys().hasOnly(['email', 'nom', 'creeLe', 'majLe'])
+        && data.keys().hasAll(['email', 'nom', 'creeLe', 'majLe'])
+        && data.email is string && data.email.size() <= 120
+        && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && data.nom is string && data.nom.size() <= 80;
+    }
+    match /emails_utilisateurs/{cle} {
+      allow read: if estAdmin();
+      allow create: if registreEmailsValide(request.resource.data)
+        && request.resource.data.creeLe == request.time
+        && request.resource.data.majLe == request.time
+        && (
+             /* Compte connecté : sa propre adresse, vérifiée par Firebase. */
+             (request.auth != null && cle == request.auth.uid
+              && request.auth.token.email_verified == true
+              && request.resource.data.email == request.auth.token.email)
+             /* Contact public laissé dans une question, un retour ou un profil. */
+             || cle.matches('^pub_[A-Za-z0-9_-]{8,64}$')
+           );
+      allow update: if request.auth != null && cle == request.auth.uid
+        && request.auth.token.email_verified == true
+        && registreEmailsValide(request.resource.data)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.creeLe == resource.data.creeLe
+        && request.resource.data.majLe == request.time;
+      allow delete: if false;
+    }
+
     /* Comptage agrégé des ouvertures, sans identifiant d'utilisateur.
        La lecture est réservée aux admins. Un client ne peut qu'ajouter 1 ;
        ces compteurs sont approximatifs et ne prouvent pas le visionnage. */

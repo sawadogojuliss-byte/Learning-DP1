@@ -1216,6 +1216,9 @@ function tutorielMailDestinataires() {
         else if (nom && !map[propre].nom) map[propre].nom = String(nom).trim();
     }
     var fusion = typeof boiteListesCache !== 'undefined' ? boiteListesCache : null;
+    if (typeof boiteEmailsRegistreCache !== 'undefined' && boiteEmailsRegistreCache) {
+        boiteEmailsRegistreCache.forEach(function (entree) { ajouter(entree && entree.email, entree && entree.nom); });
+    }
     (fusion && fusion.comptes || []).forEach(function (compte) {
         ajouter(compte && (compte.email || compte.google), compte && compte.nom);
     });
@@ -1295,7 +1298,8 @@ function tutorielMailPreparer() {
         tutorielMailAfficher();
         return Promise.resolve(null);
     }
-    return tutorielMailChargerCampagnes().then(function (campagnes) {
+    var registrePret = typeof boiteChargerRegistreEmails === 'function' ? boiteChargerRegistreEmails(true) : Promise.resolve([]);
+    return registrePret.then(function () { return tutorielMailChargerCampagnes(); }).then(function (campagnes) {
         var nouvelles = tutorielMailVideosNouvelles(campagnes);
         var enCours = null;
         var preparee = null;

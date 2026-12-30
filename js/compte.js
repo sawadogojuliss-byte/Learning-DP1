@@ -2991,6 +2991,7 @@ if (sauve && sauve.sub) {
                 firebase.auth().onAuthStateChanged(function (user) {
                     if (!user || !window.compteSession) return;
                     compteFirebaseEcrire(user, compteNomLie(window.compteSession.sub) || user.displayName || '');
+                    if (typeof boiteEnregistrerEmailUtilisateur === 'function') boiteEnregistrerEmailUtilisateur(user.email || '', user.displayName || '');
                     if (!window.compteRestaurationEnCours && Date.now() < Date.parse('2026-12-16T21:35:00Z') &&
                         user.emailVerified === true && compteEmailCle(user.email) === compteEmailCle(window.compteSession.email) &&
                         localStorage.getItem('studyPlanIB_correctionFlamme18:' + user.uid) === '1' &&
