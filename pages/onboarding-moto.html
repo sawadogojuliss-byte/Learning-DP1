@@ -28,19 +28,19 @@
                     <span style="font-size: 2.5rem;">🏍️</span>
                 </div>
 
-                <h1 class="context-title">Configuration Moto</h1>
-                <p class="context-subtitle">Détails de tes trajets quotidiens</p>
+                <h1 class="context-title" data-i18n="static.d8f8c00ee712">Configuration Moto</h1>
+                <p class="context-subtitle" data-i18n="static.8dbf4f7f1405">Détails de tes trajets quotidiens</p>
 
                 <div style="display: flex; flex-direction: column; gap: 1.5rem; margin: 2rem 0;">
                     <!-- Departure Time -->
                     <div style="background: white; border-radius: 1rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 2px solid #dbeafe; padding: 1.25rem;">
                         <label style="font-size: 0.875rem; font-weight: 500; color: #4b5563; display: flex; align-items: center; margin-bottom: 0.75rem;">
                             <span style="font-size: 1.25rem; margin-right: 0.5rem;">🌅</span>
-                            Heure de départ le matin
+                            <span data-i18n="static.e0436aac3ded">Heure de départ le matin</span>
                         </label>
                         <input type="time" id="motoDepartureInput" value="07:30" onchange="motoDeparture=this.value; updateMotoPrepTime();" style="width: 100%; padding: 0.75rem; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 1rem; font-weight: 600;">
                         <div style="margin-top: 0.75rem; padding: 0.5rem 1rem; background: #eff6ff; border-radius: 0.5rem;">
-                            <p style="font-size: 0.875rem; color: #2563eb;">📋 Préparation dès <span id="motoPrepTime" style="font-weight: 700;">07:00</span></p>
+                            <p style="font-size: 0.875rem; color: #2563eb;"><span data-i18n="static.a7b0d4eac0bb">📋 Préparation dès</span> <span id="motoPrepTime" style="font-weight: 700;">07:00</span></p>
                         </div>
                     </div>
 
@@ -48,11 +48,11 @@
                     <div style="background: white; border-radius: 1rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 2px solid #cffafe; padding: 1.25rem;">
                         <label style="font-size: 0.875rem; font-weight: 500; color: #4b5563; display: flex; align-items: center; margin-bottom: 0.75rem;">
                             <span style="font-size: 1.25rem; margin-right: 0.5rem;">🏫</span>
-                            Durée du trajet aller
+                            <span data-i18n="static.0a31dabbd220">Durée du trajet aller</span>
                         </label>
                         <div style="display: flex; align-items: center; gap: 0.75rem;">
                             <input type="number" id="motoToSchoolInput" value="25" min="5" max="120" onchange="motoToSchool=parseInt(this.value)||5;" style="width: 6rem; padding: 0.75rem; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 1rem; font-weight: 600; text-align: center;">
-                            <span style="color: #6b7280; font-weight: 500;">minutes</span>
+                            <span style="color: #6b7280; font-weight: 500;" data-i18n="static.90e63d85fa1a">minutes</span>
                         </div>
                     </div>
 
@@ -60,7 +60,7 @@
                     <div style="background: white; border-radius: 1rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 2px solid #a7f3d0; padding: 1.25rem;">
                         <label style="font-size: 0.875rem; font-weight: 500; color: #4b5563; display: flex; align-items: center; margin-bottom: 0.75rem;">
                             <span style="font-size: 1.25rem; margin-right: 0.5rem;">🏠</span>
-                            Heure de départ de l'école
+                            <span data-i18n="static.1ef14cdb60d2">Heure de départ de l'école</span>
                         </label>
                         <input type="time" id="motoReturnInput" value="17:00" onchange="motoReturn=this.value;" style="width: 100%; padding: 0.75rem; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 1rem; font-weight: 600;">
                     </div>
@@ -69,18 +69,18 @@
                     <div style="background: white; border-radius: 1rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 2px solid #fef3c7; padding: 1.25rem;">
                         <label style="font-size: 0.875rem; font-weight: 500; color: #4b5563; display: flex; align-items: center; margin-bottom: 0.75rem;">
                             <span style="font-size: 1.25rem; margin-right: 0.5rem;">🏠</span>
-                            Durée du trajet retour
+                            <span data-i18n="static.9be615d48299">Durée du trajet retour</span>
                         </label>
                         <div style="display: flex; align-items: center; gap: 0.75rem;">
                             <input type="number" id="motoFromSchoolInput" value="25" min="5" max="120" onchange="motoFromSchool=parseInt(this.value)||5;" style="width: 6rem; padding: 0.75rem; border: 2px solid #e5e7eb; border-radius: 0.75rem; font-size: 1rem; font-weight: 600; text-align: center;">
-                            <span style="color: #6b7280; font-weight: 500;">minutes</span>
+                            <span style="color: #6b7280; font-weight: 500;" data-i18n="static.90e63d85fa1a">minutes</span>
                         </div>
                     </div>
                 </div>
 
                 <div class="context-buttons">
-                    <button class="btn-continue" onclick="saveMotoConfig()">Continuer →</button>
-                    <button class="btn-back" onclick="hideMotoConfig()">← Retour</button>
+                    <button class="btn-continue" onclick="saveMotoConfig()" data-i18n="static.1a4c7fa1beae">Continuer →</button>
+                    <button class="btn-back" onclick="hideMotoConfig()" data-i18n="static.de0fc125772a">← Retour</button>
                 </div>
             </div>
         </div>

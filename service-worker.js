@@ -1,6 +1,6 @@
 /* Coquille hors-ligne : uniquement fichiers publics, jamais les comptes,
    les messages, les documents importés ni les bibliothèques audio/OCR. */
-const VERSION = '20261221p';
+const VERSION = '20261230mail100parjour';
 const CACHE = 'study-plan-coquille-' + VERSION;
 const FICHIERS = [
     "index.html",
@@ -18,6 +18,7 @@ const FICHIERS = [
     "css/pages/emplois-atelier.css",
     "css/pages/admin-atelier.css",
     "css/pages/focus-parametres.css",
+    "css/pages/parametres.css",
     "css/compte.css",
     "css/accessibilite.css",
     "css/design.css",
@@ -25,6 +26,7 @@ const FICHIERS = [
     "css/accueil.css",
     "css/panneaux.css",
     "css/menu.css",
+    "css/pages/tutoriel-suppression-admin.css",
     "js/accessibilite.js",
     "images/logo.png",
     "app.webmanifest",
@@ -76,6 +78,7 @@ const FICHIERS = [
     "js/pages/navigation.js",
     "js/pages/planning-edition.js",
     "js/pages/suppressions.js",
+    "js/pages/soutien-en.js",
     "js/pages/soutien.js",
     "js/pages/exercices.js",
     "js/pages/devoirs.js",
@@ -94,8 +97,13 @@ const FICHIERS = [
     "js/pages/langue.js",
     "js/pages/boite.js",
     "js/pages/annonce.js",
+    "js/pages/tutoriel-suppression-admin.js",
+    "js/services/tutoriel-decors.js",
+    "js/services/tutoriel-mail-preparation.js",
     "js/pages/tutoriel.js",
     "js/pages/statistiques.js",
+    "js/pages/i18n.js",
+    "js/pages/parametres.js",
     "js/pages/minuteur-compteurs.js",
     "js/pages/pomodoro-page.js",
     "js/pages/pomodoro-parametres.js"

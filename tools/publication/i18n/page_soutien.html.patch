@@ -1,0 +1,66 @@
+--- a/pages/soutien.html
++++ b/pages/soutien.html
+@@ -3,44 +3,44 @@
+     <header class="study-topbar">
+         <div class="study-topbar-inner">
+             <button type="button" class="study-back" onclick="memoireRetour()" aria-label="Revenir à la page précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+-            <div class="study-topbar-brand"><span class="study-topbar-logo"><img src="images/logo.png" alt="Logo Studyplan" width="42" height="42"></span><span><strong>Studyplan</strong><small>MON ESPACE D’ÉTUDE</small></span></div>
++            <div class="study-topbar-brand"><span class="study-topbar-logo"><img src="images/logo.png" alt="Logo Studyplan" width="42" height="42"></span><span><strong>Studyplan</strong><small data-i18n="public.34ce0e0a6563">MON ESPACE D’ÉTUDE</small></span></div>
+             <span class="study-topbar-note">Un pas à la fois <span aria-hidden="true">✦</span></span>
+         </div>
+     </header>
+     <main class="care-content">
+         <div class="care-hero">
+-        <div class="study-page-title care-page-title"><div><span class="care-kicker">TON ESPACE STUDYPLAN</span><h2>Soutien <em>&amp; Humeur</em></h2><p>Un moment pour prendre soin de toi.</p></div><span class="care-title-icon" aria-hidden="true">♡</span></div>
++        <div class="study-page-title care-page-title"><div><span class="care-kicker" data-i18n="public.31248d36e119">TON ESPACE STUDYPLAN</span><h2>Soutien <em>&amp; Humeur</em></h2><p data-i18n="public.eacde15adf7e">Un moment pour prendre soin de toi.</p></div><span class="care-title-icon" aria-hidden="true">♡</span></div>
+         <section class="care-intro care-intro-soutien" aria-label="Bienvenue">
+             <div class="care-intro-art" aria-hidden="true"><span>♡</span></div>
+-            <div class="care-intro-copy"><p class="care-intro-eyebrow" id="soutienDate"></p><h3 id="soutienGreet"></h3><p>Prends soin de toi autant que de tes révisions. Chaque petit pas compte.</p></div>
++            <div class="care-intro-copy"><p class="care-intro-eyebrow" id="soutienDate"></p><h3 id="soutienGreet"></h3><p data-i18n="public.1a934c7c5eeb">Prends soin de toi autant que de tes révisions. Chaque petit pas compte.</p></div>
+         </section>
+         </div>
+         <div class="care-layout">
+         <div class="care-primary">
+         <section class="care-card care-moods" aria-labelledby="humeurTitre">
+-            <div class="care-card-heading"><div><span class="care-mood-kicker">UN INSTANT POUR TOI</span><h3 id="humeurTitre">Comment tu te sens ?</h3><p>Choisis l’humeur qui te ressemble en ce moment.</p></div></div>
++            <div class="care-card-heading"><div><span class="care-mood-kicker" data-i18n="public.e6803dab196b">UN INSTANT POUR TOI</span><h3 id="humeurTitre" data-i18n="public.c676c24caf35">Comment tu te sens ?</h3><p data-i18n="public.7a9454a8471c">Choisis l’humeur qui te ressemble en ce moment.</p></div></div>
+             <div id="moodGrid" class="care-mood-grid" role="group" aria-label="Choisir mon humeur">
+-                <button type="button" class="mood-btn" onclick="selectMood('motive')" data-mood="motive" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">🔥</span><span class="care-mood-label">Super motivé</span></button>
+-                <button type="button" class="mood-btn" onclick="selectMood('bien')" data-mood="bien" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">😊</span><span class="care-mood-label">Je vais bien</span></button>
+-                <button type="button" class="mood-btn" onclick="selectMood('fatigue')" data-mood="fatigue" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">😴</span><span class="care-mood-label">Fatigué(e)</span></button>
+-                <button type="button" class="mood-btn" onclick="selectMood('stresse')" data-mood="stresse" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">😰</span><span class="care-mood-label">Stressé(e)</span></button>
+-                <button type="button" class="mood-btn" onclick="selectMood('mauvaisnote')" data-mood="mauvaisnote" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">📉</span><span class="care-mood-label">Mauvaise note</span></button>
+-                <button type="button" class="mood-btn" onclick="selectMood('perdu')" data-mood="perdu" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">😕</span><span class="care-mood-label">Perdu(e)</span></button>
+-                <button type="button" class="mood-btn" onclick="selectMood('anxieux')" data-mood="anxieux" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">😟</span><span class="care-mood-label">Anxieux(se)</span></button>
+-                <button type="button" class="mood-btn" onclick="selectMood('decourage')" data-mood="decourage" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">😞</span><span class="care-mood-label">Découragé(e)</span></button>
+-                <button type="button" class="mood-btn" onclick="selectMood('depasse')" data-mood="depasse" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">🤯</span><span class="care-mood-label">Dépassé(e)</span></button>
+-                <button type="button" class="mood-btn" onclick="selectMood('fier')" data-mood="fier" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">🏆</span><span class="care-mood-label">Fier/Fière</span></button>
+-                <button type="button" class="mood-btn" onclick="selectMood('ennuye')" data-mood="ennuye" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">😑</span><span class="care-mood-label">Ennuyé(e)</span></button>
+-                <button type="button" class="mood-btn" onclick="selectMood('neutre')" data-mood="neutre" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">😐</span><span class="care-mood-label">Neutre</span></button>
++                <button type="button" class="mood-btn" onclick="selectMood('motive')" data-mood="motive" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">🔥</span><span class="care-mood-label" data-i18n="public.e0c8314d64cf">Super motivé</span></button>
++                <button type="button" class="mood-btn" onclick="selectMood('bien')" data-mood="bien" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">😊</span><span class="care-mood-label" data-i18n="public.04169eed6caa">Je vais bien</span></button>
++                <button type="button" class="mood-btn" onclick="selectMood('fatigue')" data-mood="fatigue" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">😴</span><span class="care-mood-label" data-i18n="public.dfab5e20eeea">Fatigué(e)</span></button>
++                <button type="button" class="mood-btn" onclick="selectMood('stresse')" data-mood="stresse" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">😰</span><span class="care-mood-label" data-i18n="public.ea88944683d0">Stressé(e)</span></button>
++                <button type="button" class="mood-btn" onclick="selectMood('mauvaisnote')" data-mood="mauvaisnote" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">📉</span><span class="care-mood-label" data-i18n="public.ae175f7002dd">Mauvaise note</span></button>
++                <button type="button" class="mood-btn" onclick="selectMood('perdu')" data-mood="perdu" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">😕</span><span class="care-mood-label" data-i18n="public.bd365b35f502">Perdu(e)</span></button>
++                <button type="button" class="mood-btn" onclick="selectMood('anxieux')" data-mood="anxieux" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">😟</span><span class="care-mood-label" data-i18n="public.94de1075a6b4">Anxieux(se)</span></button>
++                <button type="button" class="mood-btn" onclick="selectMood('decourage')" data-mood="decourage" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">😞</span><span class="care-mood-label" data-i18n="public.77c4521823de">Découragé(e)</span></button>
++                <button type="button" class="mood-btn" onclick="selectMood('depasse')" data-mood="depasse" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">🤯</span><span class="care-mood-label" data-i18n="public.57d2b6e2d146">Dépassé(e)</span></button>
++                <button type="button" class="mood-btn" onclick="selectMood('fier')" data-mood="fier" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">🏆</span><span class="care-mood-label" data-i18n="public.dd66cd9c7ee7">Fier/Fière</span></button>
++                <button type="button" class="mood-btn" onclick="selectMood('ennuye')" data-mood="ennuye" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">😑</span><span class="care-mood-label" data-i18n="public.822ea133ed59">Ennuyé(e)</span></button>
++                <button type="button" class="mood-btn" onclick="selectMood('neutre')" data-mood="neutre" aria-pressed="false"><span class="care-mood-emoji" aria-hidden="true">😐</span><span class="care-mood-label" data-i18n="public.96e51fc3ced9">Neutre</span></button>
+             </div>
+         </section>
+-        <div id="soutienVide" class="care-empty"><span class="care-empty-icon" aria-hidden="true">✦</span><div><strong>Un espace rien que pour toi</strong><p>Choisis une humeur pour découvrir des conseils et une citation adaptés.</p></div></div>
++        <div id="soutienVide" class="care-empty"><span class="care-empty-icon" aria-hidden="true">✦</span><div><strong data-i18n="public.b841caad9ae5">Un espace rien que pour toi</strong><p data-i18n="public.12feb14450b4">Choisis une humeur pour découvrir des conseils et une citation adaptés.</p></div></div>
+         <p id="soutienAnnonce" role="status" aria-live="polite" class="care-sr-only"></p>
+         <div id="encouragementSection" style="display:none;">
+             <div id="encouragementCard" class="encour-card"></div>
+-            <div id="moodTips" class="care-card care-tips"><div class="care-card-heading"><span class="care-card-icon" aria-hidden="true">✧</span><div><h3>Conseils pour toi</h3><p>Des idées pour avancer à ton rythme.</p></div></div><div id="moodTipsList"></div></div>
++            <div id="moodTips" class="care-card care-tips"><div class="care-card-heading"><span class="care-card-icon" aria-hidden="true">✧</span><div><h3 data-i18n="public.38df59ee8e8b">Conseils pour toi</h3><p data-i18n="public.472edbd129b5">Des idées pour avancer à ton rythme.</p></div></div><div id="moodTipsList"></div></div>
+             <div id="quoteCard" class="care-quote"><span class="care-quote-mark" aria-hidden="true">“</span><p id="quoteText"></p><p id="quoteAuthor"></p></div>
+-            <div class="care-actions"><button type="button" class="care-button care-button-secondary" onclick="selectMood(null)">Changer d’humeur</button><button type="button" class="care-button care-button-primary" onclick="navigateTo('planning')">Mon planning <span aria-hidden="true">↗</span></button></div>
++            <div class="care-actions"><button type="button" class="care-button care-button-secondary" onclick="selectMood(null)" data-i18n="public.988eba8f5230">Changer d’humeur</button><button type="button" class="care-button care-button-primary" onclick="navigateTo('planning')">Mon planning <span aria-hidden="true">↗</span></button></div>
+         </div>
+         </div>
+         </div>

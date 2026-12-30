@@ -1,0 +1,40 @@
+--- a/js/pages/onboarding-travaux.js
++++ b/js/pages/onboarding-travaux.js
+@@ -330,7 +330,7 @@
+ }
+ 
+ function eeBarre(pourcent) {
+-    return '<div class="eeia-progress" role="progressbar" aria-label="Avancement du plan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pourcent + '"><span style="width:' + pourcent + '%"></span></div>';
++    return '<div class="eeia-progress" role="progressbar" aria-label="' + eeEchap(eeTr('ee.planProgress', 'Avancement du plan')) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pourcent + '"><span style="width:' + pourcent + '%"></span></div>';
+ }
+ 
+ function eeBoutonChoix(label, actif, accent, wash, action) {
+@@ -655,18 +655,22 @@
+     }, 20000);
+ }
+ 
+-// Repeindre les libellés sans perdre les parties en cours de saisie.
+-if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('studyplan:langue', function () {
+-    var panel = document.getElementById('panelEEia');
++// Un rafraîchissement de fond, comme une bascule de langue, ne doit pas effacer les saisies.
++function eeRendreAvecBrouillons(sansSuivi) {
+     var body = document.getElementById('eeiaBody');
+-    if (!panel || !panel.classList.contains('active') || !body || eeModalOuvert) return;
++    if (!body) return;
+     var brouillons = {};
+     var actif = document.activeElement;
+     var actifId = actif && body.contains(actif) ? actif.id : '';
+     var selection = actifId && typeof actif.selectionStart === 'number' ? [actif.selectionStart, actif.selectionEnd] : null;
+     body.querySelectorAll('input[id^="eeIn-"]').forEach(function (champ) { brouillons[champ.id] = champ.value; });
+-    renderEEia(true);
++    renderEEia(sansSuivi);
+     Object.keys(brouillons).forEach(function (id) { var champ = document.getElementById(id); if (champ) champ.value = brouillons[id]; });
+     var nouveau = actifId && document.getElementById(actifId);
+-    if (nouveau) { nouveau.focus(); if (selection && nouveau.setSelectionRange) nouveau.setSelectionRange(selection[0], selection[1]); }
++    if (nouveau && !eeModalOuvert) { nouveau.focus({preventScroll:true}); if (selection && nouveau.setSelectionRange) nouveau.setSelectionRange(selection[0], selection[1]); }
++}
++if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('studyplan:langue', function () {
++    var panel = document.getElementById('panelEEia');
++    if (!panel || !panel.classList.contains('active') || eeModalOuvert) return;
++    eeRendreAvecBrouillons(true);
+ });

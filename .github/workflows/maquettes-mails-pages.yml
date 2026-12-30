@@ -1,0 +1,61 @@
+name: Galerie des maquettes de mails
+on:
+  push:
+    branches: [arena/c81be227-learning-dp1]
+permissions:
+  contents: read
+  deployments: read
+  pages: write
+  id-token: write
+concurrency:
+  group: publication-pages
+  cancel-in-progress: false
+jobs:
+  publier:
+    if: contains(github.event.head_commit.message, '[publication-galerie-mails]')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: https://sawadogojuliss-byte.github.io/Learning-DP1/maquettes-mails/
+    steps:
+      - name: Vérifier le dernier déploiement réussi
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          dernier=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=30" --jq '.[] | [.id, .sha] | @tsv' | while read -r id sha; do
+            etat=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '.[0].state // ""')
+            if [ "$etat" = success ]; then echo "$sha"; break; fi
+          done)
+          test "$dernier" = 'e97ef36e9187c98d58c71ad8b2d19da7424b4a16' || { echo 'La page publiée a changé : publication annulée.'; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: 046df177be4435e33e68d38492a8e8a35ed5b493
+          path: version-publiee
+      - uses: actions/checkout@v4
+        with:
+          ref: 61314bea7e3a08a536715e0f9df242f6c3cfe995
+          path: source-essai
+      - uses: actions/checkout@v4
+        with:
+          path: galerie
+      - name: Reconstruire le site publié et ajouter la galerie
+        run: |
+          set -eu
+          mkdir site
+          cd version-publiee
+          cp index.html 404.html conditions.html confidentialite.html app.webmanifest service-worker.js style_v*.css .nojekyll ../site/
+          cp -R audio css data fonts images js lib pages ../site/
+          cd ..
+          node source-essai/tools/essai-tutoriel-isole/generer-page.cjs site/planningtest
+          test ! -e site/maquettes-mails
+          mkdir site/maquettes-mails
+          cp galerie/livrables/galerie-maquettes-mails.html site/maquettes-mails/index.html
+          test -s site/index.html
+          test -s site/planningtest/index.html
+          test -s site/maquettes-mails/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4

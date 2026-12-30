@@ -1,0 +1,138 @@
+rules_version = '2';
+// Prototype fictif : la liste et l’époque sont gérées hors client, jamais en production.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function roles() { return /databases/$(database)/documents/config_roles_demo/etat; }
+    function gardeRoles() { return /databases/$(database)/documents/config_roles_demo/garde; }
+    function epoque() { return get(roles()).data.epoque; }
+    function admin() { return request.auth != null && request.auth.token.email_verified == true
+      && request.auth.token.firebase.sign_in_provider == 'google.com'
+      && exists(roles()) && get(roles()).data.epoque is int && get(roles()).data.epoque > 0
+      && exists(gardeRoles()) && get(gardeRoles()).data.epoque == get(roles()).data.epoque
+      && request.auth.uid in get(roles()).data.actifs && get(roles()).data.actifs[request.auth.uid] == true; }
+    function voteNouveau(v,g) { return !exists(vote(v,g,request.auth.uid)) || get(vote(v,g,request.auth.uid)).data.epoque != epoque(); }
+    function voteApres(v,g) { return existsAfter(vote(v,g,request.auth.uid)) && getAfter(vote(v,g,request.auth.uid)).data == {'confirme':true,'epoque':epoque()}; }
+    match /config_roles_demo/{id} { allow get: if id == 'etat' && admin(); allow list, write: if false; }
+    function video(v) { return /databases/$(database)/documents/videos_generations_demo/$(v); }
+    function generation(v,g) { return /databases/$(database)/documents/videos_generations_demo/$(v)/generations/$(g); }
+    function demande(v,g) { return /databases/$(database)/documents/videos_generations_demo/$(v)/generations/$(g)/demande/etat; }
+    function vote(v,g,u) { return /databases/$(database)/documents/videos_generations_demo/$(v)/generations/$(g)/votes/$(u); }
+    function retrait(v) { return /databases/$(database)/documents/retraits_generations_demo/$(v); }
+    function evenement(v) { return /databases/$(database)/documents/evenements_generations_demo/$(v); }
+    function horloge(u) { return /databases/$(database)/documents/horloges_roles_demo/$(u); }
+    function deux(n) { return n < 10 ? '0' + string(n) : string(n); }
+    function trois(n) { return n < 10 ? '00' + string(n) : (n < 100 ? '0' + string(n) : string(n)); }
+    function iso(t) { return string(t.year()) + '-' + deux(t.month()) + '-' + deux(t.day())
+      + 'T' + deux(t.hours()) + ':' + deux(t.minutes()) + ':' + deux(t.seconds() % 60)
+      + '.' + trois(t.toMillis() % 1000) + 'Z'; }
+    function retraitValide(v,g) {
+      return courante(v,g) && existsAfter(retrait(v))
+        && getAfter(retrait(v)).data == {'generation':get(video(v)).data.generation,'retire':true}
+        && exists(horloge(request.auth.uid)) && get(horloge(request.auth.uid)).data.at is timestamp
+        && get(horloge(request.auth.uid)).data.at <= request.time
+        && get(horloge(request.auth.uid)).data.at >= request.time - duration.value(30,'s')
+        && iso(get(horloge(request.auth.uid)).data.at) > get(video(v)).data.versionAt
+        && existsAfter(evenement(v)) && getAfter(evenement(v)).data ==
+          {'generation':get(video(v)).data.generation,'type':'tutoriel','id':v,
+           'at':iso(get(horloge(request.auth.uid)).data.at),
+           'publie':0,'retire':1,'titre':'','url':''};
+    }
+    match /horloges_roles_demo/{uid} {
+      allow get: if admin() && request.auth.uid == uid;
+      allow list, delete: if false;
+      allow create, update: if admin() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['at']) && request.resource.data.keys().hasAll(['at'])
+        && request.resource.data.at == request.time;
+    }
+    function champsVideo(d) { return d.keys().hasAll(['generation','titre','versionAt']) && d.keys().hasOnly(['generation','titre','versionAt'])
+      && d.generation is int && d.generation > 0 && d.generation <= 1000000
+      && d.titre is string && d.titre.size() > 0 && d.titre.size() <= 200
+      && d.versionAt is string && d.versionAt.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$'); }
+    function versionApres(v,g,d) { return existsAfter(generation(v,g))
+      && getAfter(generation(v,g)).data == d; }
+    function courante(v,g) { return exists(video(v)) && existsAfter(video(v))
+      && string(get(video(v)).data.generation) == g
+      && string(getAfter(video(v)).data.generation) == g; }
+    function troisiemeVote(v,g) {
+      // Appelé uniquement pour une création de retrait : ce document n'existe
+      // donc pas avant l'opération. L'événement doit aussi être nouveau.
+      return courante(v,g) && !exists(evenement(v))
+        && exists(demande(v,g)) && get(demande(v,g)).data.epoque == epoque() && get(demande(v,g)).data.compteur == 2
+        && existsAfter(demande(v,g)) && getAfter(demande(v,g)).data.epoque == epoque() && getAfter(demande(v,g)).data.compteur == 3
+        && voteNouveau(v,g) && voteApres(v,g);
+    }
+    match /retraits_generations_demo/{v} {
+      allow get: if admin();
+      allow list: if false;
+      // Le nouvel événement est obligatoire. Sa propre règle vérifie la forme,
+      // l'horloge et le retrait ; aucune écriture existante ne peut le remplacer.
+      allow create: if admin() && request.resource.data.generation is int
+        && troisiemeVote(v,string(request.resource.data.generation))
+        && existsAfter(evenement(v));
+      allow update, delete: if false;
+    }
+    match /evenements_generations_demo/{v} {
+      allow read: if true;
+      // Exiger un retrait NOUVEAU lie cet événement à la règle de création
+      // ci-dessus, qui vérifie le troisième vote et le compteur atomiquement.
+      allow create: if admin() && request.resource.data.generation is int
+        && !exists(retrait(v))
+        && retraitValide(v,string(request.resource.data.generation));
+      allow update, delete: if false;
+    }
+    match /videos_generations_demo/{v} {
+      allow get: if admin();
+      allow list: if false;
+      allow create: if admin() && champsVideo(request.resource.data)
+        && request.resource.data.generation == 1 && !exists(generation(v,'1'))
+        && versionApres(v,'1',request.resource.data);
+      allow update: if admin() && champsVideo(request.resource.data) && !exists(retrait(v))
+        && !existsAfter(retrait(v)) && request.resource.data.generation == resource.data.generation + 1
+        && request.resource.data.versionAt > resource.data.versionAt
+        && !exists(generation(v,string(request.resource.data.generation)))
+        && versionApres(v,string(request.resource.data.generation),request.resource.data);
+      allow delete: if false;
+      match /generations/{g} {
+        allow get: if admin();
+        allow list: if false;
+        allow create: if admin() && champsVideo(request.resource.data)
+          && g == string(request.resource.data.generation)
+          && existsAfter(video(v)) && getAfter(video(v)).data == request.resource.data
+          && (exists(video(v)) ? request.resource.data.generation == get(video(v)).data.generation + 1
+            : request.resource.data.generation == 1);
+        allow update, delete: if false;
+        match /demande/{id} {
+          allow get: if admin() && id == 'etat';
+          allow list: if false;
+          allow create, update: if admin() && id == 'etat' && courante(v,g) && !exists(retrait(v))
+            && (request.resource.data.compteur == 3 ? retraitValide(v,g) : !existsAfter(retrait(v)))
+            && request.resource.data.keys().hasOnly(['compteur','epoque'])
+            && request.resource.data.keys().hasAll(['compteur','epoque'])
+            && request.resource.data.epoque == epoque()
+            && request.resource.data.compteur is int
+            && (resource == null || resource.data.epoque != epoque() ? request.resource.data.compteur == 1
+              : resource.data.compteur >= 1 && resource.data.compteur < 3
+                && request.resource.data.compteur == resource.data.compteur + 1)
+            && voteNouveau(v,g) && voteApres(v,g);
+          allow delete: if false;
+        }
+        match /votes/{uid} {
+          allow get: if admin() && request.auth.uid == uid;
+          allow list: if false;
+          allow create, update: if admin() && request.auth.uid == uid && courante(v,g)
+            && (resource == null || resource.data.epoque != epoque())
+            && request.resource.data == {'confirme':true,'epoque':epoque()}
+            && existsAfter(demande(v,g))
+            && (exists(demande(v,g))
+              ? (get(demande(v,g)).data.epoque != epoque()
+                  ? getAfter(demande(v,g)).data.compteur == 1
+                  : get(demande(v,g)).data.compteur < 3
+                    && getAfter(demande(v,g)).data.compteur == get(demande(v,g)).data.compteur + 1)
+              : getAfter(demande(v,g)).data.compteur == 1)
+            && getAfter(demande(v,g)).data.epoque == epoque();
+          allow delete: if false;
+        }
+      }
+    }
+  }
+}

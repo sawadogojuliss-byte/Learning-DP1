@@ -1,0 +1,40 @@
+name: Essais Firestore de démonstration isolés
+on:
+  push:
+    branches:
+      - arena/c81be227-learning-dp1
+permissions:
+  contents: read
+jobs:
+  essais:
+    if: contains(github.event.head_commit.message, '[essai-firestore-demo-v4]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Exécuter trois scénarios fictifs sans déploiement
+        shell: bash
+        run: |
+          set -euo pipefail
+          dossier=$(mktemp -d)
+          trap 'rm -rf -- "$dossier"' EXIT
+          unzip -tq livrables/essais-firebase-officiels-v4-NE-PAS-PUBLIER.zip
+          unzip -q livrables/essais-firebase-officiels-v4-NE-PAS-PUBLIER.zip -d "$dossier"
+          cd "$dossier"
+          if bash tools/tests-firestore/experiences/executer-tests-nouveaux-officiels.sh livrables/regles-firestore-PROPOSITION-NE-PAS-PUBLIER.rules > "$dossier/resultat.log" 2>&1; then
+            tail -n 30 "$dossier/resultat.log"
+          else
+            cat "$dossier/resultat.log"
+            message=$(tail -n 60 "$dossier/resultat.log" | tr -d '\r' | sed 's/%/%25/g' | paste -sd '|' - | cut -c1-10000)
+            printf '::error title=Diagnostic des essais fictifs::%s\n' "$message"
+            exit 1
+          fi

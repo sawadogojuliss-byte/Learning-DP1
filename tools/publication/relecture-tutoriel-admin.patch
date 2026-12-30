@@ -1,0 +1,217 @@
+--- a/index.html
++++ b/index.html
+@@ -126,8 +126,8 @@
+         <div class="boot-jauge" id="boot-jauge" role="progressbar" aria-label="Chargement de Studyplan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="6"><i id="boot-jauge-fill"></i></div>
+         <p class="boot-mot">Chargement de Studyplan…</p>
+     </div>
+-<script defer src="js/registre.js?v=p-tutoriel-edition-10"></script>
+-    <script defer src="js/boot.js?v=p-tutoriel-edition-10"></script>
++<script defer src="js/registre.js?v=p-tutoriel-relecture-12"></script>
++    <script defer src="js/boot.js?v=p-tutoriel-relecture-12"></script>
+     <script defer src="js/accessibilite.js?v=p-tutoriel-elegance-06"></script>
+ </body>
+ </html>
+--- a/js/boot.js
++++ b/js/boot.js
+@@ -23,7 +23,7 @@
+         }
+     }
+ 
+-var version = 'p-tutoriel-edition-10';
++var version = 'p-tutoriel-relecture-12';
+ 
+     /* ── Le site se met à jour tout seul ──────────────────────────────
+        Un navigateur garde volontiers l'ancienne page : sans cela, un
+--- a/js/pages/tutoriel.js
++++ b/js/pages/tutoriel.js
+@@ -676,7 +676,80 @@
+     });
+ }
+ 
++/* Relecture locale : aucune donnée n'est envoyée à un service externe. */
++var tutorielRelectureEnCours = false;
++function tutorielRelire(champs, action) {
++    if (tutorielRelectureEnCours) return Promise.resolve(null);
++    var disponibles = typeof langueLocale === 'function' && tutorielBilingue('fr', 'en') === 'fr';
++    var valeurs = champs.map(function (c) { return { nom: c.nom, texte: c.texte }; });
++    function analyser() {
++        return valeurs.map(function (c) {
++            if (!disponibles) return [];
++            try { return (langueLocale(c.texte) || []).filter(function (e) { return Number.isInteger(e.debut) && Number.isInteger(e.fin) && e.debut >= 0 && e.fin > e.debut && e.fin <= c.texte.length; }); }
++            catch (e) { disponibles = false; return []; }
++        });
++    }
++    var erreurs = analyser();
++    if (disponibles && !erreurs.some(function (l) { return l.length; })) return Promise.resolve(valeurs);
++    if (typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) {
++        tutorielDire(tutorielBilingue('Relecture indisponible sur ce navigateur.', 'Proofreading is unavailable in this browser.'), true);
++        return Promise.resolve(null);
++    }
++    tutorielRelectureEnCours = true;
++    return new Promise(function (resolve) {
++        var retour = document.activeElement, d = document.createElement('dialog');
++        d.className = 'tuto-relecture'; d.setAttribute('aria-labelledby', 'tuto-relecture-titre');
++        d.innerHTML = '<div class="tuto-relecture-contenu"><span class="tuto-relecture-sur">✦ ' + tutorielBilingue('UNE DERNIÈRE RELECTURE', 'ONE LAST REVIEW') + '</span><h2 id="tuto-relecture-titre">' + tutorielBilingue('Avant de continuer', 'Before you continue') + '</h2><p class="tuto-relecture-intro"></p><div class="tuto-relecture-champs"></div><p class="tuto-relecture-note">' + tutorielBilingue('Vérification locale, limitée et sans envoi du texte à un service externe. Les suggestions peuvent se tromper.', 'Limited local check; your text is not sent to an external service. Suggestions can be wrong.') + '</p><div class="tuto-relecture-actions"><button type="button" class="tuto-relecture-retour">' + tutorielBilingue('Revenir au texte', 'Back to text') + '</button><button type="button" class="tuto-relecture-continuer"></button></div></div>';
++        document.body.appendChild(d);
++        function fermer(resultat) { d.close(); d.remove(); tutorielRelectureEnCours = false; if (retour && retour.isConnected) retour.focus(); resolve(resultat); }
++        function afficher() {
++            erreurs = analyser();
++            var nb = erreurs.reduce(function (n, list) { return n + list.length; }, 0);
++            d.querySelector('.tuto-relecture-intro').textContent = !disponibles ? tutorielBilingue('La vérification automatique est indisponible. Tu peux relire et continuer.', 'Automatic checking is unavailable. You can review and continue.') : nb ? tutorielBilingue('Des passages méritent peut-être ton attention. Choisis une suggestion ou garde ton texte.', 'Some passages may need attention. Choose a suggestion or keep your text.') : tutorielBilingue('Aucune autre faute détectée. Relis une dernière fois avant de continuer.', 'No further issues found. Review once more before continuing.');
++            var corps = d.querySelector('.tuto-relecture-champs'); corps.textContent = '';
++            valeurs.forEach(function (champ, ci) {
++                var bloc = document.createElement('section'), titre = document.createElement('h3'), texte = document.createElement('p');
++                titre.textContent = champ.nom; texte.className = 'tuto-relecture-texte'; bloc.appendChild(titre);
++                var curseur = 0;
++                erreurs[ci].forEach(function (e, ei) {
++                    if (e.debut < curseur) return;
++                    texte.appendChild(document.createTextNode(champ.texte.slice(curseur, e.debut)));
++                    var marque = document.createElement('span'); marque.className = 'tuto-relecture-souligne'; marque.textContent = champ.texte.slice(e.debut, e.fin); texte.appendChild(marque); curseur = e.fin;
++                });
++                texte.appendChild(document.createTextNode(champ.texte.slice(curseur))); bloc.appendChild(texte);
++                erreurs[ci].forEach(function (e) {
++                    var choix = document.createElement('div'); choix.className = 'tuto-relecture-suggestion';
++                    var message = document.createElement('span'); message.textContent = champ.texte.slice(e.debut, e.fin) + ' · ' + String(e.message || tutorielBilingue('Suggestion', 'Suggestion')); choix.appendChild(message);
++                    (Array.isArray(e.suggestions) ? e.suggestions : []).slice(0, 3).forEach(function (remplacement) {
++                        var bouton = document.createElement('button'); bouton.type = 'button'; bouton.textContent = String(remplacement);
++                        bouton.onclick = function () { var suivant = champ.texte.slice(0, e.debut) + remplacement + champ.texte.slice(e.fin); if (tutorielTitreValide(suivant)) { champ.texte = suivant; afficher(); } };
++                        choix.appendChild(bouton);
++                    });
++                    bloc.appendChild(choix);
++                });
++                corps.appendChild(bloc);
++            });
++            d.querySelector('.tuto-relecture-continuer').textContent = nb ? (action === 'publier' ? tutorielBilingue('Publier quand même', 'Publish anyway') : tutorielBilingue('Enregistrer quand même', 'Save anyway')) : (action === 'publier' ? tutorielBilingue('Continuer la publication', 'Continue publishing') : tutorielBilingue('Continuer', 'Continue'));
++        }
++        d.querySelector('.tuto-relecture-retour').onclick = function () { fermer(null); };
++        d.querySelector('.tuto-relecture-continuer').onclick = function () { fermer(valeurs); };
++        d.addEventListener('cancel', function (e) { e.preventDefault(); fermer(null); });
++        afficher(); d.showModal(); d.querySelector('.tuto-relecture-retour').focus();
++    });
++}
+ function tutorielPublier() {
++    if (!tutorielEstAdmin() || tutorielPublicationEnCours || tutorielRelectureEnCours) return;
++    var section = document.getElementById('tutorielSection'), titre = document.getElementById('tutorielTitre'), lien = document.getElementById('tutorielLien');
++    if (!section || !titre || !tutorielTitreValide(section.value) || !tutorielPeutPublier(titre.value, lien ? lien.value : '', tutorielFichier)) { tutorielPublierSansRelecture(); return; }
++    var originalSection = section.value, originalTitre = titre.value, originalLien = lien && lien.value, fichier = tutorielFichier, drive = tutorielDriveSelection;
++    tutorielRelire([{nom:tutorielBilingue('Section','Section'),texte:tutorielTitrePropre(section.value)},{nom:tutorielBilingue('Titre de la vidéo','Video title'),texte:tutorielTitrePropre(titre.value)}], 'publier').then(function (resultat) {
++        if (!resultat || !tutorielEstAdmin()) return;
++        if (section.value !== originalSection || titre.value !== originalTitre || (lien && lien.value !== originalLien) || fichier !== tutorielFichier || drive !== tutorielDriveSelection) { tutorielDire(tutorielBilingue('Le formulaire a changé. Vérifie-le à nouveau.', 'The form changed. Please review it again.'), true); return; }
++        section.value = resultat[0].texte; titre.value = resultat[1].texte;
++        tutorielPublierSansRelecture();
++    });
++}
++function tutorielPublierSansRelecture() {
+     if (!tutorielEstAdmin() || tutorielPublicationEnCours) return;
+     var sectionEl = document.getElementById('tutorielSection');
+     var section = tutorielTitrePropre(sectionEl ? sectionEl.value : '');
+@@ -731,7 +804,7 @@
+     var retour = document.activeElement, d = document.createElement('dialog');
+     d.className = 'tuto-edit-dialog';
+     d.setAttribute('aria-labelledby', 'tuto-edit-titre');
+-    d.innerHTML = '<form class="tuto-edit-form"><h2 id="tuto-edit-titre">' + tutorielBilingue('Modifier le titre', 'Edit title') + '</h2><label for="tuto-edit-champ">' + tutorielBilingue('Titre de la vidéo', 'Video title') + '</label><input id="tuto-edit-champ" type="text" minlength="2" maxlength="80" required><p class="tuto-edit-aide">' + tutorielBilingue('Entre 2 et 80 caractères.', 'Between 2 and 80 characters.') + '</p><p class="tuto-edit-erreur" role="alert"></p><div class="tuto-edit-actions"><button type="button" class="tuto-edit-annuler">' + tutorielBilingue('Annuler', 'Cancel') + '</button><button type="submit" class="tuto-edit-enregistrer">' + tutorielBilingue('Enregistrer', 'Save') + '</button></div></form>';
++    d.innerHTML = '<form class="tuto-edit-form"><h2 id="tuto-edit-titre">' + tutorielBilingue('Modifier le titre', 'Edit title') + '</h2><label for="tuto-edit-champ">' + tutorielBilingue('Titre de la vidéo', 'Video title') + '</label><input id="tuto-edit-champ" type="text" spellcheck="true" minlength="2" maxlength="80" required><p class="tuto-edit-aide">' + tutorielBilingue('Entre 2 et 80 caractères.', 'Between 2 and 80 characters.') + '</p><p class="tuto-edit-erreur" role="alert"></p><div class="tuto-edit-actions"><button type="button" class="tuto-edit-annuler">' + tutorielBilingue('Annuler', 'Cancel') + '</button><button type="submit" class="tuto-edit-enregistrer">' + tutorielBilingue('Enregistrer', 'Save') + '</button></div></form>';
+     document.body.appendChild(d);
+     var champ = d.querySelector('input'), erreur = d.querySelector('.tuto-edit-erreur');
+     var enCours = false;
+@@ -747,15 +820,25 @@
+         var courant = tutorielPublies(tutorielListe).find(function (v) { return v.id === id; });
+         if (!courant || courant.at !== item.at) { erreur.textContent = tutorielBilingue('Cette vidéo a changé. Ferme cette fenêtre et réessaie.', 'This video has changed. Close this window and try again.'); return; }
+         if (titre === courant.titre) { fermer(); return; }
+-        var maintenant = Date.now(), precedent = Date.parse(courant.at);
+-        if (Number.isFinite(precedent)) maintenant = Math.max(maintenant, precedent + 1);
+-        var record = Object.assign({}, courant, {titre: titre, at: new Date(maintenant).toISOString()});
+-        enCours = true; d.querySelectorAll('button').forEach(function (b) { b.disabled = true; }); champ.disabled = true; erreur.textContent = '';
+-        tutorielEnvoyer(record).then(function () {
+-            enCours = false; fermer(); tutorielDire(tutorielBilingue('Titre enregistré.', 'Title saved.'), false);
+-        }).catch(function () {
+-            enCours = false; d.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); champ.disabled = false;
+-            erreur.textContent = tutorielBilingue('Impossible d’enregistrer. Vérifie ta connexion et réessaie.', 'Could not save. Check your connection and try again.');
++        var original = champ.value;
++        enCours = true;
++        tutorielRelire([{nom:tutorielBilingue('Titre de la vidéo','Video title'),texte:titre}], 'enregistrer').then(function (resultat) {
++            enCours = false;
++            if (!resultat || !tutorielEstAdmin()) return;
++            var actuel = tutorielPublies(tutorielListe).find(function (v) { return v.id === id; });
++            if (!actuel || actuel.at !== item.at || champ.value !== original) { erreur.textContent = tutorielBilingue('Cette vidéo a changé. Ferme cette fenêtre et réessaie.', 'This video has changed. Close this window and try again.'); return; }
++            titre = resultat[0].texte; champ.value = titre;
++            if (titre === actuel.titre) { fermer(); return; }
++            var maintenant = Date.now(), precedent = Date.parse(actuel.at);
++            if (Number.isFinite(precedent)) maintenant = Math.max(maintenant, precedent + 1);
++            var record = Object.assign({}, actuel, {titre: titre, at: new Date(maintenant).toISOString()});
++            enCours = true; d.querySelectorAll('button').forEach(function (b) { b.disabled = true; }); champ.disabled = true; erreur.textContent = '';
++            tutorielEnvoyer(record).then(function () {
++                enCours = false; fermer(); tutorielDire(tutorielBilingue('Titre enregistré.', 'Title saved.'), false);
++            }).catch(function () {
++                enCours = false; d.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); champ.disabled = false;
++                erreur.textContent = tutorielBilingue('Impossible d’enregistrer. Vérifie ta connexion et réessaie.', 'Could not save. Check your connection and try again.');
++            });
+         });
+     };
+     d.showModal(); champ.focus(); champ.select();
+--- a/pages/tutoriel.html
++++ b/pages/tutoriel.html
+@@ -166,6 +166,13 @@
+ .tuto-nouveautes::-webkit-scrollbar-track, .tuto-nouv-liste::-webkit-scrollbar-track { background:transparent; margin:1rem 0; }
+ .tuto-nouveautes::-webkit-scrollbar-thumb, .tuto-nouv-liste::-webkit-scrollbar-thumb { background:#8ccbb1; border-radius:99px; }
+ .tuto-nouveautes::-webkit-scrollbar-thumb:hover, .tuto-nouv-liste::-webkit-scrollbar-thumb:hover { background:#56a985; }
++/* Relecture privée et non bloquante des titres de tutoriel. */
++.tuto-relecture { position:fixed; inset:0; margin:auto; box-sizing:border-box; width:min(37rem,calc(100% - 2rem)); max-height:calc(100dvh - 2rem); overflow:auto; padding:0; border:1px solid #b7e2cc; border-radius:1.35rem; background:#f8fcfa; color:#173c32; box-shadow:0 30px 100px #001e18a6; font:400 15px/1.5 Inter,system-ui,sans-serif; }
++.tuto-relecture::backdrop { background:rgba(2,20,16,.72); backdrop-filter:blur(5px); }
++.tuto-relecture-contenu { padding:clamp(1.2rem,4vw,2rem); }.tuto-relecture-sur { color:#07815e; font-size:.67rem; font-weight:800; letter-spacing:.12em; }.tuto-relecture h2 { margin:.5rem 0; font:700 clamp(1.5rem,4vw,2rem)/1.15 Georgia,serif; color:inherit; }.tuto-relecture-intro { color:#537366; font-size:.86rem; }
++.tuto-relecture-champs section { margin-top:.8rem; padding:1rem; border:1px solid #d8ebe0; border-radius:1rem; background:#fff; }.tuto-relecture-champs h3 { margin:0 0 .45rem; color:#16815d; font-size:.69rem; text-transform:uppercase; letter-spacing:.08em; }.tuto-relecture-texte { margin:0; overflow-wrap:anywhere; font-weight:650; }.tuto-relecture-souligne { text-decoration:underline wavy #cf6552; text-decoration-thickness:1.5px; text-underline-offset:4px; }.tuto-relecture-suggestion { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; padding-top:.7rem; color:#6b574b; font-size:.77rem; }.tuto-relecture-suggestion span { flex:1 1 100%; overflow-wrap:anywhere; }.tuto-relecture-suggestion button { border:1px solid #bfdfcc; border-radius:99px; padding:.35rem .7rem; background:#edf9f1; color:#096e4d; font:700 .78rem Inter,system-ui,sans-serif; cursor:pointer; }
++.tuto-relecture-note { color:#668478; font-size:.72rem; }.tuto-relecture-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.6rem; margin-top:1rem; }.tuto-relecture-actions button { border:1px solid #bddfcb; border-radius:99px; padding:.75rem 1rem; background:#fff; color:#11674b; font:700 .78rem Inter,system-ui,sans-serif; cursor:pointer; }.tuto-relecture-actions .tuto-relecture-continuer { background:#087655; border-color:#087655; color:white; }.tuto-relecture button:focus-visible { outline:3px solid #35b881; outline-offset:2px; }
++html[data-apparence="sombre"] .tuto-relecture { background:#10271f; border-color:#3c7159; color:#e4f7ed; }html[data-apparence="sombre"] .tuto-relecture-intro,html[data-apparence="sombre"] .tuto-relecture-note { color:#b5d7c2; }html[data-apparence="sombre"] .tuto-relecture-champs section { background:#183b2e; border-color:#345f49; }html[data-apparence="sombre"] .tuto-relecture-champs h3 { color:#9de8bd; }html[data-apparence="sombre"] .tuto-relecture-suggestion { color:#d8dfcb; }
+ /* Édition du titre, réservée aux administrateurs. */
+ .tuto-modifier { margin-top:.75rem; border:0; background:none; color:#087655; text-decoration:underline; cursor:pointer; font-size:.76rem; }
+ .tuto-edit-dialog { position:fixed; inset:0; margin:auto; box-sizing:border-box; width:min(28rem,calc(100% - 2rem)); max-height:calc(100dvh - 2rem); overflow:auto; border:1px solid #b7e2cc; border-radius:1.25rem; padding:1.5rem; background:#f8fcfa; color:#173c32; font:400 15px/1.5 Inter,system-ui,sans-serif; box-shadow:0 25px 90px #00281d99; }
+@@ -237,12 +244,12 @@
+             <p style="font-weight:800;color:#111827;margin-bottom:0.35rem;" data-i18n="static.43272a8414e1">Ajouter une vidéo</p>
+             <p style="font-size:0.8rem;color:#6b7280;line-height:1.4;margin-bottom:0.85rem;">Indique la section, puis le titre et la vidéo. Elle apparaît après confirmation de la publication.</p>
+             <label for="tutorielSection" style="display:block;font-size:0.8rem;font-weight:700;color:#374151;margin-bottom:0.4rem;">Section</label>
+-            <input id="tutorielSection" type="text" maxlength="80" list="tutorielSections" autocomplete="off" placeholder="Ex. : Planning" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:0.9rem;padding:0.8rem 1rem;font:inherit;font-size:0.95rem;margin-bottom:0.9rem;">
++            <input id="tutorielSection" type="text" spellcheck="true" maxlength="80" list="tutorielSections" autocomplete="off" placeholder="Ex. : Planning" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:0.9rem;padding:0.8rem 1rem;font:inherit;font-size:0.95rem;margin-bottom:0.9rem;">
+             <datalist id="tutorielSections"></datalist>
+             <p class="tuto-sections-caption">Choisis une section existante ci-dessous ou crée-en une nouvelle.</p>
+             <div id="tutorielSectionsChoix" class="tuto-sections-choix" aria-label="Sections existantes"></div>
+             <label for="tutorielTitre" style="display:block;font-size:0.8rem;font-weight:700;color:#374151;margin-bottom:0.4rem;" data-i18n="static.78264c6289f0">Titre de la vidéo</label>
+-            <input id="tutorielTitre" type="text" maxlength="80" autocomplete="off" placeholder="Écris le titre" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:0.9rem;padding:0.8rem 1rem;font:inherit;font-size:0.95rem;" data-i18n-placeholder="static.2bddb8d99587">
++            <input id="tutorielTitre" type="text" spellcheck="true" maxlength="80" autocomplete="off" placeholder="Écris le titre" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:0.9rem;padding:0.8rem 1rem;font:inherit;font-size:0.95rem;" data-i18n-placeholder="static.2bddb8d99587">
+             <div id="tutorielInsertion" style="margin-top:0.9rem;opacity:0.45;">
+                 <button type="button" id="tutorielChoisir" disabled style="width:100%;padding:0.85rem 1rem;border:1.5px solid #a7f3d0;border-radius:0.9rem;background:#f0fdf4;color:#047857;font-weight:800;cursor:pointer;" data-i18n="static.a8c34fda2403">Insérer la vidéo</button>
+                 <p style="font-size:0.75rem;color:#6b7280;line-height:1.4;margin:0.6rem 0;">Les vidéos choisies seront accessibles à toute personne disposant de leur lien, pour pouvoir être lues sur le site. Un compte Google et son autorisation sont nécessaires.</p>
+--- a/tools/tester-publication-tutoriel.cjs
++++ b/tools/tester-publication-tutoriel.cjs
+@@ -3,7 +3,7 @@
+ const vm = require('node:vm');
+ const elements = Object.fromEntries(['tutorielSection','tutorielTitre','tutorielLien','tutorielChoisir','tutorielPublier','tutorielInsertion','tutorielManque','tutorielStatut','tutorielListe','tutorielVide','tutorielSections','tutorielCompose','panelTutoriel','menuTutoriel','tutorielFichierNom','tutorielApercu'].map(id => [id, {value:'',style:{},textContent:'',innerHTML:'',classList:{toggle(){}},querySelectorAll(){return []}}]));
+ let sauvegarde = {}; let admin = true; let ecrire = () => Promise.resolve(true); const demandes = [];
+-const c = {console, Promise, Date, URL, setTimeout(){}, window:{requestIdleCallback(){}}, document:{addEventListener(){},getElementById(id){return elements[id] || null}}, localStorage:{getItem(k){return sauvegarde[k] || null},setItem(k,v){sauvegarde[k]=v}}, boiteEstAdmin(){return admin},boiteEcrireBoite(r){demandes.push(r);return ecrire(r)},boiteListesCache:null};
++const c = {console, Promise, Date, URL, setTimeout(){}, window:{requestIdleCallback(){}}, document:{addEventListener(){},getElementById(id){return elements[id] || null}}, localStorage:{getItem(k){return sauvegarde[k] || null},setItem(k,v){sauvegarde[k]=v}}, langueLocale(){return []},boiteEstAdmin(){return admin},boiteEcrireBoite(r){demandes.push(r);return ecrire(r)},boiteListesCache:null};
+ vm.createContext(c); vm.runInContext(fs.readFileSync('js/pages/tutoriel.js','utf8'),c);
+ const flush = () => new Promise(resolve => setImmediate(resolve));
+ (async()=>{
+--- a/tools/tester-edition-tutoriel-navigateur.cjs
++++ b/tools/tester-edition-tutoriel-navigateur.cjs
+@@ -1,2 +1,2 @@
+ const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+-(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined,args:['--no-sandbox']});try{for(const width of [320,390,1440]){let p=await b.newPage({viewport:{width,height:800}});await p.goto('file://'+process.cwd()+'/pages/tutoriel.html');await p.setContent(fs.readFileSync('pages/tutoriel.html','utf8'));await p.addStyleTag({content:'#panelTutoriel{display:block!important;position:relative!important}'});await p.evaluate(()=>{window.admin=true;window.boiteEstAdmin=()=>window.admin;window.boiteListesCache=null;window.StudyplanI18n={langue:()=>window.langue||'fr'};window.saves=[];window.boiteEcrireBoite=r=>{if(window.echec)return Promise.reject(new Error('refus'));window.saves.push(JSON.parse(JSON.stringify(r)));return Promise.resolve(true)}});await p.addScriptTag({content:fs.readFileSync('js/pages/tutoriel.js','utf8')});await p.evaluate(()=>tutorielMemoriser([{type:'tutoriel',id:'vid001',titre:'Ancien titre',section:'Révisions',url:'https://example.com/video.mp4',at:'2025-01-01T00:00:00.000Z',publie:1}]));assert.equal(await p.locator('[data-tutoriel-modifier]').count(),1);assert.equal(await p.locator('[data-tutoriel-retirer]').count(),1);await p.locator('[data-tutoriel-modifier]').click();assert.equal(await p.locator('#tuto-edit-champ').inputValue(),'Ancien titre');await p.locator('#tuto-edit-champ').fill('Nouveau titre');await p.evaluate(()=>window.echec=true);await p.locator('.tuto-edit-enregistrer').click();await p.locator('.tuto-edit-erreur').waitFor();assert.equal(await p.locator('.tuto-edit-dialog').count(),1);assert.equal(await p.evaluate(()=>saves.length),0);await p.evaluate(()=>window.echec=false);await p.locator('.tuto-edit-enregistrer').click();await p.waitForSelector('.tuto-edit-dialog',{state:'detached'});let x=await p.evaluate(()=>saves[0]);assert.equal(x.id,'vid001');assert.equal(x.titre,'Nouveau titre');assert.equal(x.url,'https://example.com/video.mp4');assert.equal(x.section,'Révisions');assert.equal(await p.locator('.tuto-carte h3').innerText(),'Nouveau titre');await p.locator('[data-tutoriel-retirer]').click();await p.waitForFunction(()=>saves.length===2);let y=await p.evaluate(()=>saves[1]);assert.equal(y.id,'vid001');assert.equal(y.retire,1);assert.equal(await p.locator('.tuto-carte').count(),0);await p.evaluate(()=>{window.admin=false;tutorielRenduCle=null;tutorielMemoriser([{type:'tutoriel',id:'v2',titre:'Video publique',section:'Planning',url:'https://example.com/video.mp4',at:'2025-01-01',publie:1}])});assert.equal(await p.locator('[data-tutoriel-modifier]').count(),0);assert.equal(await p.locator('[data-tutoriel-retirer]').count(),0);await p.close();console.log(width+' : édition, erreur, retrait et accès public OK');}}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
++(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined,args:['--no-sandbox']});try{for(const width of [320,390,1440]){let p=await b.newPage({viewport:{width,height:800}});await p.goto('file://'+process.cwd()+'/pages/tutoriel.html');await p.setContent(fs.readFileSync('pages/tutoriel.html','utf8'));await p.addStyleTag({content:'#panelTutoriel{display:block!important;position:relative!important}'});await p.evaluate(()=>{window.langueLocale=()=>[];window.admin=true;window.boiteEstAdmin=()=>window.admin;window.boiteListesCache=null;window.StudyplanI18n={langue:()=>window.langue||'fr'};window.saves=[];window.boiteEcrireBoite=r=>{if(window.echec)return Promise.reject(new Error('refus'));window.saves.push(JSON.parse(JSON.stringify(r)));return Promise.resolve(true)}});await p.addScriptTag({content:fs.readFileSync('js/pages/tutoriel.js','utf8')});await p.evaluate(()=>tutorielMemoriser([{type:'tutoriel',id:'vid001',titre:'Ancien titre',section:'Révisions',url:'https://example.com/video.mp4',at:'2025-01-01T00:00:00.000Z',publie:1}]));assert.equal(await p.locator('[data-tutoriel-modifier]').count(),1);assert.equal(await p.locator('[data-tutoriel-retirer]').count(),1);await p.locator('[data-tutoriel-modifier]').click();assert.equal(await p.locator('#tuto-edit-champ').inputValue(),'Ancien titre');await p.locator('#tuto-edit-champ').fill('Nouveau titre');await p.evaluate(()=>window.echec=true);await p.locator('.tuto-edit-enregistrer').click();await p.locator('.tuto-edit-erreur').waitFor();assert.equal(await p.locator('.tuto-edit-dialog').count(),1);assert.equal(await p.evaluate(()=>saves.length),0);await p.evaluate(()=>window.echec=false);await p.locator('.tuto-edit-enregistrer').click();await p.waitForSelector('.tuto-edit-dialog',{state:'detached'});let x=await p.evaluate(()=>saves[0]);assert.equal(x.id,'vid001');assert.equal(x.titre,'Nouveau titre');assert.equal(x.url,'https://example.com/video.mp4');assert.equal(x.section,'Révisions');assert.equal(await p.locator('.tuto-carte h3').innerText(),'Nouveau titre');await p.locator('[data-tutoriel-retirer]').click();await p.waitForFunction(()=>saves.length===2);let y=await p.evaluate(()=>saves[1]);assert.equal(y.id,'vid001');assert.equal(y.retire,1);assert.equal(await p.locator('.tuto-carte').count(),0);await p.evaluate(()=>{window.admin=false;tutorielRenduCle=null;tutorielMemoriser([{type:'tutoriel',id:'v2',titre:'Video publique',section:'Planning',url:'https://example.com/video.mp4',at:'2025-01-01',publie:1}])});assert.equal(await p.locator('[data-tutoriel-modifier]').count(),0);assert.equal(await p.locator('[data-tutoriel-retirer]').count(),0);await p.close();console.log(width+' : édition, erreur, retrait et accès public OK');}}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+--- /dev/null
++++ b/tools/tester-relecture-tutoriel-navigateur.cjs
+@@ -0,0 +1,15 @@
++const fs=require('fs'),assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
++(async()=>{let b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});try{for(const width of [320,390,1440]){
++ const p=await b.newPage({viewport:{width,height:850}});await p.goto('file://'+process.cwd()+'/pages/tutoriel.html');await p.setContent(fs.readFileSync('pages/tutoriel.html','utf8'));await p.addStyleTag({content:'#panelTutoriel{display:block!important;position:relative!important}'});
++ await p.evaluate(()=>{window.admin=true;window.boiteEstAdmin=()=>window.admin;window.boiteListesCache=null;window.langue='fr';window.StudyplanI18n={langue:()=>window.langue};window.saves=[];window.boiteEcrireBoite=r=>{window.saves.push(JSON.parse(JSON.stringify(r)));return Promise.resolve(true)}});
++ await p.addScriptTag({content:fs.readFileSync('js/pages/langue.js','utf8')});await p.addScriptTag({content:fs.readFileSync('js/pages/tutoriel.js','utf8')});
++ await p.evaluate(()=>{document.querySelector('#tutorielSection').value='Planning';document.querySelector('#tutorielTitre').value='apparament';document.querySelector('#tutorielLien').value='https://example.com/video.mp4';tutorielPublier()});
++ await p.waitForSelector('.tuto-relecture[open]');assert.equal(await p.evaluate(()=>saves.length),0,'pas de publication avant accord');assert.equal(await p.locator('.tuto-relecture-souligne').innerText(),'apparament');
++ await p.locator('.tuto-relecture-retour').click();assert.equal(await p.evaluate(()=>saves.length),0);assert.equal(await p.locator('#tutorielTitre').inputValue(),'apparament');
++ await p.evaluate(()=>tutorielPublier());await p.waitForSelector('.tuto-relecture[open]');await p.locator('.tuto-relecture-suggestion button').getByText('apparemment',{exact:true}).click();assert.match(await p.locator('.tuto-relecture-texte').last().innerText(),/apparemment/);assert.equal(await p.evaluate(()=>saves.length),0);await p.locator('.tuto-relecture-continuer').click();await p.waitForFunction(()=>saves.length===1);assert.equal(await p.evaluate(()=>saves[0].titre),'apparemment');
++ await p.evaluate(()=>{document.querySelector('#tutorielTitre').value='addresse';document.querySelector('#tutorielLien').value='https://example.com/video.mp4';tutorielPublier()});await p.waitForSelector('.tuto-relecture[open]');assert.match(await p.locator('.tuto-relecture-continuer').innerText(),/quand même/);await p.locator('.tuto-relecture-continuer').click();await p.waitForFunction(()=>saves.length===2);assert.equal(await p.evaluate(()=>saves[1].titre),'addresse');
++ await p.evaluate(()=>{window.admin=false;document.querySelector('#tutorielTitre').value='apparament';document.querySelector('#tutorielLien').value='https://example.com/video.mp4';tutorielPublier()});await p.waitForTimeout(50);assert.equal(await p.evaluate(()=>saves.length),2);assert.equal(await p.locator('.tuto-relecture').count(),0);
++ await p.evaluate(()=>{window.admin=true;window.langue='en';tutorielPublier()});await p.waitForSelector('.tuto-relecture[open]');assert.match(await p.locator('.tuto-relecture-intro').innerText(),/unavailable/);await p.locator('.tuto-relecture-retour').click();
++ await p.evaluate(()=>{window.langue='fr';tutorielRenduCle=null;tutorielMemoriser([{type:'tutoriel',id:'v1',titre:'Titre correct',section:'Planning',url:'https://example.com/video.mp4',at:'2020-01-01',publie:1}])});await p.locator('[data-tutoriel-modifier="v1"]').click();await p.locator('#tuto-edit-champ').fill('apparament');await p.locator('.tuto-edit-enregistrer').click();await p.waitForSelector('.tuto-relecture[open]');await p.locator('.tuto-relecture-suggestion button').getByText('apparemment',{exact:true}).click();await p.locator('.tuto-relecture-continuer').click();await p.waitForFunction(()=>saves.length===3);assert.equal(await p.evaluate(()=>saves[2].id),'v1');assert.equal(await p.evaluate(()=>saves[2].titre),'apparemment');
++ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await p.close();console.log(width+' : suggestions, refus, annulation, édition et accès admin OK');
++ }}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

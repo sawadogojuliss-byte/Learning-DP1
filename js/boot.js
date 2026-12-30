@@ -29,7 +29,11 @@
         }
     }
 
+<<<<<<< HEAD
 var version = '20261221p';
+=======
+var version = '20261230mail100parjour';
+>>>>>>> origin/arena/b8800e26-learning-dp1
 
     /* ── Le site se met à jour tout seul ──────────────────────────────
        Un navigateur garde volontiers l'ancienne page : sans cela, un

@@ -1,0 +1,30 @@
+# Préparation d'une diffusion par lots de 100 — prototype non activé
+
+`services/diffusion-lots.cjs` prépare un moteur serveur indépendant du fournisseur. Il n'est pas raccordé au site, à Apps Script, à Firebase, à un registre d'utilisateurs ou à un planificateur. Il n'envoie rien par lui-même. Le code d'annonce actuel dans `js/pages/annonce.js` reste inchangé et conserve sa limite de 40 ; **ne pas l'augmenter isolément** : il tranche la liste avant d'exclure les destinataires déjà traités et ne possède pas de reprise durable pour le lendemain.
+
+## Comportement testé avec des données fictives
+
+- Pour une annonce à contenu commun, le message et la liste complète de destinataires autorisés sont figés au départ. Les réponses individuelles ont un contenu propre par destinataire. Les tutoriels sont recomposés au moment du traitement à partir des vues recontrôlées. Les identifiants et adresses dupliqués sont refusés. Une liste incomplète ou une campagne non confirmée est refusée.
+- Au maximum 100 tentatives sont réservées pour **toutes les campagnes du même expéditeur pendant une période glissante de 24 heures**, même avec plusieurs workers. Dans les tests, 200 destinataires sont traités en deux périodes et 300 en trois.
+- Le quota réellement disponible est demandé au fournisseur avant chaque réservation ; si le quota est épuisé, les destinataires suivants restent en attente. La préférence et l'adresse doivent être revérifiées par une source fiable juste avant l'envoi. Un refus ou une erreur de lecture ne déclenche pas d'envoi.
+- Les réservations sont comptées de façon prudente, y compris si un destinataire est finalement ignoré, pour ne pas dépasser le plafond. Cela peut réduire la taille effective d'un lot.
+- Un résultat inconnu ou une interruption après réservation reste bloqué pour vérification humaine : il n'est jamais renvoyé automatiquement. Une réponse « accepté » signifie seulement que le fournisseur a accepté la requête, pas que le destinataire l'a reçue.
+
+## Conditions indispensables avant activation
+
+1. Fournir un registre serveur exhaustif et fiable des comptes et de leurs préférences. `listeComplete` et `confirmee` ne sont que des garde-fous internes : le serveur doit les établir à partir de sources fiables et contrôler l'identité et la confirmation de l'admin. Ne jamais faire confiance à ces indicateurs s'ils proviennent du navigateur.
+2. Fournir un stockage privé durable. La méthode `depot.transaction(callback)` doit garantir une transaction atomique et sérialisable **entre tous les workers du même compte expéditeur** ; elle doit appliquer toutes les écritures ou aucune. Le modèle actuel en mémoire dans les tests n'est pas un stockage de production. La représentation `{campagnes:[...]}` est un contrat de prototype et ne doit pas être enregistrée telle quelle dans un unique document de taille limitée ; concevoir et tester une implémentation paginée et transactionnelle adaptée au volume et aux règles effectives.
+3. Fournir un adaptateur de quota et d'envoi vérifié avec le compte exécutant réellement Apps Script/Gmail, sans supposer que son quota est toujours 100. Les autres usages du compte peuvent le réduire. Les quotas du fournisseur et les limites d'exécution doivent être contrôlés et les réponses ambiguës traitées avec prudence.
+4. Installer et superviser un planificateur serveur durable, qui réveille régulièrement les lots en attente, y compris sans visite sur le site. Ce planificateur n'est **pas fourni** ici. Les 100 suivants ne partiront pas automatiquement tant qu'il n'existe pas et ne sont pas garantis à une heure exacte : les limites Google, une panne ou un quota déjà consommé peuvent les décaler au-delà du lendemain.
+5. Implémenter l'authentification et l'interface d'administration, la consultation privée du journal, la reprise manuelle après incident et des tests d'intégration avec fournisseur simulé, puis vérifier le fournisseur réel sans envoyer de messages à des utilisateurs sans autorisation. L'adaptateur tutoriel devra lire les preuves de vues par compte et recomposer le message juste avant l'envoi ; une réponse individuelle ne doit jamais être envoyée à plusieurs personnes.
+6. Ne pas modifier ou publier les règles Firebase avant la dernière étape convenue. Aucun forfait payant ne doit être souscrit sans accord.
+
+Tests locaux sans réseau : `node tools/tester-diffusion-lots.cjs`. Ils couvrent les exemples de 200 et 300 destinataires, la limite globale, des workers simultanés, un quota inférieur, les préférences retirées, les échecs et les doublons. Ils ne démontrent ni la livraison réelle ni la sécurité ou l'atomicité d'une future implémentation du stockage.
+
+## Quota partagé pour tous les circuits
+
+Le prototype traite dans le même budget les catégories `annonce`, `tutoriel`, `reponse` et `autre`, avec un seul compte de tentatives pour l'expéditeur. Une réponse est limitée à un seul destinataire et possède son propre contenu. Pour un tutoriel, le mode de recomposition est obligatoire ; une lecture des vues impossible bloque l'envoi de ce destinataire. L'adaptateur de vérification des droits doit distinguer les types : une réponse sollicitée n'implique pas nécessairement une inscription à la liste des annonces.
+
+Les circuits existants d'annonces et de réponses contactent encore directement Apps Script ; ils ne passent pas par ce prototype. Tant qu'ils ne sont pas tous raccordés et que les voies directes ne sont pas retirées ou sécurisées, le quota commun de 100 n'est **pas appliqué sur le site**. Les envois manuels ou d'autres applications avec le même compte restent soumis au quota réel du fournisseur. Le traitement du prototype est dans l'ordre d'arrivée, sans priorité particulière : une réponse à une question pourrait attendre le lendemain si le budget est épuisé.
+
+Le test `node tools/tester-diffusion-tous-circuits.cjs` utilise des adaptateurs fictifs : 98 annonces et 2 réponses atteignent ensemble 100, puis les tutoriels attendent la période suivante. Il vérifie l'isolation des réponses privées et recompose des mails de tutoriels pour deux historiques différents.

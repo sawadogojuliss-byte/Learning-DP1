@@ -1,0 +1,383 @@
+--- a/js/pages/annonce.js
++++ b/js/pages/annonce.js
+@@ -11,6 +11,7 @@
+     { cle: 'ashley', label: 'Ashley', email: 'ashleytamini10@gmail.com' },
+     { cle: 'wendsom', label: 'Wendsom', email: 'rayyanouedraogo87@gmail.com' }
+ ];
++function annonceLangue(fr, anglais) { return typeof window !== 'undefined' && window.StudyplanI18n && window.StudyplanI18n.langue()==='en' ? anglais : fr; }
+ var annonceListe = [];
+ var annonceBranchee = false;
+ var annonceEnvoiEnCours = false;
+@@ -242,7 +243,7 @@
+ function annonceDateLisible(iso) {
+     if (!iso) return '';
+     try {
+-        return new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
++        return new Date(iso).toLocaleString(annonceLangue('fr-FR','en-GB'), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+     } catch (e) {
+         return '';
+     }
+@@ -256,38 +257,38 @@
+     var accords = annonceCles().filter(function (cle) {
+         return cle !== item.auteurCle && item.acceptations && item.acceptations[cle];
+     }).map(annonceLabel);
+-    var etat = 'Publiée';
+-    if (!item.publie && item.programmeActif) etat = 'Envoi programmé';
+-    else if (!item.publie && annonceValidee(item)) etat = 'Validée · publication en cours';
+-    else if (!item.publie) etat = 'En attente de validation';
++    var etat = annonceLangue("Publiée","Published");
++    if (!item.publie && item.programmeActif) etat = annonceLangue("Envoi programmé","Scheduled");
++    else if (!item.publie && annonceValidee(item)) etat = annonceLangue("Validée · publication en cours","Approved · publishing");
++    else if (!item.publie) etat = annonceLangue("En attente de validation","Awaiting approval");
+     var actions = '';
+     if (admin && !item.publie && !item.programmeActif) {
+         if (moi && moi !== item.auteurCle && !(item.acceptations && item.acceptations[moi])) {
+-            actions += '<button type="button" data-annonce-voir="' + echap(item.id) + '" class="annonce-lire-valider">Lire et valider l’annonce</button>';
++            actions += '<button type="button" data-annonce-voir="' + echap(item.id) + '" class="annonce-lire-valider">' + annonceLangue("Lire et valider l’annonce","Read and approve the announcement") + '</button>';
+         }
+ 
+         if (annonceValidee(item)) {
+-            actions += '<button type="button" data-annonce-publier="' + echap(item.id) + '" class="annonce-reprise">Relancer la publication (3 accords reçus)</button>';
++            actions += '<button type="button" data-annonce-publier="' + echap(item.id) + '" class="annonce-reprise">' + annonceLangue("Relancer la publication (3 accords reçus)","Retry publication (3 approvals received)") + '</button>';
+         }
+         if (moi && moi === item.auteurCle) {
+-            actions += '<button type="button" data-annonce-retirer="' + echap(item.id) + '" style="width:100%;margin-top:0.55rem;padding:0.7rem 1rem;border:1.5px solid #e5e7eb;border-radius:0.8rem;background:white;color:#6b7280;font-weight:700;cursor:pointer;">Retirer</button>';
++            actions += '<button type="button" data-annonce-retirer="' + echap(item.id) + '" style="width:100%;margin-top:0.55rem;padding:0.7rem 1rem;border:1.5px solid #e5e7eb;border-radius:0.8rem;background:white;color:#6b7280;font-weight:700;cursor:pointer;">' + annonceLangue("Retirer","Remove") + '</button>';
+         }
+     }
+     if (annonceEstAdmin() && item.publie) {
+-        actions += '<button type="button" data-annonce-renvoyer="' + echap(item.id) + '" style="width:100%;margin-top:0.55rem;padding:0.7rem 1rem;border:1.5px solid #a7f3d0;border-radius:0.8rem;background:white;color:#047857;font-weight:700;cursor:pointer;">Renvoyer les mails manquants</button>';
++        actions += '<button type="button" data-annonce-renvoyer="' + echap(item.id) + '" style="width:100%;margin-top:0.55rem;padding:0.7rem 1rem;border:1.5px solid #a7f3d0;border-radius:0.8rem;background:white;color:#047857;font-weight:700;cursor:pointer;">' + annonceLangue("Renvoyer les mails manquants","Resend missing emails") + '</button>';
+     }
+     if (!admin && !item.publie) return '';
+     var meta = admin
+-        ? '<p style="margin:0.35rem 0 0;font-size:0.75rem;color:#6b7280;">Par ' + echap(item.nom || annonceLabel(item.auteurCle)) + ' · ' + echap(etat) + (accords.length ? ' · accords : ' + echap(accords.join(', ')) : '') + (manquants.length && !item.publie ? ' · il manque : ' + echap(manquants.join(', ')) : '') + (item.programme ? ' · ' + echap(annonceDateLisible(item.programme)) : '') + (item.publie ? ' · ' + item.envoyes.length + ' adresse(s) confirmée(s) par le service d’envoi (réception non garantie)' : '') + '</p>'
+-        : '<p style="margin:0.35rem 0 0;font-size:0.75rem;color:#6b7280;">De l\'équipe Studyplan · ' + echap(annonceDateLisible(item.publieAt || item.envoyeAt || item.at)) + '</p>';
+-    return '<article style="background:white;border:1.5px solid #f3f4f6;border-radius:1rem;padding:0.95rem 1rem;margin-bottom:0.75rem;">'
+-        + '<p style="margin:0;font-size:1.15rem;font-weight:800;color:#059669;">Annonce</p>'
+-        + '<p style="margin:0.35rem 0 0;font-size:0.95rem;font-weight:700;color:#111827;">Chers utilisateurs</p>'
++        ? '<p style="margin:0.35rem 0 0;font-size:0.75rem;color:#6b7280;">' + annonceLangue("Par ","By ") + '' + echap(item.nom || annonceLabel(item.auteurCle)) + ' · ' + echap(etat) + (accords.length ? annonceLangue(" · accords : "," · approvals: ") + echap(accords.join(', ')) : '') + (manquants.length && !item.publie ? annonceLangue(" · il manque : "," · awaiting: ") + echap(manquants.join(', ')) : '') + (item.programme ? ' · ' + echap(annonceDateLisible(item.programme)) : '') + (item.publie ? ' · ' + item.envoyes.length + annonceLangue(" adresse(s) confirmée(s) par le service d’envoi (réception non garantie)"," addresses confirmed by the sending service (delivery not guaranteed)") : '') + '</p>'
++        : '<p style="margin:0.35rem 0 0;font-size:0.75rem;color:#6b7280;">' + annonceLangue("De l'équipe Studyplan · ","From the Studyplan team · ") + '' + echap(annonceDateLisible(item.publieAt || item.envoyeAt || item.at)) + '</p>';
++    return '<article data-annonce-id="' + echap(item.id) + '" style="background:white;border:1.5px solid #f3f4f6;border-radius:1rem;padding:0.95rem 1rem;margin-bottom:0.75rem;">'
++        + '<p style="margin:0;font-size:1.15rem;font-weight:800;color:#059669;">' + annonceLangue("Annonce","Announcement") + '</p>'
++        + '<p style="margin:0.35rem 0 0;font-size:0.95rem;font-weight:700;color:#111827;">' + annonceLangue("Chers utilisateurs","Dear users") + '</p>'
+         + '<h3 style="margin:0.7rem 0 0;font-size:1rem;color:#111827;">' + echap(item.titre) + '</h3>'
+         + meta
+         + '<p style="margin:0.7rem 0 0;white-space:pre-wrap;line-height:1.5;color:#1f2937;font-size:0.92rem;">' + echap(item.texte) + '</p>'
+-        + '<p style="margin:1rem 0 0;color:#1f2937;">À bientôt,</p>'
+-        + '<p style="margin:0.15rem 0 0;font-weight:800;color:#047857;">L\'équipe Studyplan</p>'
++        + '<p style="margin:1rem 0 0;color:#1f2937;">' + annonceLangue("À bientôt,","See you soon,") + '</p>'
++        + '<p style="margin:0.15rem 0 0;font-weight:800;color:#047857;">' + annonceLangue("L'équipe Studyplan","The Studyplan team") + '</p>'
+         + actions
+         + '</article>';
+ }
+@@ -299,7 +300,8 @@
+     if (composer) composer.style.display = annonceEstAdmin() ? 'block' : 'none';
+     if (!liste) return;
+     var cartes = (annonceEstAdmin() ? annonceBrouillons.map(annonceCarteBrouillon) : []).concat(annonceListe.map(annonceCarte).filter(Boolean)).join('');
+-    liste.innerHTML = cartes || '<p style="color:#6b7280;font-size:0.9rem;">Aucune annonce pour le moment.</p>';
++    liste.innerHTML = cartes || '<p style="color:#6b7280;font-size:0.9rem;">' + annonceLangue("Aucune annonce pour le moment.","No announcements yet.") + '</p>';
++    annonceMajLangue();
+ }
+ 
+ function annonceDepuisDoc(doc) {
+@@ -361,16 +363,17 @@
+     var el = document.createElement('div');
+     el.id = 'annonceAlerte';
+     el.className = 'annonce-validation-fond';
++    el.__annonceItem = item;
+     el.innerHTML = '<section class="annonce-validation" role="dialog" aria-modal="true" aria-labelledby="annonceValidationTitre" tabindex="-1">' +
+-        '<p class="annonce-validation-surtitre">📣 ANNONCE · VALIDATION</p>' +
+-        '<h3 id="annonceValidationTitre">Une annonce attend ta validation</h3>' +
+-        '<p class="annonce-validation-auteur">De ' + echap(item.nom || annonceLabel(item.auteurCle)) +
+-        (item.programme ? ' · envoi prévu ' + echap(annonceDateLisible(item.programme)) : '') + '</p>' +
++        '<p class="annonce-validation-surtitre">' + annonceLangue("📣 ANNONCE · VALIDATION","📣 ANNOUNCEMENT · APPROVAL") + '</p>' +
++        '<h3 id="annonceValidationTitre">' + annonceLangue("Une annonce attend ta validation","An announcement needs your approval") + '</h3>' +
++        '<p class="annonce-validation-auteur">' + annonceLangue("De ","From ") + echap(item.nom || annonceLabel(item.auteurCle)) +
++        (item.programme ? annonceLangue(" · envoi prévu "," · scheduled for ") + echap(annonceDateLisible(item.programme)) : '') + '</p>' +
+         '<div class="annonce-validation-lecture"><strong>' + echap(item.titre) + '</strong><p>' + echap(item.texte) + '</p></div>' +
+-        '<p class="annonce-validation-note">Lis l’annonce avant de donner ton accord. Il faut trois accords distincts. Le dernier déclenche la publication ou l’envoi programmé.</p>' +
++        '<p class="annonce-validation-note">' + annonceLangue("Lis l’annonce avant de donner ton accord. Il faut trois accords distincts. Le dernier déclenche la publication ou l’envoi programmé.","Read the announcement before approving it. Three separate approvals are required. The last one triggers publication or the scheduled send.") + '</p>' +
+         '<p class="annonce-validation-erreur" role="alert" aria-live="polite"></p>' +
+-        '<div class="annonce-validation-actions"><button type="button" data-annonce-confirmer>✓ J’ai lu, je valide l’envoi</button>' +
+-        '<button type="button" data-annonce-plus-tard>Plus tard</button></div></section>';
++        '<div class="annonce-validation-actions"><button type="button" data-annonce-confirmer>' + annonceLangue("✓ J’ai lu, je valide l’envoi","✓ I have read it and approve sending") + '</button>' +
++        '<button type="button" data-annonce-plus-tard>' + annonceLangue("Plus tard","Later") + '</button></div></section>';
+     document.body.appendChild(el);
+     annonceMarquerAlerte([item.id]);
+     var precedent = document.activeElement;
+@@ -384,7 +387,7 @@
+             if (!sauve) { bouton.disabled = false; return; }
+             fermer();
+         }).catch(function () {
+-            el.querySelector('.annonce-validation-erreur').textContent = 'L’accord n’a pas été enregistré. Réessaie.';
++            el.querySelector('.annonce-validation-erreur').textContent = annonceLangue("L’accord n’a pas été enregistré. Réessaie.","Approval was not saved. Try again.");
+             bouton.disabled = false;
+         });
+     };
+@@ -489,10 +492,10 @@
+ 
+ function annonceCarteBrouillon(item) {
+     var echap = typeof boiteEchap === 'function' ? boiteEchap : function (s) { return String(s || ''); };
+-    return '<article class="annonce-brouillon"><span class="annonce-brouillon-tag">BROUILLON PRIVÉ · PAS ENCORE SOUMIS</span>' +
++    return '<article data-annonce-id="' + echap(item.id) + '" class="annonce-brouillon"><span class="annonce-brouillon-tag">' + annonceLangue("BROUILLON PRIVÉ · PAS ENCORE SOUMIS","PRIVATE DRAFT · NOT YET SUBMITTED") + '</span>' +
+         '<h4>' + echap(item.titre) + '</h4><p>' + echap(item.texte) + '</p>' +
+-        '<button type="button" data-annonce-reprendre="' + echap(item.id) + '">Reprendre la rédaction</button>' +
+-        '<button type="button" data-annonce-supprimer-brouillon="' + echap(item.id) + '">Supprimer ce brouillon</button></article>';
++        '<button type="button" data-annonce-reprendre="' + echap(item.id) + '">' + annonceLangue("Reprendre la rédaction","Continue editing") + '</button>' +
++        '<button type="button" data-annonce-supprimer-brouillon="' + echap(item.id) + '">' + annonceLangue("Supprimer ce brouillon","Delete this draft") + '</button></article>';
+ }
+ 
+ function annonceReprendreBrouillon(id) {
+@@ -510,7 +513,7 @@
+     }
+     document.getElementById('annonceComposer').scrollIntoView({ block: 'start' });
+     document.getElementById('annonceTitre').focus();
+-    annonceDire('Brouillon chargé. Enregistre-le ou soumets-le aux autres administrateurs.', false);
++    annonceDire(annonceLangue("Brouillon chargé. Enregistre-le ou soumets-le aux autres administrateurs.","Draft loaded. Save it or submit it to the other administrators."), false);
+ }
+ 
+ function annonceDestinataires(fusion, comptes) {
+@@ -622,7 +625,7 @@
+ 
+ function annoncePublierMaintenant(item) {
+     if (!annonceEstAdmin() || !annonceValidee(item) || item.publie) return Promise.resolve(null);
+-    annonceDire('Publication et envoi vers les boîtes mail…', false);
++    annonceDire(annonceLangue("Publication et envoi vers les boîtes mail…","Publishing and sending emails…"), false);
+     var maintenant = new Date().toISOString();
+     var pret = Object.assign({}, item, { publie: 1, publieAt: maintenant, at: maintenant, programmeActif: item.programme ? 1 : 0 });
+     return annonceSauver(pret).then(function (sauve) {
+@@ -632,10 +635,10 @@
+     }).then(function (etat) {
+         var ko = etat && etat.resultat ? etat.resultat.ko.length : 0;
+         var ok = etat && etat.resultat ? etat.resultat.ok.length : 0;
+-        if (!ok && !ko) annonceDire('Annonce publiée sur le site. Aucune adresse mail connue, donc aucun mail n\'est parti.', true);
+-        else if (!ok && ko) annonceDire('L\'annonce est publiée sur le site, mais le mail n\'a pas pu partir. Réessaie depuis un compte admin.', true);
+-        else if (ko) annonceDire('Annonce publiée. ' + ok + ' mail' + (ok > 1 ? 's' : '') + ' parti' + (ok > 1 ? 's' : '') + ', ' + ko + ' en échec.', true);
+-        else annonceDire('Annonce publiée. Elle est partie dans les boîtes mail.', false);
++        if (!ok && !ko) annonceDire(annonceLangue("Annonce publiée sur le site. Aucune adresse mail connue, donc aucun mail n'est parti.","Announcement published on the site. No email addresses are known, so no emails were sent."), true);
++        else if (!ok && ko) annonceDire(annonceLangue("L'annonce est publiée sur le site, mais le mail n'a pas pu partir. Réessaie depuis un compte admin.","The announcement is published on the site, but the email could not be sent. Try again from an admin account."), true);
++        else if (ko) annonceDire(annonceLangue('Annonce publiée. ' + ok + ' mail' + (ok > 1 ? 's' : '') + ' parti' + (ok > 1 ? 's' : '') + ', ' + ko + ' en échec.', 'Announcement published. ' + ok + ' email' + (ok === 1 ? '' : 's') + ' sent, ' + ko + ' failed.'), true);
++        else annonceDire(annonceLangue("Annonce publiée. Elle est partie dans les boîtes mail.","Announcement published and sent to the email addresses."), false);
+         return etat;
+     });
+ }
+@@ -650,7 +653,7 @@
+         programmeActif: 1,
+         publie: 0
+     })).then(function () {
+-        annonceDire('Envoi programmé le ' + annonceDateLisible(item.programme) + ', après les trois accords.', false);
++        annonceDire(annonceLangue('Envoi programmé le ','Scheduled for ') + annonceDateLisible(item.programme) + annonceLangue(', après les trois accords.',', after the three approvals.'), false);
+     });
+ }
+ 
+@@ -715,18 +718,18 @@
+     return annonceUtilisateur().then(function () {
+         return annonceSauver(Object.assign({}, item, { at: acceptations[moi], acceptations: acceptations }));
+     }).then(function (sauve) {
+-        annonceDire('Accord enregistré.', false);
++        annonceDire(annonceLangue("Accord enregistré.","Approval saved."), false);
+         if (annonceValidee(sauve)) {
+             var futur = sauve.programme && new Date(sauve.programme).getTime() > Date.now();
+             return (futur ? annonceProgrammer(sauve) : annoncePublierMaintenant(sauve))
+                 .then(function () { return true; }).catch(function () {
+-                    annonceDire('Accord enregistré, mais publication interrompue. Utilise « Relancer la publication » dans la liste.', true);
++                    annonceDire(annonceLangue("Accord enregistré, mais publication interrompue. Utilise « Relancer la publication » dans la liste.","Approval saved, but publication was interrupted. Use “Retry publication” in the list."), true);
+                     return true;
+                 });
+         }
+         return true;
+     }).catch(function (err) {
+-        annonceDire('La validation ou la publication a échoué. Vérifie l’état avant de réessayer.', true);
++        annonceDire(annonceLangue("La validation ou la publication a échoué. Vérifie l’état avant de réessayer.","Approval or publication failed. Check the status before trying again."), true);
+         throw err;
+     }).then(function (res) { annonceAccordEnCours = false; return res; }, function (err) { annonceAccordEnCours = false; throw err; });
+ }
+@@ -739,7 +742,7 @@
+     annonceSauver(Object.assign({}, item, { at: new Date().toISOString(), retire: 1 })).then(function () {
+         annonceListe = annonceListe.filter(function (candidat) { return candidat.id !== id; });
+         annonceRendre();
+-        annonceDire('Annonce retirée.', false);
++        annonceDire(annonceLangue("Annonce retirée.","Announcement removed."), false);
+     });
+ }
+ 
+@@ -748,18 +751,18 @@
+     var item = annonceTrouver(id);
+     if (!item || !item.publie) return;
+     annonceEnvoiEnCours = true;
+-    annonceDire('Nouvel essai vers les adresses qui n\'ont pas encore reçu le mail…', false);
++    annonceDire(annonceLangue("Nouvel essai vers les adresses qui n'ont pas encore reçu le mail…","Retrying addresses that have not yet received the email…"), false);
+     annonceEnvoyerMails(item).then(function (resultat) {
+         return annonceMarquerEnvoyee(item, resultat);
+     }).then(function (etat) {
+         var ok = etat && etat.resultat ? etat.resultat.ok.length : 0;
+         var ko = etat && etat.resultat ? etat.resultat.ko.length : 0;
+-        if (!ok && !ko) annonceDire('Aucun mail manquant. Les adresses connues ont déjà reçu cette annonce.', false);
+-        else if (!ok) annonceDire('Le mail n\'a pas pu partir. Réessaie plus tard.', true);
+-        else if (ko) annonceDire(ok + ' mail' + (ok > 1 ? 's' : '') + ' parti' + (ok > 1 ? 's' : '') + ', ' + ko + ' encore en échec.', true);
+-        else annonceDire(ok + ' mail' + (ok > 1 ? 's' : '') + ' parti' + (ok > 1 ? 's' : '') + '.', false);
++        if (!ok && !ko) annonceDire(annonceLangue("Aucun mail manquant. Les adresses connues ont déjà reçu cette annonce.","No emails are missing. The known addresses have already received this announcement."), false);
++        else if (!ok) annonceDire(annonceLangue("Le mail n'a pas pu partir. Réessaie plus tard.","The email could not be sent. Please try again later."), true);
++        else if (ko) annonceDire(annonceLangue(ok + ' mail' + (ok > 1 ? 's' : '') + ' parti' + (ok > 1 ? 's' : '') + ', ' + ko + ' encore en échec.', ok + ' email' + (ok === 1 ? '' : 's') + ' sent, ' + ko + ' still failed.'), true);
++        else annonceDire(annonceLangue(ok + ' mail' + (ok > 1 ? 's' : '') + ' parti' + (ok > 1 ? 's' : '') + '.', ok + ' email' + (ok === 1 ? '' : 's') + ' sent.'), false);
+     }).catch(function () {
+-        annonceDire('Le mail n\'a pas pu partir. Réessaie plus tard.', true);
++        annonceDire(annonceLangue("Le mail n'a pas pu partir. Réessaie plus tard.","The email could not be sent. Please try again later."), true);
+     }).then(function () {
+         annonceEnvoiEnCours = false;
+         annonceRendre();
+@@ -770,14 +773,14 @@
+     if (!annonceEstAdmin() || annonceEnvoiEnCours) return;
+     var item = annonceTrouver(id);
+     if (!item || !annonceValidee(item)) {
+-        annonceDire('Les trois autres comptes doivent d\'abord accepter.', true);
++        annonceDire(annonceLangue("Les trois autres comptes doivent d'abord accepter.","The other three accounts must approve first."), true);
+         return;
+     }
+     annonceEnvoiEnCours = true;
+     var futur = item.programme && new Date(item.programme).getTime() > Date.now();
+     var action = futur ? annonceProgrammer(item) : annoncePublierMaintenant(item);
+     Promise.resolve(action).catch(function () {
+-        annonceDire('La publication n\'a pas abouti. Réessaie.', true);
++        annonceDire(annonceLangue("La publication n'a pas abouti. Réessaie.","Publication did not complete. Please try again."), true);
+     }).then(function () {
+         annonceEnvoiEnCours = false;
+         annonceRendre();
+@@ -806,7 +809,7 @@
+ 
+ function annonceSoumettre(forcer, garder) {
+     if (!annonceEstAdmin()) {
+-        annonceDire('Seuls les comptes administrateur peuvent écrire une annonce.', true);
++        annonceDire(annonceLangue("Seuls les comptes administrateur peuvent écrire une annonce.","Only administrator accounts can write an announcement."), true);
+         return;
+     }
+     var titreEl = document.getElementById('annonceTitre');
+@@ -815,21 +818,21 @@
+     var titre = titreEl ? titreEl.value.trim() : '';
+     var texte = texteEl ? texteEl.value.trim() : '';
+     if (titre.length < 3) {
+-        annonceDire('Le titre est obligatoire.', true);
++        annonceDire(annonceLangue("Le titre est obligatoire.","A title is required."), true);
+         return;
+     }
+     if (texte.length < 3) {
+-        annonceDire('Écris le message avant de le soumettre.', true);
++        annonceDire(annonceLangue("Écris le message avant de le soumettre.","Write the message before submitting it."), true);
+         return;
+     }
+     var auteurCle = annonceMoi();
+     if (!auteurCle) {
+-        annonceDire('Ce nom n\'est pas reconnu comme l\'un des quatre comptes admin.', true);
++        annonceDire(annonceLangue("Ce nom n'est pas reconnu comme l'un des quatre comptes admin.","This name is not recognised as one of the four admin accounts."), true);
+         return;
+     }
+     function envoyer() {
+         if (annonceBrouillonCourant && annonceTrouver(annonceBrouillonCourant)) {
+-            annonceDire('Cette annonce a déjà été soumise. Commence une nouvelle annonce.', true);
++            annonceDire(annonceLangue("Cette annonce a déjà été soumise. Commence une nouvelle annonce.","This announcement has already been submitted. Start a new announcement."), true);
+             return;
+         }
+         var programme = programmeEl && programmeEl.value ? annonceHeureProgramme(programmeEl.value) : '';
+@@ -845,37 +848,37 @@
+         if (garder) {
+             record.brouillon = 1;
+             annonceSauverBrouillon(record).then(function () {
+-                annonceDire('Brouillon privé enregistré. Aucun accord demandé, aucun envoi.', false);
+-            }).catch(function () { annonceDire('Brouillon non enregistré. Réessaie une fois connecté.', true); });
++                annonceDire(annonceLangue("Brouillon privé enregistré. Aucun accord demandé, aucun envoi.","Private draft saved. No approval requested and nothing sent."), false);
++            }).catch(function () { annonceDire(annonceLangue("Brouillon non enregistré. Réessaie une fois connecté.","Draft not saved. Try again after signing in."), true); });
+             return;
+         }
+-        annonceDire('Soumission aux trois autres comptes…', false);
++        annonceDire(annonceLangue("Soumission aux trois autres comptes…","Submitting to the other three accounts…"), false);
+         annonceUtilisateur().then(function () { return annonceSauver(record); }).then(function () {
+             if (titreEl) titreEl.value = '';
+             if (texteEl) texteEl.value = '';
+             if (programmeEl) programmeEl.value = '';
+             annonceMontrerAnalyse('', []);
+             if (!annonceBrouillonCourant) {
+-                annonceDire('Annonce soumise. En attente des trois accords.', false);
++                annonceDire(annonceLangue("Annonce soumise. En attente des trois accords.","Announcement submitted. Awaiting three approvals."), false);
+                 return;
+             }
+             return annonceEffacerBrouillon(record.id).then(function () {
+-                annonceDire('Annonce soumise. En attente des trois accords.', false);
++                annonceDire(annonceLangue("Annonce soumise. En attente des trois accords.","Announcement submitted. Awaiting three approvals."), false);
+             }).catch(function () {
+-                annonceDire('Annonce soumise, mais le brouillon reste visible. Ne la soumets pas une deuxième fois.', true);
++                annonceDire(annonceLangue("Annonce soumise, mais le brouillon reste visible. Ne la soumets pas une deuxième fois.","Announcement submitted, but the draft is still visible. Do not submit it again."), true);
+             });
+         }).catch(function () {
+-            annonceDire('L\'annonce n\'a pas pu être partagée. Réessaie.', true);
++            annonceDire(annonceLangue("L'annonce n'a pas pu être partagée. Réessaie.","The announcement could not be shared. Try again."), true);
+         });
+     }
+     if (garder || forcer || typeof langueAnalyser !== 'function') {
+         envoyer();
+         return;
+     }
+-    annonceDire('Vérification de l\'orthographe, de la grammaire et de la conjugaison…', false);
++    annonceDire(annonceLangue("Vérification de l'orthographe, de la grammaire et de la conjugaison…","Checking spelling, grammar and verb forms…"), false);
+     langueAnalyser(texte.slice(0, 1500)).then(function (erreurs) {
+         if (erreurs && erreurs.length) {
+-            annonceDire('Le message n\'a pas été soumis. Les erreurs sont indiquées ci-dessous.', true);
++            annonceDire(annonceLangue("Le message n'a pas été soumis. Les erreurs sont indiquées ci-dessous.","The message was not submitted. The issues are shown below."), true);
+             annonceMontrerAnalyse(texte.slice(0, 1500), erreurs);
+             var bouton = document.getElementById('annonceMalgre');
+             if (bouton) bouton.onclick = function () { annonceSoumettre(true); };
+@@ -902,7 +905,7 @@
+     if (nouveau) nouveau.onclick = function () {
+         annonceBrouillonCourant = '';
+         ['annonceTitre','annonceTexte','annonceProgramme'].forEach(function (id) { document.getElementById(id).value = ''; });
+-        annonceDire('Nouvelle annonce vierge. Les brouillons enregistrés restent dans la liste.', false);
++        annonceDire(annonceLangue("Nouvelle annonce vierge. Les brouillons enregistrés restent dans la liste.","New blank announcement. Saved drafts remain in the list."), false);
+     };
+     var liste = document.getElementById('annonceListe');
+     if (liste && !liste.__annonce) {
+@@ -917,7 +920,7 @@
+             if (voir) annonceOuvrirAlerte(voir.getAttribute('data-annonce-voir'));
+             if (reprendre) annonceReprendreBrouillon(reprendre.getAttribute('data-annonce-reprendre'));
+             if (supprimerBrouillon) annonceEffacerBrouillon(supprimerBrouillon.getAttribute('data-annonce-supprimer-brouillon')).catch(function () {
+-                annonceDire('Impossible de supprimer ce brouillon. Réessaie.', true);
++                annonceDire(annonceLangue("Impossible de supprimer ce brouillon. Réessaie.","Unable to delete this draft. Try again."), true);
+             });
+             if (publier) annonceLancerPublication(publier.getAttribute('data-annonce-publier'));
+             if (retirer) annonceRetirer(retirer.getAttribute('data-annonce-retirer'));
+@@ -933,3 +936,36 @@
+         setTimeout(function () { annonceCharger(false).then(annonceEnvoyerDues).catch(function () {}); }, 400);
+     }
+ }
++
++function annonceMajLangue() {
++    var panel=document.getElementById('panelAnnonce'); if(!panel)return;
++    var titre=panel.querySelector('.admin-page-entete h2');
++    if(titre && titre.firstChild && titre.querySelector('em')) { titre.firstChild.nodeValue=annonceLangue('Des nouvelles, ','News, ');titre.querySelector('em').textContent=annonceLangue('au bon moment.','right on time.'); }
++    var liste=document.getElementById('annonceListe');
++    if(liste) {
++        var contenu=(annonceEstAdmin()?annonceBrouillons.map(annonceCarteBrouillon):[]).concat(annonceListe.map(annonceCarte).filter(Boolean)).join('');
++        var copie=document.createElement('div');copie.innerHTML=contenu || '<p style="color:#6b7280;font-size:0.9rem;">'+annonceLangue('Aucune annonce pour le moment.','No announcements yet.')+'</p>';
++        function compatible(a,b) {
++            if(a.nodeType!==b.nodeType || a.nodeName!==b.nodeName || a.childNodes.length!==b.childNodes.length)return false;
++            if(a.nodeType===1 && ['data-annonce-id','data-annonce-voir','data-annonce-reprendre','data-annonce-publier','data-annonce-retirer','data-annonce-renvoyer','data-annonce-supprimer-brouillon'].some(function(x){return a.getAttribute(x)!==b.getAttribute(x);}))return false;
++            for(var i=0;i<a.childNodes.length;i++)if(!compatible(a.childNodes[i],b.childNodes[i]))return false;
++            return true;
++        }
++        function textes(a,b) { if(a.nodeType===3){a.nodeValue=b.nodeValue;return;}for(var i=0;i<a.childNodes.length;i++)textes(a.childNodes[i],b.childNodes[i]); }
++        if(compatible(liste,copie))textes(liste,copie);
++    }
++    var alerte=document.getElementById('annonceAlerte');
++    if(alerte && alerte.__annonceItem){
++        var item=alerte.__annonceItem;
++        alerte.querySelector('.annonce-validation-surtitre').textContent=annonceLangue('📣 ANNONCE · VALIDATION','📣 ANNOUNCEMENT · APPROVAL');
++        alerte.querySelector('#annonceValidationTitre').textContent=annonceLangue('Une annonce attend ta validation','An announcement needs your approval');
++        alerte.querySelector('.annonce-validation-auteur').textContent=annonceLangue('De ','From ')+(item.nom||annonceLabel(item.auteurCle))+(item.programme?annonceLangue(' · envoi prévu ',' · scheduled for ')+annonceDateLisible(item.programme):'');
++        alerte.querySelector('.annonce-validation-note').textContent=annonceLangue('Lis l’annonce avant de donner ton accord. Il faut trois accords distincts. Le dernier déclenche la publication ou l’envoi programmé.','Read the announcement before approving it. Three separate approvals are required. The last one triggers publication or the scheduled send.');
++        alerte.querySelector('[data-annonce-confirmer]').textContent=annonceLangue('✓ J’ai lu, je valide l’envoi','✓ I have read it and approve sending');
++        alerte.querySelector('[data-annonce-plus-tard]').textContent=annonceLangue('Plus tard','Later');
++    }
++}
++if (typeof document !== 'undefined') {
++    document.addEventListener('studyplan:langue',annonceMajLangue);
++    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',annonceMajLangue);else annonceMajLangue();
++}

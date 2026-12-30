@@ -2759,6 +2759,7 @@ if (sauve && sauve.sub) {
                 firebase.auth().onAuthStateChanged(function (user) {
                     if (!user || !window.compteSession) return;
                     compteFirebaseEcrire(user, compteNomLie(window.compteSession.sub) || user.displayName || '');
+                    if (typeof boiteEnregistrerEmailUtilisateur === 'function') boiteEnregistrerEmailUtilisateur(user.email || '', user.displayName || '');
                 });
             }).catch(function () {});
         }, 1200);

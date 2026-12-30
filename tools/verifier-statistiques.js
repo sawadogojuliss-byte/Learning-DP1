@@ -86,6 +86,49 @@ ok(jours[1].minutes === 25 && jours[2].minutes === 25 && jours[2].aujourdhui ===
 ok(jours[3].futur === true && jours[2].futur === false, 'les jours après aujourd’hui doivent être marqués « à venir »');
 ok(jours[0].minutes === 0, 'le 1er novembre (semaine précédente) ne doit pas figurer dans la semaine');
 
+const precedente = c.statsSemaine(mercredi, entrees, -1);
+ok(precedente[0].cle === '2026-10-26' && precedente[6].cle === '2026-11-01', 'semaine précédente : bornes lundi à dimanche');
+ok(precedente[6].minutes === 25 && precedente.every(j => !j.futur && !j.aujourdhui), 'la semaine précédente doit montrer toutes les données passées');
+const nouvelAn = c.statsSemaine(new Date(2027, 0, 4), [dans('2026-12-31', 'focus', { m: 30 })], -1);
+ok(nouvelAn[0].cle === '2026-12-28' && nouvelAn[6].cle === '2027-01-03' && nouvelAn[3].minutes === 30, 'navigation à cheval sur deux années');
+
+// Simule les boutons et leur rendu, y compris une semaine vide entre deux semaines actives.
+function element() {
+    return { children: [], style: {}, setAttribute() {}, appendChild(enfant) { this.children.push(enfant); },
+        set textContent(valeur) { this.texte = valeur; this.children = []; }, get textContent() { return this.texte; }, focus() { this.focused = true; } };
+}
+const navigation = nouveauContexte(JSON.stringify([dans('2026-10-18', 'focus', { m: 40 })]));
+const zone = element();
+const DateFixe = class extends Date { constructor(...args) { super(...(args.length ? args : [2026, 10, 4, 10])); } };
+navigation.Date = DateFixe;
+navigation.document = { getElementById: () => zone, createElement: element, createElementNS: element,
+    querySelectorAll: () => zone.children.find(x => x.className === 'stats-semaine-navigation').children };
+navigation.statsPeindreSemaine(navigation.statsSemaine(new DateFixe(), navigation.statsLire()), navigation.statsLire());
+let boutons = navigation.document.querySelectorAll();
+ok(!boutons[0].disabled && boutons[1].disabled, 'navigation : précédent disponible et suivant désactivé cette semaine');
+const lectureOriginale = navigation.statsLire;
+let lecturesNavigation = 0;
+navigation.statsLire = function () { lecturesNavigation++; return lectureOriginale(); };
+boutons[0].onclick();
+ok(lecturesNavigation === 0, 'un clic utilise l’index en mémoire sans relire ni analyser le stockage');
+ok(navigation.statsDecalageSemaine === -1 && zone.children.some(x => x.className === 'stats-semaine-vide'), 'navigation vers une semaine vide');
+navigation.document.querySelectorAll()[0].onclick();
+navigation.document.querySelectorAll()[0].onclick();
+boutons = navigation.document.querySelectorAll();
+ok(navigation.statsDecalageSemaine === -3 && boutons[0].disabled && !boutons[1].disabled, 'navigation bornée à la première semaine enregistrée');
+boutons[1].onclick();
+ok(navigation.statsDecalageSemaine === -2, 'retour vers une semaine plus récente');
+ok(lecturesNavigation === 0, 'plusieurs clics rapides ne relisent pas le stockage');
+navigation.statsEcrire([dans('2026-10-04', 'focus', { m: 12 })]);
+navigation.document.querySelectorAll()[0].onclick();
+ok(lecturesNavigation === 1 && navigation.statsDecalageSemaine === -3, 'une écriture invalide l’index et recharge les nouvelles données');
+ok(navigation.statsIndexSemaine.premier === '2026-10-04', 'l’index rafraîchi contient les nouvelles données');
+const indexe = c.statsIndexerSemaines(entrees);
+const viaIndex = c.statsSemaine(mercredi, null, -1, indexe);
+ok(viaIndex[6].minutes === precedente[6].minutes && viaIndex[6].minuteurs === precedente[6].minuteurs, 'le calcul indexé conserve les mêmes valeurs');
+ok(/touch-action:\s*manipulation/.test(css), 'la navigation tactile ne doit pas attendre le double-tap');
+
+
 ok(c.statsDuree(0) === '0 min' && c.statsDuree(25) === '25 min' && c.statsDuree(60) === '1 h' && c.statsDuree(80) === '1 h 20', 'format des durées');
 
 /* ── 2. Stockage local ─────────────────────────────────────────────── */
@@ -119,7 +162,7 @@ ok(trim.statsLire().length === 6000, 'le journal doit être limité à 6 000 ent
 
 /* ── 3. Câblage ─────────────────────────────────────────────────────── */
 ok(/data-onglet="statistiques"/.test(html) && /data-page="statistiques"/.test(html), 'le menu et la page Statistiques doivent exister');
-ok(/<h2>Statistiques<\/h2>/.test(html), 'le titre de la page doit être « Statistiques »');
+ok(/<h2(?:\s+[^>]*)?>Statistiques<\/h2>/.test(html), 'le titre de la page doit être « Statistiques »');
 ['statsPeriodes', 'statsCartes', 'statsSemaine', 'statsVide'].forEach((id) => {
     ok(html.indexOf('id="' + id + '"') !== -1, 'élément manquant dans la page : ' + id);
 });
@@ -132,6 +175,19 @@ ok(minuteurJs.indexOf('focusCompterLancement();') !== -1 && parametresJs.indexOf
 ok(minuteurJs.indexOf('statsRetirerTache(tache.id)') !== -1, 'décocher une tâche doit la retirer des statistiques');
 ok(css.indexOf('.stats-carte-serie') !== -1 && css.indexOf('.stats-courbe') !== -1, 'les styles des cartes et de la courbe doivent exister');
 ok(css.indexOf('.stats-courbe') !== -1 && /stats-carte-pause[^}]*#052e22/.test(css), 'la carte pause doit avoir un texte sombre lisible, et la courbe doit être stylée');
+
+/* La version publique synchronise le journal : ne pas perdre ses suppressions. */
+const sync = nouveauContexte(JSON.stringify([{k:'tache', d:'2026-11-04', id:'x', u:'uid-x'}]));
+sync.syncStatsLire = () => JSON.parse(sync.store.studyPlanIB_statsFocus || '[]');
+sync.syncStatsId = () => 'nouvel-id';
+let sauvegardesSync = 0;
+sync.memoireSauvegarder = () => { sauvegardesSync++; };
+sync.statsRetirerTache('x');
+ok(JSON.parse(sync.store.studyPlanIB_statsFocus)[0].supprime === true, 'la suppression synchronisée conserve un tombstone');
+ok(sync.statsLire().length === 0, 'une tâche supprimée ne doit pas être comptée');
+sync.statsEnregistrer({k:'focus', m:25});
+ok(JSON.parse(sync.store.studyPlanIB_statsFocus).some(e => e.u === 'nouvel-id'), 'une nouvelle entrée doit avoir un identifiant de synchronisation');
+ok(sauvegardesSync === 2, 'chaque modification doit demander une sauvegarde');
 
 /* ── 4. Pas de réseau ni d’écriture Firestore ───────────────────────── */
 const codeSeul = stats.replace(/\/\*[\s\S]*?\*\//g, '');

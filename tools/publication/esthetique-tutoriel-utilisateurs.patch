@@ -1,0 +1,231 @@
+diff --git a/index.html b/index.html
+--- a/index.html
++++ b/index.html
+@@ -25,40 +25,40 @@
+     <meta name="twitter:title" content="Studyplan - Planificateur intelligent pour le Baccalauréat International">
+     <meta name="twitter:description" content="Crée ton profil, planifie tes révisions, suis tes exercices et tes évaluations internes pour le Baccalauréat International.">
+     <meta name="twitter:image" content="https://sawadogojuliss-byte.github.io/Learning-DP1/images/logo.png">
+-    <link rel="icon" href="images/logo.png?v=p-tutoriel-confort-05">
+-    <link rel="apple-touch-icon" href="images/logo.png?v=p-tutoriel-confort-05">
++    <link rel="icon" href="images/logo.png?v=p-tutoriel-elegance-06">
++    <link rel="apple-touch-icon" href="images/logo.png?v=p-tutoriel-elegance-06">
+     <link rel="preconnect" href="https://fonts.googleapis.com">
+     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+-    <link rel="stylesheet" href="style_v1.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="style_v2.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="style_v3.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="css/pages/planning-panels.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="livrables/publication-pomodoro/videos.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="livrables/publication-rappels/rappels.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="livrables/publication-retours/images.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="livrables/publication-planning/planning-design.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="livrables/publication-devoirs/devoirs-design.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="livrables/publication-eeia/design.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="livrables/publication-entetes/entetes.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="css/pages/soutien-aide-feedback.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="css/pages/legende-design.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="css/pages/feries-design.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="css/pages/organisation-personnelle.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="livrables/publication-pomodoro/mobile.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="livrables/publication-pomodoro/reprise.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="css/pages/exercices-design.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="css/pages/planning-semaines.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="css/pages/retours.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="css/pages/emplois-atelier.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="css/pages/admin-atelier.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="css/pages/focus-parametres.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="css/pages/salon-focus.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="css/pages/salons-planifies.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="css/compte.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="css/accessibilite.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="css/pages/defilement.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="css/curseur-stable.css?v=p-tutoriel-confort-05">
++    <link rel="stylesheet" href="style_v1.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="style_v2.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="style_v3.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="css/pages/planning-panels.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="livrables/publication-pomodoro/videos.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="livrables/publication-rappels/rappels.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="livrables/publication-retours/images.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="livrables/publication-planning/planning-design.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="livrables/publication-devoirs/devoirs-design.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="livrables/publication-eeia/design.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="livrables/publication-entetes/entetes.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="css/pages/soutien-aide-feedback.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="css/pages/legende-design.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="css/pages/feries-design.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="css/pages/organisation-personnelle.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="livrables/publication-pomodoro/mobile.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="livrables/publication-pomodoro/reprise.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="css/pages/exercices-design.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="css/pages/planning-semaines.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="css/pages/retours.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="css/pages/emplois-atelier.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="css/pages/admin-atelier.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="css/pages/focus-parametres.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="css/pages/salon-focus.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="css/pages/salons-planifies.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="css/compte.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="css/accessibilite.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="css/pages/defilement.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="css/curseur-stable.css?v=p-tutoriel-elegance-06">
+     <style>
+         body.booting #app-pages { visibility: hidden; }
+         .boot-status {
+@@ -107,8 +107,8 @@
+             .boot-jauge i, .boot-status { transition: none; }
+         }
+     </style>
+-    <link rel="stylesheet" href="css/pages/parametres.css?v=p-tutoriel-confort-05">
+-    <link rel="stylesheet" href="css/pages/langue-entete.css?v=p-tutoriel-confort-05">
++    <link rel="stylesheet" href="css/pages/parametres.css?v=p-tutoriel-elegance-06">
++    <link rel="stylesheet" href="css/pages/langue-entete.css?v=p-tutoriel-elegance-06">
+ </head>
+ <body class="booting">
+     <div class="bg-shapes">
+@@ -121,13 +121,13 @@
+     <div id="boot-status" class="boot-status">
+         <div class="boot-boite">
+             <div class="boot-halo"></div>
+-            <img class="boot-logo" src="images/logo.png?v=p-tutoriel-confort-05" alt="" width="64" height="64">
++            <img class="boot-logo" src="images/logo.png?v=p-tutoriel-elegance-06" alt="" width="64" height="64">
+         </div>
+         <div class="boot-jauge" id="boot-jauge" role="progressbar" aria-label="Chargement de Studyplan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="6"><i id="boot-jauge-fill"></i></div>
+         <p class="boot-mot">Chargement de Studyplan…</p>
+     </div>
+-<script defer src="js/registre.js?v=p-tutoriel-confort-05"></script>
+-    <script defer src="js/boot.js?v=p-tutoriel-confort-05"></script>
+-    <script defer src="js/accessibilite.js?v=p-tutoriel-confort-05"></script>
++<script defer src="js/registre.js?v=p-tutoriel-elegance-06"></script>
++    <script defer src="js/boot.js?v=p-tutoriel-elegance-06"></script>
++    <script defer src="js/accessibilite.js?v=p-tutoriel-elegance-06"></script>
+ </body>
+ </html>
+diff --git a/js/boot.js b/js/boot.js
+--- a/js/boot.js
++++ b/js/boot.js
+@@ -23,7 +23,7 @@
+         }
+     }
+ 
+-var version = 'p-tutoriel-confort-05';
++var version = 'p-tutoriel-elegance-06';
+ 
+     /* ── Le site se met à jour tout seul ──────────────────────────────
+        Un navigateur garde volontiers l'ancienne page : sans cela, un
+diff --git a/js/pages/tutoriel.js b/js/pages/tutoriel.js
+--- a/js/pages/tutoriel.js
++++ b/js/pages/tutoriel.js
+@@ -414,7 +414,10 @@
+     }
+     if (vide) vide.textContent = '';
+     var filtres = '<nav class="tuto-filtres" aria-label="' + tutorielBilingue('Filtrer par section', 'Filter by section') + '"><button type="button" data-tuto-filtre="" aria-pressed="true">' + tutorielBilingue('Tout', 'All') + '</button>' + groupes.map(function (g) { return '<button type="button" data-tuto-filtre="' + tutorielEchap(g.cle) + '" aria-pressed="false">' + tutorielEchap(g.nom === 'Autres tutoriels' ? tutorielBilingue('Autres tutoriels','Other tutorials') : g.nom) + '</button>'; }).join('') + '</nav>';
+-    liste.innerHTML = '<div class="tuto-intro"><div><span class="tuto-kicker">' + tutorielBilingue('UN ESPACE POUR APPRENDRE', 'A SPACE TO LEARN') + '</span><h1>' + tutorielBilingue('Découvre Studyplan', 'Discover Studyplan') + '</h1><p>' + tutorielBilingue('Des vidéos simples, classées par section, pour avancer à ton rythme.', 'Simple videos, organised by section, to learn at your own pace.') + '</p><p class="tuto-confidentialite">' + tutorielBilingue('Les vues correspondent aux ouvertures anonymes du lecteur.', 'Views count anonymous player opens.') + '</p></div><span class="tuto-intro-ornement" aria-hidden="true">▶</span></div>' + filtres + groupes.map(function (groupe) {
++    var accueil = admin
++        ? '<div class="tuto-intro"><div><span class="tuto-kicker">' + tutorielBilingue('UN ESPACE POUR APPRENDRE', 'A SPACE TO LEARN') + '</span><h1>' + tutorielBilingue('Découvre Studyplan', 'Discover Studyplan') + '</h1><p>' + tutorielBilingue('Des vidéos simples, classées par section, pour avancer à ton rythme.', 'Simple videos, organised by section, to learn at your own pace.') + '</p><p class="tuto-confidentialite">' + tutorielBilingue('Les vues correspondent aux ouvertures anonymes du lecteur.', 'Views count anonymous player opens.') + '</p></div><span class="tuto-intro-ornement" aria-hidden="true">▶</span></div>'
++        : '<div class="tuto-intro tuto-intro-public"><div class="tuto-intro-titre"><span class="tuto-kicker">' + tutorielBilingue('TON ESPACE STUDYPLAN', 'YOUR STUDYPLAN SPACE') + '</span><h1>' + tutorielBilingue('Tes <em>tutoriels</em>', 'Your <em>tutorials</em>') + '</h1><p>' + tutorielBilingue('Tout pour avancer, une vidéo à la fois.', 'Everything you need, one video at a time.') + '</p></div><aside class="tuto-bienvenue"><span class="tuto-bienvenue-icone" aria-hidden="true">▶</span><div><span class="tuto-bienvenue-kicker">' + tutorielBilingue('DÉCOUVRE À TON RYTHME', 'DISCOVER AT YOUR OWN PACE') + '</span><h2>' + tutorielBilingue('Bienvenue dans ton guide', 'Welcome to your guide') + '</h2><p>' + tutorielBilingue('Choisis une section et découvre les astuces qui te simplifient Studyplan.', 'Choose a section and discover tips to make Studyplan easier.') + '</p><p class="tuto-confidentialite">' + tutorielBilingue('Les vues comptent les ouvertures anonymes du lecteur.', 'Views count anonymous player opens.') + '</p></div></aside></div>';
++    liste.innerHTML = accueil + filtres + groupes.map(function (groupe) {
+       var nom = groupe.nom === 'Autres tutoriels' ? tutorielBilingue('Autres tutoriels','Other tutorials') : groupe.nom;
+       var compte = groupe.videos.length + ' ' + (groupe.videos.length > 1 ? tutorielBilingue('vidéos', 'videos') : tutorielBilingue('vidéo', 'video'));
+       return '<section class="tuto-section" data-tuto-section="' + tutorielEchap(groupe.cle) + '"><div class="tuto-section-entete"><div><span class="tuto-kicker">' + tutorielBilingue('EXPLORER', 'EXPLORE') + '</span><h2>' + tutorielEchap(nom) + '</h2></div><div class="tuto-section-outils"><span class="tuto-compte">' + compte + '</span><button type="button" class="tuto-voir-tout" data-tuto-tout aria-expanded="false">' + tutorielBilingue('Voir tout','See all') + '</button></div></div><div class="tuto-grille">' + groupe.videos.map(function (item, index) {
+@@ -766,10 +769,15 @@
+     var panel=document.getElementById('panelTutoriel');if(!panel)return;
+     tutorielActiverInsertion();
+     var intro=panel.querySelector('.tuto-intro');
+-    if(intro){intro.querySelector('.tuto-kicker').textContent=tutorielBilingue('UN ESPACE POUR APPRENDRE','A SPACE TO LEARN');intro.querySelector('h1').textContent=tutorielBilingue('Découvre Studyplan','Discover Studyplan');intro.querySelector('p').textContent=tutorielBilingue('Des vidéos simples, classées par section, pour avancer à ton rythme.','Simple videos, organised by section, to learn at your own pace.');}
++    if(intro){
++        var publicIntro=intro.classList.contains('tuto-intro-public');
++        intro.querySelector('.tuto-kicker').textContent=publicIntro?tutorielBilingue('TON ESPACE STUDYPLAN','YOUR STUDYPLAN SPACE'):tutorielBilingue('UN ESPACE POUR APPRENDRE','A SPACE TO LEARN');
++        if(publicIntro){intro.querySelector('h1').innerHTML=tutorielBilingue('Tes <em>tutoriels</em>','Your <em>tutorials</em>');intro.querySelector('.tuto-intro-titre p').textContent=tutorielBilingue('Tout pour avancer, une vidéo à la fois.','Everything you need, one video at a time.');intro.querySelector('.tuto-bienvenue-kicker').textContent=tutorielBilingue('DÉCOUVRE À TON RYTHME','DISCOVER AT YOUR OWN PACE');intro.querySelector('.tuto-bienvenue h2').textContent=tutorielBilingue('Bienvenue dans ton guide','Welcome to your guide');intro.querySelector('.tuto-bienvenue p:not(.tuto-confidentialite)').textContent=tutorielBilingue('Choisis une section et découvre les astuces qui te simplifient Studyplan.','Choose a section and discover tips to make Studyplan easier.');}
++        else {intro.querySelector('h1').textContent=tutorielBilingue('Découvre Studyplan','Discover Studyplan');intro.querySelector('p').textContent=tutorielBilingue('Des vidéos simples, classées par section, pour avancer à ton rythme.','Simple videos, organised by section, to learn at your own pace.');}
++    }
+     panel.querySelectorAll('.tuto-section-entete .tuto-kicker').forEach(function(e){e.textContent=tutorielBilingue('EXPLORER','EXPLORE');});
+     panel.querySelectorAll('.tuto-etiquette').forEach(function(e){e.textContent=tutorielBilingue('TUTORIEL VIDÉO','VIDEO TUTORIAL');});
+-    var introNote=panel.querySelector('.tuto-confidentialite');if(introNote)introNote.textContent=tutorielBilingue('Les vues correspondent aux ouvertures anonymes du lecteur.','Views count anonymous player opens.');
++    var introNote=panel.querySelector('.tuto-confidentialite');if(introNote)introNote.textContent=intro.classList.contains('tuto-intro-public')?tutorielBilingue('Les vues comptent les ouvertures anonymes du lecteur.','Views count anonymous player opens.'):tutorielBilingue('Les vues correspondent aux ouvertures anonymes du lecteur.','Views count anonymous player opens.');
+     panel.querySelectorAll('[data-tuto-ouvrir]').forEach(function(e){var l=e.querySelector('.tuto-ouvrir-label');if(l)l.textContent=tutorielBilingue('OUVRIR LA VIDÉO','OPEN VIDEO');});
+     panel.querySelectorAll('[data-tuto-tout]').forEach(function(e){e.textContent=e.getAttribute('aria-expanded')==='true'?tutorielBilingue('Réduire','Show less'):tutorielBilingue('Voir tout','See all');});
+     var tous=panel.querySelector('[data-tuto-filtre=""]');if(tous)tous.textContent=tutorielBilingue('Tout','All');
+diff --git a/pages/tutoriel.html b/pages/tutoriel.html
+--- a/pages/tutoriel.html
++++ b/pages/tutoriel.html
+@@ -77,6 +77,48 @@
+ html.tuto-lecteur-ouvert{overflow:hidden}
+ html[data-apparence="sombre"] #panelTutoriel:not(.tutoriel-admin) .tuto-intro h1{color:#e8fff3}
+ html[data-apparence="sombre"] #panelTutoriel:not(.tutoriel-admin) .tuto-intro p{color:#c0dfce}
++
++/* Espace élève : même langage visuel que les pages Feedback et Soutien. */
++#panelTutoriel:not(.tutoriel-admin).active{background:radial-gradient(100% 420px at 100% 0%,#e9faf2 0,transparent 70%),linear-gradient(180deg,#f7fbf9,#fff 460px)!important;color:#17382c;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;overflow-x:hidden}
++#panelTutoriel:not(.tutoriel-admin) *,#panelTutoriel:not(.tutoriel-admin) *::before,#panelTutoriel:not(.tutoriel-admin) *::after{box-sizing:border-box}
++#panelTutoriel:not(.tutoriel-admin) .tutoriel-contenu{width:min(100%,96rem);max-width:96rem;margin:0 auto;padding:1.25rem clamp(1rem,3vw,2rem) 5rem}
++#panelTutoriel:not(.tutoriel-admin) .tuto-banniere-public{padding:.85rem clamp(1rem,2.5vw,2rem);margin:0 0 clamp(1.5rem,3vw,3.1rem);border-radius:1.35rem;background:linear-gradient(110deg,#075039,#118565);box-shadow:0 10px 28px #05563b21}
++#panelTutoriel:not(.tutoriel-admin) #tutorielListe{padding:0 clamp(0px,2.4vw,2rem)}
++#panelTutoriel:not(.tutoriel-admin) .tuto-intro-public{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(19rem,.75fr);align-items:center;gap:clamp(1.5rem,4vw,5rem);overflow:visible;margin:0 0 2.6rem;padding:0;background:none;box-shadow:none}
++#panelTutoriel:not(.tutoriel-admin) .tuto-intro-titre .tuto-kicker{display:block;color:#07815e;font-size:.68rem;letter-spacing:.14em;font-weight:800}
++#panelTutoriel:not(.tutoriel-admin) .tuto-intro-public h1{margin:.7rem 0 .9rem;color:#183f31;font-size:clamp(2.3rem,4.8vw,4rem);font-weight:850;letter-spacing:-.055em;line-height:1.05}
++#panelTutoriel:not(.tutoriel-admin) .tuto-intro-public h1 em{color:#4a9f7b;font-style:normal}
++#panelTutoriel:not(.tutoriel-admin) .tuto-intro-titre>p{color:#6a7f73;font-size:clamp(.9rem,1.25vw,1.05rem);line-height:1.55}
++#panelTutoriel:not(.tutoriel-admin) .tuto-bienvenue{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:1.25rem;min-width:0;min-height:10.5rem;padding:1.5rem;border:1px solid #dcefe5;border-radius:1.35rem;background:linear-gradient(125deg,#e8f8ef,#f8fdfa 68%,#edf9f2);box-shadow:0 5px 22px #0b61480a}
++#panelTutoriel:not(.tutoriel-admin) .tuto-bienvenue:after{content:"";position:absolute;z-index:-1;right:-3rem;top:-4rem;width:13rem;height:13rem;border:1px solid #12966b1c;border-radius:50%;box-shadow:0 0 0 1.3rem #16b98108,0 0 0 2.6rem #16b98108;pointer-events:none}
++#panelTutoriel:not(.tutoriel-admin) .tuto-bienvenue-icone{display:grid;place-items:center;flex:none;width:4.2rem;height:4.2rem;padding-left:.2rem;border-radius:1.2rem;background:linear-gradient(145deg,#0b8d68,#05644b);color:#fff;box-shadow:0 8px 17px #04785733;font-size:1.4rem}
++#panelTutoriel:not(.tutoriel-admin) .tuto-bienvenue-kicker{display:block;margin:0 0 .35rem;color:#087957;font-size:.63rem;font-weight:800;letter-spacing:.11em}
++#panelTutoriel:not(.tutoriel-admin) .tuto-bienvenue h2{margin:0 0 .4rem;color:#07543c;font-size:1.15rem;font-weight:800;letter-spacing:-.025em;line-height:1.25}
++#panelTutoriel:not(.tutoriel-admin) .tuto-bienvenue p{margin:0;color:#416758;font-size:.83rem;line-height:1.5}
++#panelTutoriel:not(.tutoriel-admin) .tuto-bienvenue .tuto-confidentialite{display:inline-block;margin:.7rem 0 0;color:#5a7b69;font-size:.68rem}
++#panelTutoriel:not(.tutoriel-admin) .tuto-filtres{gap:.5rem;padding:0 0 1.7rem}
++#panelTutoriel:not(.tutoriel-admin) .tuto-filtres button{padding:.7rem 1rem;background:#fff;border-color:#dcece3;color:#416557;box-shadow:0 3px 10px #124a3207}
++#panelTutoriel:not(.tutoriel-admin) .tuto-filtres button[aria-pressed="true"]{background:#0a7150;border-color:#0a7150;color:white}
++#panelTutoriel:not(.tutoriel-admin) .tuto-section{padding:clamp(1rem,2vw,1.4rem);margin:0 0 1.15rem;border:1px solid #e4eee8;border-radius:1.25rem;background:#fff;box-shadow:0 1px 2px #064e3b0c,0 12px 30px -22px #064e3b40}
++#panelTutoriel:not(.tutoriel-admin) .tuto-section-entete{align-items:center;margin-bottom:1rem;gap:.8rem}
++#panelTutoriel:not(.tutoriel-admin) .tuto-section-entete>div:first-child{position:relative;padding-left:.9rem}
++#panelTutoriel:not(.tutoriel-admin) .tuto-section-entete>div:first-child:before{content:"";position:absolute;left:0;top:.15rem;bottom:.15rem;width:3px;border-radius:4px;background:linear-gradient(#34d399,#059669)}
++#panelTutoriel:not(.tutoriel-admin) .tuto-section-entete h2{font-size:clamp(1.1rem,1.8vw,1.35rem);font-weight:800;color:#1f4033}
++#panelTutoriel:not(.tutoriel-admin) .tuto-section .tuto-kicker{font-size:.58rem;letter-spacing:.13em;color:#559a77}
++#panelTutoriel:not(.tutoriel-admin) .tuto-grille{grid-auto-columns:minmax(235px,300px);gap:1rem;padding:.15rem .1rem .7rem}
++#panelTutoriel:not(.tutoriel-admin) .tuto-grille.tuto-tout{grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr))}
++#panelTutoriel:not(.tutoriel-admin) .tuto-carte{border-color:#e5f0e9;box-shadow:0 4px 14px #1242310b}
++#panelTutoriel:not(.tutoriel-admin) .tuto-description{padding:1rem 1.1rem 1.1rem}
++#panelTutoriel:not(.tutoriel-admin) .tuto-description h3{font-size:.95rem;line-height:1.4;color:#1f3a2e}
++#panelTutoriel:not(.tutoriel-admin) .tuto-plein-ecran{background:#f2fbf5;border-color:#d4ecdd;color:#087558}
++html[data-apparence="sombre"] #panelTutoriel:not(.tutoriel-admin).active{background:#0b1714!important;color:#e4f4ea}
++html[data-apparence="sombre"] #panelTutoriel:not(.tutoriel-admin) .tuto-bienvenue{background:#18382b;border-color:#386a50}
++html[data-apparence="sombre"] #panelTutoriel:not(.tutoriel-admin) .tuto-bienvenue h2,html[data-apparence="sombre"] #panelTutoriel:not(.tutoriel-admin) .tuto-section-entete h2,html[data-apparence="sombre"] #panelTutoriel:not(.tutoriel-admin) .tuto-description h3{color:#e4f4ea}
++html[data-apparence="sombre"] #panelTutoriel:not(.tutoriel-admin) .tuto-bienvenue p{color:#c1dfcc}
++html[data-apparence="sombre"] #panelTutoriel:not(.tutoriel-admin) .tuto-section{background:#10251d;border-color:#315343}
++html[data-apparence="sombre"] #panelTutoriel:not(.tutoriel-admin) .tuto-filtres button{background:#18332a;border-color:#3d6552;color:#dbf6e7}
++html[data-apparence="sombre"] #panelTutoriel:not(.tutoriel-admin) .tuto-filtres button[aria-pressed="true"]{background:#187954;color:#fff}
++@media(max-width:760px){#panelTutoriel:not(.tutoriel-admin) .tutoriel-contenu{padding:1rem 1rem 4rem}#panelTutoriel:not(.tutoriel-admin) #tutorielListe{padding:0}#panelTutoriel:not(.tutoriel-admin) .tuto-intro-public{grid-template-columns:1fr;gap:1.2rem;margin-bottom:1.35rem}#panelTutoriel:not(.tutoriel-admin) .tuto-intro-public h1{font-size:clamp(2.3rem,8vw,3rem)}#panelTutoriel:not(.tutoriel-admin) .tuto-bienvenue{min-height:0;padding:1.1rem;gap:.85rem}#panelTutoriel:not(.tutoriel-admin) .tuto-bienvenue-icone{width:3.5rem;height:3.5rem;border-radius:1rem}#panelTutoriel:not(.tutoriel-admin) .tuto-grille{grid-auto-columns:minmax(210px,82%)} }
+ </style>
+ <!-- ============================================================
+      PAGE : Tutoriel
+diff --git a/tools/tester-esthetique-tutoriel-navigateur.cjs b/tools/tester-esthetique-tutoriel-navigateur.cjs
+new file mode 100644
+--- /dev/null
++++ b/tools/tester-esthetique-tutoriel-navigateur.cjs
+@@ -0,0 +1,25 @@
++const fs=require('node:fs'),assert=require('node:assert/strict');
++const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
++(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox']});try{
++ for(const width of [375,1440]){
++  const page=await browser.newPage({viewport:{width,height:900}});
++  await page.route('https://drive.google.com/**',route=>route.fulfill({status:200,contentType:'text/html',body:'lecteur simulé'}));
++  await page.setContent(fs.readFileSync('pages/tutoriel.html','utf8'));
++  await page.addStyleTag({content:fs.readFileSync('css/pages/admin-atelier.css','utf8')});
++  await page.addStyleTag({content:'#panelTutoriel{display:block!important;position:relative!important}body{margin:0}'});
++  await page.evaluate(()=>{document.querySelector('#panelTutoriel').classList.add('active');window.requestIdleCallback=()=>{};window.boiteEstAdmin=()=>false;window.boiteListesCache=null;window.langueTest='fr';window.StudyplanI18n={langue:()=>window.langueTest};});
++  await page.addScriptTag({content:fs.readFileSync('js/pages/tutoriel.js','utf8')});
++  await page.evaluate(()=>{window.exemple={type:'tutoriel',id:'v1',titre:'Révisions',section:'Planning',url:'https://drive.google.com/file/d/video_test/view',at:'2026-01-01',publie:1};tutorielMemoriser([window.exemple]);});
++  assert.equal(await page.locator('.tuto-intro-public h1').innerText(),'Tes tutoriels');
++  assert.equal(await page.locator('.tuto-banniere-public').isVisible(),true);
++  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'pas de débordement horizontal');
++  await page.locator('[data-tuto-ouvrir]').click();
++  await page.evaluate(()=>{document.querySelector('.tuto-video iframe').dataset.test='stable';window.langueTest='en';document.dispatchEvent(new Event('studyplan:langue'))});
++  assert.equal(await page.locator('.tuto-intro-public h1').innerText(),'Your tutorials');
++  assert.equal(await page.locator('.tuto-video iframe').getAttribute('data-test'),'stable','changement de langue ne recharge pas la vidéo');
++  await page.evaluate(()=>{document.documentElement.dataset.apparence='sombre'});
++  assert.notEqual(await page.locator('.tuto-section').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
++  await page.close();
++ }
++ console.log('Présentation publique : mobile, grand écran, sombre, traduction et conservation du lecteur OK (navigateur simulé).');
++ }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

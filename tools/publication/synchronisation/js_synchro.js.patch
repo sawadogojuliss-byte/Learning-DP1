@@ -1,0 +1,62 @@
+--- a/js/synchro.js
++++ b/js/synchro.js
+@@ -641,28 +641,50 @@
+     } else alea = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+     return Date.now().toString(36) + '-' + alea;
+ }
+-function syncStatsLire() {
+-    var liste = syncLireJson(SYNC_STATS_CLE, []), modifie = false;
+-    if (!Array.isArray(liste)) return [];
+-    liste = liste.filter(function (e) {
++/* Migration déterministe des anciennes entrées sans identifiant. Plusieurs
++   événements identiques restent distincts par leur rang dans chaque copie. */
++function syncStatsNormaliserListe(liste) {
++    var rangs = Object.create(null);
++    return (Array.isArray(liste) ? liste : []).filter(function (e) {
+         return e && typeof e === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(e.d || '')) &&
+             ['lance', 'focus', 'short', 'long', 'tache'].indexOf(e.k) !== -1;
+     }).map(function (e) {
+-        if (!e.u) { e.u = syncStatsId(); modifie = true; }
+-        return e;
++        if (e.u && !/^ancien-[0-9a-f]+-[0-9a-f]+-\d+$/.test(e.u)) return e;
++        var signature = JSON.stringify([e.d, e.k, e.m || 0, e.s || '', e.id == null ? '' : String(e.id)]);
++        var h1 = 2166136261, h2 = 2246822519;
++        for (var i = 0; i < signature.length; i++) {
++            h1 = Math.imul(h1 ^ signature.charCodeAt(i), 16777619) >>> 0;
++            h2 = Math.imul(h2 ^ signature.charCodeAt(i), 3266489917) >>> 0;
++        }
++        var base = h1.toString(16) + '-' + h2.toString(16);
++        rangs[base] = (rangs[base] || 0) + 1;
++        return e.u ? e : Object.assign({}, e, { u: 'ancien-' + base + '-' + rangs[base] });
+     });
+-    if (modifie) try { localStorage.setItem(SYNC_STATS_CLE, JSON.stringify(liste)); } catch (e) {}
+-    return liste;
++}
++function syncStatsLire() {
++    var liste = syncLireJson(SYNC_STATS_CLE, []);
++    if (!Array.isArray(liste)) return [];
++    var modifie = liste.some(function (e) { return e && typeof e === 'object' && !e.u; });
++    var normalisee = syncStatsNormaliserListe(liste);
++    if (modifie) try { localStorage.setItem(SYNC_STATS_CLE, JSON.stringify(normalisee)); } catch (e) {}
++    return normalisee;
+ }
+ function syncStatsFusionner(listes) {
+     var carte = Object.create(null);
+     (listes || []).forEach(function (liste) {
+-        (Array.isArray(liste) ? liste : []).forEach(function (e) {
++        syncStatsNormaliserListe(liste).forEach(function (e) {
+             if (!e || typeof e.u !== 'string' || !e.u || e.u.length > 100 ||
+                 !/^\d{4}-\d{2}-\d{2}$/.test(String(e.d || '')) ||
+                 ['lance', 'focus', 'short', 'long', 'tache'].indexOf(e.k) === -1) return;
+             var ancien = carte[e.u];
+             if (!ancien || (e.supprime && !ancien.supprime)) carte[e.u] = e;
++            else if (!ancien.supprime && !e.supprime && e.k === 'lance' && ancien.k === 'lance' && e.d === ancien.d) {
++                /* La durée d'une phase est cumulative : une copie ancienne ne
++                   peut pas annuler un pointage plus récent, quel que soit l'ordre. */
++                var sec = Math.max(0, Math.min(10800, Number(e.sec) || 0));
++                var precedent = Math.max(0, Math.min(10800, Number(ancien.sec) || 0));
++                if (sec > precedent) carte[e.u] = Object.assign({}, ancien, { sec: sec });
++            }
+         });
+     });
+     return Object.keys(carte).map(function (id) { return carte[id]; }).sort(function (a, b) {

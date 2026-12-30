@@ -10,7 +10,7 @@
    Firestore partagé qui prévient les écoutes comme le fait Firestore. Les gestes sont ceux de
    l'interface : on modifie la liste des cours ou des activités, puis on sauvegarde. */
 const fs = require('fs'), vm = require('vm'), path = require('path');
-const ROOT = path.join(__dirname, '..');
+const ROOT = process.env.STUDY_SITE_DIR || path.join(__dirname, '..');
 
 /* ── Harnais : un contexte par appareil ─────────────────────────────── */
 function creerContexte(init) {
@@ -110,6 +110,19 @@ function creerNuage() {
   }
   const db = { collection: (c) => ({ doc: (id) => doc(c, id), get: () => Promise.resolve({ docs: [], empty: true, forEach() {} }),
     where: () => ({ orderBy: () => ({ limit: () => ({ get: () => Promise.resolve({ docs: [], empty: true, forEach() {} }) }) }), get: () => Promise.resolve({ docs: [], empty: true, forEach() {} }) }) }) };
+  // Transactions fictives sérialisées : aucune écriture avant succès du callback.
+  let fileTransactions = Promise.resolve();
+  db.runTransaction = function (callback) {
+    const operation = fileTransactions.then(async function () {
+      const ecritures = [];
+      const tx = { get: ref => ref.get(), set: (ref, data, opts) => { ecritures.push({ref, data, opts}); } };
+      const resultat = await callback(tx);
+      for (const e of ecritures) await e.ref.set(e.data, e.opts);
+      return resultat;
+    });
+    fileTransactions = operation.catch(() => {});
+    return operation;
+  };
   return { docs, journal, ecoutes, db };
 }
 function firebaseFactice(nuage, uid, user) {
@@ -215,6 +228,18 @@ async function ouvrirEnDirect(c, nuage) {
   figer(b);
   verif('0 les deux téléphones ont le même emploi après connexion', memes(a, b), true);
 
+  /* Décor choisi sur A : visible sur B en direct et après rechargement. */
+  geste(a, "focusPret=true; syncFocusCourant(); focusPoserFond(3);");
+  geste(b, "focusPret=true;");
+  await envoyer(a); await attendre(1000);
+  verif('0c thème reçu sur B sans rechargement', geste(b, 'focusEtat.fond'), 3);
+  verif('0d thème conservé localement sur B', geste(b, "localStorage.getItem('studyPlanIB_focusFond')"), '3');
+  geste(b, "focusPoserFond(5);");
+  await envoyer(b); await attendre(5000);
+  verif('0f thème reçu sur A dans le sens inverse', geste(a, 'focusEtat.fond'), 5);
+  b = await recharger(b, nuage); await ouvrirEnDirect(b, nuage);
+  verif('0e thème conservé après rechargement', geste(b, "localStorage.getItem('studyPlanIB_focusFond')"), '5');
+
   /* ── 1. En direct : A ajoute un cours, B (ouvert, sans rechargement) le reçoit ── */
   await ouvrirEnDirect(a, nuage); await ouvrirEnDirect(b, nuage);
   ajouterCours(a, ev('c9', 3, '14:00', '15:00', 'Physique', 'course'));
@@ -283,6 +308,65 @@ async function ouvrirEnDirect(c, nuage) {
   const enNuage = JSON.parse(nuage.docs['progressions/UID-FARID'].progression);
   verif('11 le nuage porte les cours de l\'emploi', enNuage.customEvents.map(x => x.title).sort().join(','),
     emploi(b).cours.map(x => x[4]).sort().join(','));
+
+  /* Statistiques : deux téléphones, progression partielle et modifications concurrentes. */
+  const idFocus = geste(a, "statsEnregistrer({k:'lance'})");
+  geste(a, 'statsActualiserLancement(' + JSON.stringify(idFocus) + ', 120);');
+  await envoyer(a); await attendre(800);
+  verif('12 une concentration interrompue arrive en direct sur B', b.statsLire().find(e => e.u === idFocus).sec, 120);
+  geste(a, 'statsActualiserLancement(' + JSON.stringify(idFocus) + ', 600);');
+  geste(b, 'statsActualiserLancement(' + JSON.stringify(idFocus) + ', 300);');
+  const idB = geste(b, "statsEnregistrer({k:'lance'})");
+  geste(b, 'statsActualiserLancement(' + JSON.stringify(idB) + ', 180);');
+  await envoyer(a); await envoyer(b); await attendre(1000);
+  const journalNuage = JSON.parse(nuage.docs['progressions/UID-FARID'].progression).statsFocus;
+  verif('13 une copie ancienne ne diminue pas le temps déjà envoyé', journalNuage.find(e => e.u === idFocus).sec, 600);
+  verif('14 les concentrations des deux appareils sont réunies', journalNuage.some(e => e.u === idB && e.sec === 180), true);
+  verif('15 B reçoit la durée fusionnée', b.statsLire().find(e => e.u === idFocus).sec, 600);
+  const ancien = [{k:'focus', d:'2026-11-04', m:25}, {k:'focus', d:'2026-11-04', m:25}];
+  const anciens = a.syncStatsFusionner([ancien, ancien]);
+  verif('16 les anciennes copies sans identifiant sont conservées sans doublons', anciens.length, 2);
+  verif('17 deux anciens événements identiques restent distincts', anciens[0].u !== anciens[1].u, true);
+
+  /* Une panne transitoire déclenche une nouvelle tentative sans geste de l'élève. */
+  const normal = nuage.db.runTransaction;
+  let panne = true;
+  nuage.db.runTransaction = function (callback) {
+    if (panne) { panne = false; return Promise.reject(new Error('panne simulée')); }
+    return normal(callback);
+  };
+  const idRetry = geste(a, "statsEnregistrer({k:'lance'})");
+  geste(a, 'statsActualiserLancement(' + JSON.stringify(idRetry) + ', 75);');
+  await envoyer(a); await attendre(6500);
+  const apresRetry = JSON.parse(nuage.docs['progressions/UID-FARID'].progression).statsFocus;
+  verif('18 après une panne transitoire, le renvoi automatique conserve la concentration', apresRetry.some(e => e.u === idRetry && e.sec === 75), true);
+  nuage.db.runTransaction = normal;
+  /* Une relance déjà programmée ne doit jamais réutiliser un autre compte. */
+  figer(a);
+  const subAvant = a.compteSession;
+  geste(a, `
+    var __ancienSetTimeout = setTimeout, __ancienClearTimeout = clearTimeout, __retryCb = null, __appelsRetry = 0;
+    setTimeout = function (f) { __retryCb = f; return 937; }; clearTimeout = function () {};
+    var __envoiAvant = compteProgressionEnregistrer;
+    compteProgressionEnregistrer = function () { __appelsRetry++; return Promise.resolve(); };
+    compteProgressionReessayer(${JSON.stringify(SUB)}, 'UID-FARID');
+  `);
+  a.compteSession = {sub:'AUTRE-COMPTE', email:'autre@example.invalid'};
+  geste(a, '__retryCb();');
+  verif('19 une tentative différée ne traverse pas les comptes', a.__appelsRetry, 0);
+  a.compteSession = subAvant;
+  geste(a, 'compteProgressionAnnulerReessai(); setTimeout=__ancienSetTimeout; clearTimeout=__ancienClearTimeout; compteProgressionEnregistrer=__envoiAvant;');
+
+  /* Le changement réel de propriétaire doit isoler le minuteur avant de vider son journal. */
+  const autre = nouvelAppareil(nuage, Object.assign({}, a.__store));
+  geste(autre, `
+    var __isole = 0, __avaitStats = false;
+    focusIsolerCompte = function () { __isole++; __avaitStats = !!localStorage.getItem('studyPlanIB_statsFocus'); };
+  `);
+  await autre.compteRestaurerTout({sub:'AUTRE-COMPTE',email:'autre@example.invalid'}, null, [], {silencieux:true});
+  figer(autre);
+  verif('20 changement de propriétaire : minuteur isolé avant retrait du journal', [autre.__isole,autre.__avaitStats], [1,true]);
+  verif('21 changement de propriétaire : les statistiques précédentes ne suivent pas', geste(autre, 'statsLire().length'), 0);
 
   /* ── Aucune écriture de test vers Firestore réel : tout est dans le faux nuage ── */
   const tout = verifs.every(Boolean);

@@ -1,0 +1,109 @@
+--- a/js/pages/statistiques.js
++++ b/js/pages/statistiques.js
+@@ -88,14 +88,44 @@
+     return entree.u || null;
+ }
+ 
+-/* Met à jour la durée réellement écoulée, sans jamais faire reculer une copie. */
+-function statsActualiserLancement(id, secondes) {
++/* Découpe une durée active en secondes par jour local, y compris lors d'un
++   changement d'heure. L'intervalle ne comprend jamais les périodes en pause. */
++function statsDecouperIntervalle(debut, fin) {
++    var resultat = Object.create(null), curseur = debut;
++    while (curseur < fin) {
++        var d = new Date(curseur), cle = statsCleJour(d);
++        var limite = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
++        if (!(limite > curseur)) break;
++        var jusqua = Math.min(fin, limite);
++        resultat[cle] = (resultat[cle] || 0) + (jusqua - curseur) / 1000;
++        curseur = jusqua;
++    }
++    return resultat;
++}
++
++/* Met à jour un cumul par jour, sans jamais faire reculer les copies. */
++function statsActualiserLancement(id, secondes, finIntervalle) {
+     if (!id) return;
+     var liste = typeof syncStatsLire === 'function' ? syncStatsLire() : statsLire();
+     var entree = liste.filter(function (e) { return e.u === id && e.k === 'lance' && !e.supprime; })[0];
+     var sec = Math.max(0, Math.min(10800, Math.floor(Number(secondes) || 0)));
+     if (!entree || sec <= (Number(entree.sec) || 0)) return;
++    var avant = Math.max(0, Math.min(10800, Number(entree.sec) || 0));
++    var jours = Object.create(null);
++    if (entree.jours && typeof entree.jours === 'object' && !Array.isArray(entree.jours)) {
++        Object.keys(entree.jours).forEach(function (jour) {
++            var n = Number(entree.jours[jour]);
++            if (/^\d{4}-\d{2}-\d{2}$/.test(jour) && isFinite(n) && n > 0) jours[jour] = Math.min(10800, n);
++        });
++    }
++    var deja = Object.keys(jours).reduce(function (n, jour) { return n + jours[jour]; }, 0);
++    if (avant > deja) jours[entree.d] = (jours[entree.d] || 0) + avant - deja;
++    var fin = Number(finIntervalle);
++    if (!isFinite(fin) || fin <= 0) fin = Date.now();
++    var decoupe = statsDecouperIntervalle(fin - (sec - avant) * 1000, fin);
++    Object.keys(decoupe).forEach(function (jour) { jours[jour] = (jours[jour] || 0) + decoupe[jour]; });
+     entree.sec = sec;
++    entree.jours = jours;
+     statsEcrire(liste);
+     if (typeof memoireSauvegarder === 'function') memoireSauvegarder();
+ }
+@@ -146,6 +176,22 @@
+     return durees;
+ }
+ 
++/* Les anciens événements n'ont pas de détail journalier : seul leur jour
++   d'origine est connu. Les nouveaux portent le détail des secondes actives. */
++function statsRepartitionLancement(entree, total) {
++    var jours = Object.create(null), somme = 0;
++    if (entree.jours && typeof entree.jours === 'object' && !Array.isArray(entree.jours)) {
++        Object.keys(entree.jours).sort().forEach(function (jour) {
++            var n = Number(entree.jours[jour]);
++            if (!/^\d{4}-\d{2}-\d{2}$/.test(jour) || !isFinite(n) || n <= 0) return;
++            n = Math.min(n, Math.max(0, total - somme));
++            jours[jour] = n; somme += n;
++        });
++    }
++    if (total > somme) jours[entree.d] = (jours[entree.d] || 0) + total - somme;
++    return jours;
++}
++
+ /* Totaux de la période. Le score : part des concentrations lancées
+    qui ont été menées jusqu'à la fin (100 % au maximum). */
+ function statsResume(periode, maintenant, liste) {
+@@ -154,9 +200,13 @@
+     var r = { minutesFocus: 0, minuteurs: 0, minutesPause: 0, pauses: 0, lances: 0, taches: 0, score: null };
+     var lances = statsDureesLancees(liste);
+     (liste || []).forEach(function (e) {
++        if (e.k === 'lance') {
++            var jours = statsRepartitionLancement(e, lances[e.u] || 0);
++            Object.keys(jours).forEach(function (jour) { if (jour >= debut && jour <= fin) r.minutesFocus += jours[jour] / 60; });
++        }
+         if (e.d < debut || e.d > fin) return;
+         if (e.k === 'focus') { r.minuteurs += 1; if (!e.lien || !Object.prototype.hasOwnProperty.call(lances, e.lien)) r.minutesFocus += e.m || 0; }
+-        else if (e.k === 'lance') { r.lances += 1; r.minutesFocus += (lances[e.u] || 0) / 60; }
++        else if (e.k === 'lance') r.lances += 1;
+         else if (e.k === 'short' || e.k === 'long') { r.pauses += 1; r.minutesPause += e.m || 0; }
+         else if (e.k === 'tache') r.taches += 1;
+     });
+@@ -174,7 +224,11 @@
+         var jour = index.jours[e.d] || (index.jours[e.d] = { minutes: 0, minuteurs: 0, lances: 0 });
+         if (e.k === 'lance') {
+             jour.lances++;
+-            jour.minutes += (lances[e.u] || 0) / 60;
++            var repartition = statsRepartitionLancement(e, lances[e.u] || 0);
++            Object.keys(repartition).forEach(function (cle) {
++                var cible = index.jours[cle] || (index.jours[cle] = { minutes: 0, minuteurs: 0, lances: 0 });
++                cible.minutes += repartition[cle] / 60;
++            });
+         } else {
+             if (!e.lien || !Object.prototype.hasOwnProperty.call(lances, e.lien)) jour.minutes += e.m || 0;
+             jour.minuteurs++;
+@@ -345,7 +399,7 @@
+     navigation.appendChild(suivant);
+     conteneur.appendChild(navigation);
+ 
+-    if (!jours.some(function (j) { return j.minuteurs > 0 || j.lances > 0; })) {
++    if (!jours.some(function (j) { return j.minuteurs > 0 || j.lances > 0 || j.minutes > 0; })) {
+         var vide = document.createElement('p');
+         vide.className = 'stats-semaine-vide';
+         vide.textContent = statsTexte('Aucune concentration lancée cette semaine.', 'No focus sessions started this week.');

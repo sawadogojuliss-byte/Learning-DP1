@@ -1,0 +1,23 @@
+name: Essai fictif origines hébergement
+on:
+  push:
+    branches:
+      - arena/c81be227-learning-dp1
+permissions:
+  contents: read
+jobs:
+  test:
+    if: contains(github.event.head_commit.message, '[essai-origines]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node tools/tester-origines-hebergement-tutoriels.cjs
+          node tools/tester-transport-tutoriels.cjs
+          node tools/tester-client-api-tutoriel.cjs

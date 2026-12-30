@@ -1,0 +1,15 @@
+--- a/pages/tutoriel.html
++++ b/pages/tutoriel.html
+@@ -160,6 +160,12 @@
+ 
+ /* Nouveautés tutoriels — une invitation calme, lisible et adaptée au mobile. */
+ .tuto-nouveautes { box-sizing:border-box; width:min(680px,calc(100% - 2rem)); max-width:none; max-height:min(90dvh,850px); padding:0; border:1px solid #a6e5cf; border-radius:1.65rem; background:#f5faf7; color:#173c32; box-shadow:0 35px 110px #00281db3; font:400 15px/1.45 Inter,system-ui,sans-serif; overflow:auto; }
++/* Centrage dans la fenêtre, même si le site définit d'autres styles de dialogue. */
++.tuto-nouveautes { position:fixed; inset:0; margin:auto; scrollbar-width:thin; scrollbar-color:#8ccbb1 transparent; }
++.tuto-nouveautes::-webkit-scrollbar, .tuto-nouv-liste::-webkit-scrollbar { width:6px; }
++.tuto-nouveautes::-webkit-scrollbar-track, .tuto-nouv-liste::-webkit-scrollbar-track { background:transparent; margin:1rem 0; }
++.tuto-nouveautes::-webkit-scrollbar-thumb, .tuto-nouv-liste::-webkit-scrollbar-thumb { background:#8ccbb1; border-radius:99px; }
++.tuto-nouveautes::-webkit-scrollbar-thumb:hover, .tuto-nouv-liste::-webkit-scrollbar-thumb:hover { background:#56a985; }
+ .tuto-nouveautes::backdrop { background:rgba(2,20,16,.72); backdrop-filter:blur(6px); }
+ .tuto-nouveautes *, .tuto-nouveautes *::before, .tuto-nouveautes *::after { box-sizing:border-box; }
+ .tuto-nouv-entete { display:flex; align-items:center; justify-content:space-between; padding:1.1rem 1.5rem; background:#07392f; color:#c8f8df; }

@@ -1,0 +1,167 @@
+--- a/js/pages/statistiques.js
++++ b/js/pages/statistiques.js
+@@ -40,7 +40,11 @@
+ // Une modification dans un autre onglet invalide l'aperçu en mémoire.
+ if (typeof window !== 'undefined' && window.addEventListener) {
+     window.addEventListener('storage', function (e) {
+-        if (!e.key || e.key === STATS_CLE) statsIndexSemaine = null;
++        if (!e.key || e.key === STATS_CLE) {
++            statsIndexSemaine = null;
++            var cartes = document.getElementById('statsCartes');
++            if (cartes && cartes.offsetParent !== null) statsPeindre();
++        }
+     });
+ }
+ 
+@@ -71,13 +75,29 @@
+     if (!evt || STATS_TYPES.indexOf(evt.k) === -1) return;
+     var liste = typeof syncStatsLire === 'function' ? syncStatsLire() : statsLire();
+     var entree = { k: evt.k, d: statsCleJour(new Date()) };
+-    if (typeof syncStatsId === 'function') entree.u = syncStatsId();
++    if (typeof syncStatsId === 'function') entree.u = evt.u || syncStatsId();
++    if (entree.u && liste.some(function (e) { return e.u === entree.u; })) return entree.u;
++    if (evt.k === 'lance') entree.sec = 0;
++    if (evt.lien && typeof evt.lien === 'string') entree.lien = evt.lien.slice(0, 100);
+     if (evt.m) entree.m = Math.max(1, Math.round(Number(evt.m) || 0));
+     if (evt.s) entree.s = String(evt.s).slice(0, 60);
+     if (evt.id !== undefined && evt.id !== null) entree.id = String(evt.id).slice(0, 60);
+     liste.push(entree);
+     statsEcrire(liste);
+     if (typeof memoireSauvegarder === 'function') memoireSauvegarder();
++    return entree.u || null;
++}
++
++/* Met à jour la durée réellement écoulée, sans jamais faire reculer une copie. */
++function statsActualiserLancement(id, secondes) {
++    if (!id) return;
++    var liste = typeof syncStatsLire === 'function' ? syncStatsLire() : statsLire();
++    var entree = liste.filter(function (e) { return e.u === id && e.k === 'lance' && !e.supprime; })[0];
++    var sec = Math.max(0, Math.min(10800, Math.floor(Number(secondes) || 0)));
++    if (!entree || sec <= (Number(entree.sec) || 0)) return;
++    entree.sec = sec;
++    statsEcrire(liste);
++    if (typeof memoireSauvegarder === 'function') memoireSauvegarder();
+ }
+ 
+ /* Une tâche décochée n'est plus comptée : on retire sa dernière coche. */
+@@ -111,17 +131,33 @@
+     return statsCleJour(d);
+ }
+ 
++/* Une fin reçue avant son dernier pointage prouve la durée complète de la
++   phase. On prend le maximum, sans compter deux fois la fin et le départ. */
++function statsDureesLancees(liste) {
++    var durees = Object.create(null);
++    (liste || []).forEach(function (e) {
++        if (e.k === 'lance' && e.u && e.sec !== undefined)
++            durees[e.u] = Math.max(0, Math.min(10800, Number(e.sec) || 0));
++    });
++    (liste || []).forEach(function (e) {
++        if (e.k === 'focus' && e.lien && Object.prototype.hasOwnProperty.call(durees, e.lien))
++            durees[e.lien] = Math.max(durees[e.lien], Math.max(0, Math.min(10800, (Number(e.m) || 0) * 60)));
++    });
++    return durees;
++}
++
+ /* Totaux de la période. Le score : part des concentrations lancées
+    qui ont été menées jusqu'à la fin (100 % au maximum). */
+ function statsResume(periode, maintenant, liste) {
+     var debut = statsDebut(periode, maintenant);
+     var fin = statsCleJour(maintenant);
+     var r = { minutesFocus: 0, minuteurs: 0, minutesPause: 0, pauses: 0, lances: 0, taches: 0, score: null };
++    var lances = statsDureesLancees(liste);
+     (liste || []).forEach(function (e) {
+         if (e.d < debut || e.d > fin) return;
+-        if (e.k === 'focus') { r.minuteurs += 1; r.minutesFocus += e.m || 0; }
++        if (e.k === 'focus') { r.minuteurs += 1; if (!e.lien || !Object.prototype.hasOwnProperty.call(lances, e.lien)) r.minutesFocus += e.m || 0; }
++        else if (e.k === 'lance') { r.lances += 1; r.minutesFocus += (lances[e.u] || 0) / 60; }
+         else if (e.k === 'short' || e.k === 'long') { r.pauses += 1; r.minutesPause += e.m || 0; }
+-        else if (e.k === 'lance') r.lances += 1;
+         else if (e.k === 'tache') r.taches += 1;
+     });
+     if (r.lances > 0) r.score = Math.min(100, Math.round(100 * r.minuteurs / r.lances));
+@@ -131,12 +167,18 @@
+ /* L'index est calculé une fois à l'ouverture et réutilisé pour chaque clic. */
+ function statsIndexerSemaines(liste) {
+     var index = { jours: Object.create(null), premier: '' };
++    var lances = statsDureesLancees(liste);
+     (liste || []).forEach(function (e) {
+-        if (e.k !== 'focus') return;
++        if (e.k !== 'focus' && e.k !== 'lance') return;
+         if (!index.premier || e.d < index.premier) index.premier = e.d;
+-        var jour = index.jours[e.d] || (index.jours[e.d] = { minutes: 0, minuteurs: 0 });
+-        jour.minutes += e.m || 0;
+-        jour.minuteurs++;
++        var jour = index.jours[e.d] || (index.jours[e.d] = { minutes: 0, minuteurs: 0, lances: 0 });
++        if (e.k === 'lance') {
++            jour.lances++;
++            jour.minutes += (lances[e.u] || 0) / 60;
++        } else {
++            if (!e.lien || !Object.prototype.hasOwnProperty.call(lances, e.lien)) jour.minutes += e.m || 0;
++            jour.minuteurs++;
++        }
+     });
+     return index;
+ }
+@@ -153,7 +195,7 @@
+         var cle = statsCleJour(d);
+         var total = index.jours[cle];
+         jours.push({ cle: cle, nom: statsEn() ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i] : STATS_JOURS[i], numero: d.getDate(), mois: statsEn() ? new Intl.DateTimeFormat('en-GB', { month: 'short' }).format(d) : STATS_MOIS[d.getMonth()],
+-            minutes: total ? total.minutes : 0, minuteurs: total ? total.minuteurs : 0,
++            minutes: total ? total.minutes : 0, minuteurs: total ? total.minuteurs : 0, lances: total ? total.lances : 0,
+             aujourdhui: cle === aujourdhui, futur: cle > aujourdhui });
+     }
+     return jours;
+@@ -161,7 +203,9 @@
+ 
+ /* Durée lisible : « 25 min », « 1 h », « 1 h 20 ». */
+ function statsDuree(minutes) {
+-    var total = Math.max(0, Math.round(Number(minutes) || 0));
++    var brut = Math.max(0, Number(minutes) || 0);
++    if (brut > 0 && brut < 0.5) return statsTexte('< 1 min', '< 1 min');
++    var total = Math.round(brut);
+     var h = Math.floor(total / 60);
+     var m = total % 60;
+     if (h > 0 && m > 0) return h + ' h ' + (m < 10 ? '0' : '') + m;
+@@ -301,10 +345,10 @@
+     navigation.appendChild(suivant);
+     conteneur.appendChild(navigation);
+ 
+-    if (!jours.some(function (j) { return j.minuteurs > 0; })) {
++    if (!jours.some(function (j) { return j.minuteurs > 0 || j.lances > 0; })) {
+         var vide = document.createElement('p');
+         vide.className = 'stats-semaine-vide';
+-        vide.textContent = statsTexte('Aucune concentration terminée cette semaine.', 'No focus sessions completed this week.');
++        vide.textContent = statsTexte('Aucune concentration lancée cette semaine.', 'No focus sessions started this week.');
+         conteneur.appendChild(vide);
+     }
+ 
+@@ -317,7 +361,10 @@
+     jours.forEach(function (j) {
+         var v = document.createElement('span');
+         v.className = 'stats-courbe-valeur' + (j.aujourdhui ? ' is-aujourdhui' : '') + (j.futur ? ' is-futur' : '');
+-        if (!j.futur) v.textContent = statsDuree(j.minutes);
++        if (!j.futur) {
++            v.textContent = j.lances && !j.minutes ? (j.lances + statsTexte(j.lances > 1 ? ' lancés' : ' lancé', ' started')) : statsDuree(j.minutes);
++            v.title = statsDuree(j.minutes) + ' · ' + j.lances + statsTexte(' lancé(s)', ' started');
++        }
+         lignePlus.appendChild(v);
+     });
+     zone.appendChild(lignePlus);
+@@ -328,7 +375,7 @@
+         return { x: c.pas * i + c.pas / 2, y: y, j: j };
+     });
+     var passes = points.filter(function (p) { return !p.j.futur; });
+-    var resume = jours.map(function (j) { return j.nom + ' ' + statsDuree(j.minutes); }).join(', ');
++    var resume = jours.map(function (j) { return j.nom + ' ' + statsDuree(j.minutes) + ', ' + j.lances + statsTexte(' lancé(s)', ' started'); }).join(', ');
+ 
+     var svg = statsSvg('svg', { viewBox: '0 0 ' + c.largeur + ' ' + c.hauteur, class: 'stats-courbe', role: 'img',
+         'aria-label': statsTexte('Concentration par jour : ', 'Focus by day: ') + resume });
+@@ -408,6 +455,7 @@
+ /* Peint toute la rubrique. Appelée à l'ouverture de l'onglet et au choix de période. */
+ function statsPeindre() {
+     if (!document.getElementById('statsCartes')) return;
++    if (typeof focusStatsCheckpoint === 'function') focusStatsCheckpoint(true);
+     var maintenant = new Date();
+     var liste = statsLire();
+     var resume = statsResume(statsPeriodeChoisie, maintenant, liste);

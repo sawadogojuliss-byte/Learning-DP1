@@ -1,0 +1,61 @@
+--- a/pages/tutoriel.html
++++ b/pages/tutoriel.html
+@@ -8,14 +8,14 @@
+         <aside class="admin-nav tutoriel-rail" aria-label="Navigation de l’espace admin">
+             <span class="admin-nav-marque" aria-hidden="true">S</span>
+             <button type="button" class="admin-nav-retour" onclick="memoireRetour()" aria-label="Retour à la page précédente" title="Retour à la page précédente"><svg class="fleche-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+-            <nav class="admin-nav-liens" aria-label="Sections administrateur">
+-                <button type="button" class="admin-nav-lien" onclick="navigateTo('admin')" aria-label="Espace admin" title="Espace admin">🗂️</button>
++            <nav class="admin-nav-liens" aria-label="Sections administrateur" data-i18n-aria="static.8696145736c0">
++                <button type="button" class="admin-nav-lien" onclick="navigateTo('admin')" aria-label="Espace admin" title="Espace admin" data-i18n-aria="static.bc2b8e2bd6f4" data-i18n-title="static.bc2b8e2bd6f4">🗂️</button>
+                 <span class="admin-nav-separation" aria-hidden="true"></span>
+-                <button type="button" class="admin-nav-lien" onclick="navigateTo('annonce')" aria-label="Annonce" title="Annonce">📣</button>
+-                <button type="button" class="admin-nav-lien" onclick="navigateTo('retours')" aria-label="Retour des feedbacks" title="Retour des feedbacks">📬</button>
+-                <button type="button" class="admin-nav-lien" onclick="navigateTo('questions')" aria-label="Questions des utilisateurs" title="Questions des utilisateurs">❓</button>
+-                <button type="button" class="admin-nav-lien" onclick="navigateTo('emplois')" aria-label="Emplois du temps" title="Emplois du temps">📅</button>
+-                <button type="button" class="admin-nav-lien admin-nav-actif" onclick="navigateTo('tutoriel')" aria-label="Tutoriel" title="Tutoriel" aria-current="page">▶</button>
++                <button type="button" class="admin-nav-lien" onclick="navigateTo('annonce')" aria-label="Annonce" title="Annonce" data-i18n-aria="static.8c9a486a17e7" data-i18n-title="static.8c9a486a17e7">📣</button>
++                <button type="button" class="admin-nav-lien" onclick="navigateTo('retours')" aria-label="Retour des feedbacks" title="Retour des feedbacks" data-i18n-aria="static.067ad83bb596" data-i18n-title="static.067ad83bb596">📬</button>
++                <button type="button" class="admin-nav-lien" onclick="navigateTo('questions')" aria-label="Questions des utilisateurs" title="Questions des utilisateurs" data-i18n-aria="static.8338de4605ac" data-i18n-title="static.8338de4605ac">❓</button>
++                <button type="button" class="admin-nav-lien" onclick="navigateTo('emplois')" aria-label="Emplois du temps" title="Emplois du temps" data-i18n-aria="static.7204e3ba13ed" data-i18n-title="static.7204e3ba13ed">📅</button>
++                <button type="button" class="admin-nav-lien admin-nav-actif" onclick="navigateTo('tutoriel')" aria-label="Tutoriel" title="Tutoriel" aria-current="page" data-i18n-aria="static.932d334e2e7b" data-i18n-title="static.932d334e2e7b">▶</button>
+             </nav>
+         </aside>
+         <main class="tutoriel-contenu">
+@@ -23,26 +23,26 @@
+             <div style="display:flex;align-items:center;gap:0.75rem;">
+                 <button type="button" onclick="memoireRetour()" style="width:2.25rem;height:2.25rem;background:#ecfdf5;border:1.5px solid #a7f3d0;border-radius:0.625rem;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;color:#059669;"><svg class="fleche-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+                 <div>
+-                    <h2 style="font-size:1.1rem;font-weight:800;color:#111827;">Tutoriel</h2>
+-                    <p style="font-size:0.75rem;color:#6b7280;">Vidéos pour utiliser le site</p>
++                    <h2 style="font-size:1.1rem;font-weight:800;color:#111827;" data-i18n="static.932d334e2e7b">Tutoriel</h2>
++                    <p style="font-size:0.75rem;color:#6b7280;" data-i18n="static.87a5960c64fb">Vidéos pour utiliser le site</p>
+                 </div>
+             </div>
+         </div>
+ 
+         <div id="tutorielCompose" style="display:none;background:white;border:1.5px solid #e5e7eb;border-radius:1.15rem;padding:1rem;margin-bottom:1.25rem;">
+-            <p style="font-weight:800;color:#111827;margin-bottom:0.35rem;">Ajouter une vidéo</p>
+-            <p style="font-size:0.8rem;color:#6b7280;line-height:1.4;margin-bottom:0.85rem;">Le titre d'abord. La vidéo ensuite. Elle n'apparaît pour les élèves qu'après Publier.</p>
+-            <label for="tutorielTitre" style="display:block;font-size:0.8rem;font-weight:700;color:#374151;margin-bottom:0.4rem;">Titre de la vidéo</label>
+-            <input id="tutorielTitre" type="text" maxlength="80" autocomplete="off" placeholder="Écris le titre" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:0.9rem;padding:0.8rem 1rem;font:inherit;font-size:0.95rem;">
++            <p style="font-weight:800;color:#111827;margin-bottom:0.35rem;" data-i18n="static.43272a8414e1">Ajouter une vidéo</p>
++            <p style="font-size:0.8rem;color:#6b7280;line-height:1.4;margin-bottom:0.85rem;" data-i18n="static.4bb82e7f8c50">Le titre d'abord. La vidéo ensuite. Elle n'apparaît pour les élèves qu'après Publier.</p>
++            <label for="tutorielTitre" style="display:block;font-size:0.8rem;font-weight:700;color:#374151;margin-bottom:0.4rem;" data-i18n="static.78264c6289f0">Titre de la vidéo</label>
++            <input id="tutorielTitre" type="text" maxlength="80" autocomplete="off" placeholder="Écris le titre" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:0.9rem;padding:0.8rem 1rem;font:inherit;font-size:0.95rem;" data-i18n-placeholder="static.2bddb8d99587">
+             <div id="tutorielInsertion" style="margin-top:0.9rem;opacity:0.45;">
+-                <button type="button" id="tutorielChoisir" disabled style="width:100%;padding:0.85rem 1rem;border:1.5px solid #a7f3d0;border-radius:0.9rem;background:#f0fdf4;color:#047857;font-weight:800;cursor:pointer;">Insérer la vidéo</button>
++                <button type="button" id="tutorielChoisir" disabled style="width:100%;padding:0.85rem 1rem;border:1.5px solid #a7f3d0;border-radius:0.9rem;background:#f0fdf4;color:#047857;font-weight:800;cursor:pointer;" data-i18n="static.a8c34fda2403">Insérer la vidéo</button>
+                 <input id="tutorielFichier" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" style="display:none;">
+-                <p style="font-size:0.75rem;color:#6b7280;text-align:center;margin:0.65rem 0;">ou colle un lien</p>
+-                <input id="tutorielLien" type="url" inputmode="url" disabled maxlength="400" placeholder="YouTube, Drive ou fichier mp4" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:0.9rem;padding:0.8rem 1rem;font:inherit;font-size:0.95rem;">
++                <p style="font-size:0.75rem;color:#6b7280;text-align:center;margin:0.65rem 0;" data-i18n="static.8beaeb4c0f2e">ou colle un lien</p>
++                <input id="tutorielLien" type="url" inputmode="url" disabled maxlength="400" placeholder="YouTube, Drive ou fichier mp4" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:0.9rem;padding:0.8rem 1rem;font:inherit;font-size:0.95rem;" data-i18n-placeholder="static.43e95e38aa49">
+                 <p id="tutorielFichierNom" style="font-size:0.78rem;color:#047857;margin:0.55rem 0 0;min-height:1.1rem;"></p>
+                 <div id="tutorielApercu" style="margin-top:0.75rem;"></div>
+             </div>
+-            <button type="button" id="tutorielPublier" disabled style="width:100%;margin-top:0.9rem;padding:0.9rem 1rem;border:none;border-radius:0.9rem;background:#d1d5db;color:white;font-weight:800;font-size:0.95rem;cursor:pointer;">Publier</button>
++            <button type="button" id="tutorielPublier" disabled style="width:100%;margin-top:0.9rem;padding:0.9rem 1rem;border:none;border-radius:0.9rem;background:#d1d5db;color:white;font-weight:800;font-size:0.95rem;cursor:pointer;" data-i18n="static.d1e5426ddc3e">Publier</button>
+             <p id="tutorielManque" style="min-height:1.1rem;margin:0.5rem 0 0;font-size:0.8rem;color:#b45309;"></p>
+             <p id="tutorielStatut" style="min-height:1.25rem;margin-top:0.7rem;font-size:0.85rem;font-weight:650;color:#047857;"></p>
+         </div>

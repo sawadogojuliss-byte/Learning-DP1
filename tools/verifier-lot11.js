@@ -114,7 +114,7 @@ verifier('DE-09 : un examen passé ne génère aucune révision', () => {
 
 /* ── Interface : listes, étiquettes, fenêtres ──────────────────────── */
 verifier('DE-08 / DE-24 : listes séparées à venir / passés, recherche et filtres', () => {
-    assert(devoirsSrc.includes("'<h3 class=\"devoirs-groupe\">À venir ('") || devoirsSrc.includes('À venir ('), 'groupe « À venir » absent');
+    assert(devoirsSrc.includes("devoirsTrHtml('work.upcoming', 'À venir')"), 'groupe « À venir » absent');
     assert(devoirsSrc.includes('<details class="devoirs-passes"'), 'les passés ne sont pas repliés');
     assert(html.includes('id="devoirsRecherche"') && html.includes('id="examensRecherche"'), 'recherche absente');
     assert(html.includes('id="devoirsFiltre"') && html.includes('id="examensFiltre"'), 'filtres absents');
@@ -124,7 +124,7 @@ verifier('DE-23 : champs étiquetés, y compris les heures d’édition des séa
      'devoirsRecherche', 'devoirsFiltre', 'examensRecherche', 'examensFiltre'].forEach(id => {
         assert(html.includes('for="' + id + '"'), 'champ sans étiquette : ' + id);
     });
-    assert(devoirsSrc.includes('aria-label="Heure de début"') && devoirsSrc.includes('aria-label="Heure de fin"'), 'heures de séances sans étiquette');
+    assert(devoirsSrc.includes("devoirsTrHtml('work.startTime', 'Heure de début')") && devoirsSrc.includes("devoirsTrHtml('work.endTime', 'Heure de fin')"), 'heures de séances sans étiquette');
 });
 verifier('DE-13 : fenêtres de la page en dialogue, Échap et focus rendu', () => {
     ['seancesQuestionModal', 'seancesEditModal', 'devoirsEditionModal'].forEach(id => {
