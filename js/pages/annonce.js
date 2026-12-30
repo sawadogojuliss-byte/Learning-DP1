@@ -595,8 +595,10 @@ function annoncePosterMail(email, nom, item) {
 
 function annonceEnvoyerMails(item) {
     var fusion = typeof boiteListesCache !== 'undefined' ? boiteListesCache : null;
+    var registre = typeof boiteChargerRegistreEmails === 'function' ? boiteChargerRegistreEmails(true) : Promise.resolve([]);
+    return registre.then(function (emailsRegistre) {
     return annonceLireComptes().then(function (comptes) {
-        var destinataires = annonceDestinataires(fusion, comptes).filter(function (personne) {
+        var destinataires = annonceDestinataires(fusion, (comptes || []).concat(emailsRegistre || [])).filter(function (personne) {
             return item.envoyes.indexOf(personne.email) === -1;
         });
         return destinataires.reduce(function (chaine, personne) {
@@ -610,6 +612,7 @@ function annonceEnvoyerMails(item) {
                 });
             });
         }, Promise.resolve({ ok: [], ko: [], total: destinataires.length }));
+    });
     });
 }
 

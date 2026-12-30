@@ -88,6 +88,14 @@ function doPost(e) {
   var data = lire(e);
   var secret = PropertiesService.getScriptProperties().getProperty('MAIL_SECRET');
   if (!secret || !data.secret || data.secret !== secret) return reponse({ success: false, error: 'secret' });
+  /* L'envoi part toujours du compte du script, qui doit etre ibstudyplan@gmail.com
+     (deploiement : Proprietaire = ce compte, « Executer en tant que : Moi »).
+     Si le deploiement appartenait a un autre compte, les mails partiraient
+     de la mauvaise adresse : on refuse plutot que d'envoyer malgre nous. */
+  var proprietaire = '';
+  try { proprietaire = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (err3) {}
+  if (proprietaire && proprietaire !== EXPEDITEUR) return reponse({ success: false, error: 'compte-expediteur' });
+  if (data.replyTo && String(data.replyTo).trim().toLowerCase() !== EXPEDITEUR) return reponse({ success: false, error: 'expediteur' });
   var nonce = String(data.nonce || '');
   if (!/^[a-z0-9]{16,40}$/.test(nonce)) return reponse({ success: false, error: 'nonce' });
   var to = String(data.to || '').trim();

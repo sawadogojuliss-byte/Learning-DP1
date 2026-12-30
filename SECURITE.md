@@ -17,6 +17,7 @@ Aucune explication de ce changement n'a été ajoutée aux pages des élèves.
 | `boite` | **Archives** reçues avant cette séparation ; anciens onglets encore ouverts peuvent aussi y écrire temporairement | Cinq comptes admins seulement |
 | `publie` | Annonces et tutoriels | Public volontairement ; un retrait de tutoriel n'est accepté qu'après trois confirmations d'administrateurs distincts |
 | `demandes_suppression_tutoriels/{id}` | Votes de suppression d'un tutoriel (trois administrateurs distincts requis) | Cinq comptes admins seulement |
+| `emails_utilisateurs/{cle}` | Registre des adresses mail des utilisateurs (document par compte connecté, ou entrée publique aléatoire) | Cinq comptes admins seulement |
 | `campagnes_tutoriels/{id}` | Mails « nouvelle vidéo » préparés puis envoyés par lots de 100 par jour | Cinq comptes admins seulement |
 | `config/mail` | Secret du courrier, une fois renouvelé | Cinq comptes admins seulement |
 | `comptes/{uid}` | Progression personnelle de chaque élève | **Le propriétaire uniquement** ; même les admins ne lisent pas les progressions d'autrui |
