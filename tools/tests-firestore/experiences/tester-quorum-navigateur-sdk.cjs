@@ -6,6 +6,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
 const {initializeTestEnvironment,assertFails}=require('@firebase/rules-unit-testing');
 const {changer}=require('./gestion-roles-demo.cjs');
 const {preparer}=require('../../../services/preparer-index-quorum.cjs');
+const {verifier}=require('../../../services/verifier-index-quorum.cjs');
 const root=path.resolve(__dirname,'../../..'),firebaseRoot=path.dirname(require.resolve('firebase/package.json'));
 (async()=>{
  const host=process.env.FIRESTORE_EMULATOR_HOST||'';
@@ -19,7 +20,8 @@ const root=path.resolve(__dirname,'../../..'),firebaseRoot=path.dirname(require.
   // L'index est préparé depuis des événements fictifs au format du site.
   // Le contexte privilégié d'essai ne constitue pas une migration réelle.
   const sources=[{type:'tutoriel',id:'video-browser',at:'2020-01-01T00:00:00.000Z',titre:'Vidéo fictive',section:'Planning',url:'https://example.test/video.mp4',publie:1},{type:'tutoriel',id:'video-retiree',at:'2020-01-02T00:00:00.000Z',publie:0,retire:1,titre:'',url:''}];
-  const plan=preparer({evenementsFirestore:sources,evenementsFichier:[],inventaireComplet:true,horloge:Date.parse('2020-01-03T00:00:00.000Z')});
+  const entree={evenementsFirestore:sources,evenementsFichier:[],inventaireComplet:true,horloge:Date.parse('2020-01-03T00:00:00.000Z')};
+  const plan=preparer(entree);
   assert.equal(plan.pretPourMigration,false);
   await env.withSecurityRulesDisabled(async ctx=>{
    const db=ctx.firestore();await changer(db,['admin-a','admin-b','admin-c']);
@@ -28,6 +30,14 @@ const root=path.resolve(__dirname,'../../..'),firebaseRoot=path.dirname(require.
    for(const g of plan.generations)batch.set(db.collection('videos_generations_demo').doc(g.videoId).collection('generations').doc(g.generation),g.document);
    for(const r of plan.retraits)batch.set(db.collection('retraits_generations_demo').doc(r.id),r.document);
    await batch.commit();
+   // Lecture fictive de toutes les générations sous les parents connus ;
+   // elle ne prouve pas l'absence de sous-collections orphelines en production.
+   const vs=await db.collection('videos_generations_demo').get();
+   const videos=vs.docs.map(d=>({id:d.id,document:d.data()})),generations=[];
+   for(const v of vs.docs){const gs=await v.ref.collection('generations').get();for(const g of gs.docs)generations.push({videoId:v.id,generation:g.id,document:g.data()});}
+   const rs=await db.collection('retraits_generations_demo').get();
+   const retraits=rs.docs.map(d=>({id:d.id,document:d.data()}));
+   assert.deepEqual(verifier({sources:entree,instantane:{lectureComplete:true,videos,generations,retraits}}),{videos:2,generations:2,retraits:1,pretPourMigration:false});
   });
   // L'index initial conserve aussi les retraits historiques : aucun admin ne
   // peut réutiliser l'identifiant en créant une nouvelle génération.

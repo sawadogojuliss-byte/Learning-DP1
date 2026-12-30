@@ -15,3 +15,18 @@ assert.throws(()=>preparer({...opt,inventaireComplet:false}),/sources-ou-horloge
 assert.throws(()=>preparer({...opt,evenementsFirestore:[retire,{...actif,id:retire.id,at:'2026-01-03T00:00:00.000Z'}]}),/identifiant-reutilise-apres-retrait/);
 assert.throws(()=>preparer({...opt,horloge:Date.parse('2025-01-01T00:00:00.000Z')}),/date-future/);
 console.log('Index local de quorum : clés inchangées, générations et retraits, refus prudents : OK.');
+
+// Comparer toutes les destinations de l'index à un plan recalculé, sans
+// considérer une déclaration de lecture complète comme une preuve réelle.
+const {verifier}=require('../services/verifier-index-quorum.cjs');
+const snapshot=()=>({lectureComplete:true,videos:structuredClone(plan.videos),generations:structuredClone(plan.generations),retraits:structuredClone(plan.retraits)});
+assert.deepEqual(verifier({sources:opt,instantane:snapshot()}),{videos:2,generations:2,retraits:1,pretPourMigration:false});
+assert.throws(()=>verifier({sources:opt,instantane:{...snapshot(),lectureComplete:false}}),/instantane-index-incomplet/);
+for(const nom of ['videos','generations','retraits']){
+ const manque=snapshot();manque[nom].pop();assert.throws(()=>verifier({sources:opt,instantane:manque}),/index-quorum-incoherent/);
+ const doublon=snapshot();doublon[nom].push(structuredClone(doublon[nom][0]));assert.throws(()=>verifier({sources:opt,instantane:doublon}),/instantane-index-invalide/);
+ const altere=snapshot();altere[nom][0].document.inattendu=true;assert.throws(()=>verifier({sources:opt,instantane:altere}),/index-quorum-incoherent/);
+}
+const inconnue=snapshot();inconnue.generations.push({videoId:'video-active',generation:'2',document:{...plan.generations[0].document,generation:2}});
+assert.throws(()=>verifier({sources:opt,instantane:inconnue}),/index-quorum-incoherent/);
+console.log('Vérification locale des trois destinations d’index et refus des écarts : OK.');
