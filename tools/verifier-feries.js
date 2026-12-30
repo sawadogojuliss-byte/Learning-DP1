@@ -46,7 +46,7 @@ ok(memoire.indexOf('holidayDates') !== -1 && memoire.indexOf('holidayDroppedDate
 ok(/\bholidayDays\b/.test(memoire) === false, 'le profil ne doit plus restaurer les fériés par jour de semaine (les anciens sont abandonnés)');
 ok(memoire.indexOf('holidayBasculerDate') !== -1 && memoire.indexOf('holidayPoserMode') !== -1 && memoire.indexOf('holidayDecocher') !== -1, 'les gestes de la page doivent déclencher la sauvegarde');
 ok(/\bholidayDays\b/.test(compte) === false, 'la fusion des comptes ne doit plus fusionner holidayDays');
-ok(moteur.indexOf("reglesPlanning: '20261211a'") !== -1, 'les règles du planning doivent être versionnées (reconstruction des plannings figés)');
+ok(moteur.indexOf("reglesPlanning: '20261019a'") !== -1, 'les règles du planning doivent être versionnées (reconstruction des plannings figés)');
 /* plus personne n'a de férié hebdomadaire enregistré — Kenzah comprise */
 const comptes = JSON.parse(lire('data/comptes.json'));
 ok(comptes.comptes.every(function (c) { return !(((c.data || {}).holidayDays) || []).length; }),
@@ -116,6 +116,14 @@ function monterContexte(instant) {
 }
 
 const semaineA = monterContexte(new Date(2026, 9, 19, 10, 0, 0).getTime());
+/* Les élèves sans jour férié conservent exactement l'ancienne signature. */
+const sansFerie = JSON.parse(semaineA.emploiFaitsSignature());
+ok(sansFerie.reglesPlanning === '20261019a' && !Object.prototype.hasOwnProperty.call(sansFerie, 'reglesFeries'), 'sans jour férié, ne pas reconstruire tous les emplois figés');
+const historiqueFerie = monterContexte(new Date(2026, 9, 19, 10, 0, 0).getTime());
+historiqueFerie.holidayPoserDate('2026-10-22', 'light');
+historiqueFerie.holidayRetirerDate('2026-10-22');
+ok(JSON.parse(historiqueFerie.emploiFaitsSignature()).reglesFeries === '20261211a', 'un ancien férié retiré invalide aussi un cache potentiellement contaminé');
+
 
 /* L'élève : natation le jeudi après-midi. */
 semaineA.selectedActivities = [{ name: 'Natation', icon: '🏊', days: [3], sameTime: true, startTime: '14:00', endTime: '16:00', dayTimes: {} }];
@@ -171,7 +179,9 @@ ok(scenario.holidayDropList('2026-10-29').indexOf('Natation') !== -1, 'la liste 
 ok(vm.runInContext("generateDayEvents(3, new Date('2026-10-29T12:00:00')).every(function (ev) { return ev.id !== 'activity-Natation'; })", scenario), 'le férié allégé de la semaine suivante retire son activité');
 ok(scenario.generateDayEvents(3).some(function (ev) { return ev.id === idNatation; }), 'le férié de la semaine suivante ne modifie pas la semaine courante');
 const ancienFige = vm.runInContext('emploiCloner(emploiFige)', scenario);
-ancienFige.sig = ancienFige.sig.replace('20261211a', '20261019a');
+const signatureAncienne = JSON.parse(ancienFige.sig);
+delete signatureAncienne.reglesFeries;
+ancienFige.sig = JSON.stringify(signatureAncienne);
 scenario.emploiFige = ancienFige;
 ok(!scenario.emploiEstFige(), 'un ancien cache potentiellement contaminé doit être invalidé');
 

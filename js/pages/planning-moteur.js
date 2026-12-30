@@ -741,7 +741,7 @@ function emploiFaitsSignature() {
             return p ? { id: p.id, text: p.text, done: !!p.done } : null;
         }),
         iaPlans: typeof iaPlans !== 'undefined' ? iaPlans : {},
-        reglesPlanning: '20261211a',
+        reglesPlanning: '20261019a',
         customEvents: liste(typeof customEvents !== 'undefined' ? customEvents.filter(function (e) { return e && !e.date; }) : [], function (e) {
             if (!e || e.date || e.id === 'boite-garde') return null;
             return {
@@ -751,6 +751,12 @@ function emploiFaitsSignature() {
             };
         }).filter(Boolean)
     };
+    /* Limiter l'invalidation aux profils ayant des jours fériés ou leur
+       historique, y compris après retrait d'un jour précédemment configuré. */
+    if ((typeof holidayDates !== 'undefined' && holidayDates && Object.keys(holidayDates).length) ||
+        (typeof holidayVersions !== 'undefined' && holidayVersions && Object.keys(holidayVersions).length)) {
+        faits.reglesFeries = '20261211a';
+    }
     /* La réponse au bac national fait partie des faits : dès qu'un élève
        de DP2 répond (oui ou non), la signature change et l'emploi figé
        d'avant la réponse est reconstruit — sinon le planning ne bouge
