@@ -47,6 +47,7 @@ jobs:
         run: |
           node tools/tester-interface-suppression-tutoriel.cjs
           node tools/tester-preparation-index-quorum.cjs
+          node tools/tester-retraits-publics.cjs
       - name: Tester les règles et la révocation sur émulateur officiel
         shell: bash
         run: |

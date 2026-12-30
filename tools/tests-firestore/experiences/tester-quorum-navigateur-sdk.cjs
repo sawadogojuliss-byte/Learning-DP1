@@ -50,10 +50,10 @@ const root=path.resolve(__dirname,'../../..'),firebaseRoot=path.dirname(require.
    await page.route('**/*',route=>{const h=new URL(route.request().url()).hostname;if(h==='127.0.0.1'||h==='localhost')return route.continue();return route.abort();});
    await page.goto(`http://127.0.0.1:${serveur.address().port}/`);
    await page.evaluate(()=>{window.requestIdleCallback=()=>0;window.boiteEstAdmin=()=>true;});
-   for(const fichier of [path.join(firebaseRoot,'firebase-app-compat.js'),path.join(firebaseRoot,'firebase-firestore-compat.js'),path.join(root,'js/services/tutoriel-quorum-firestore.js'),path.join(root,'js/services/tutoriel-quorum-raccord.js'),path.join(root,'js/pages/tutoriel-suppression-admin.js'),path.join(root,'js/pages/tutoriel.js')])await page.addScriptTag({content:fs.readFileSync(fichier,'utf8')});
+   for(const fichier of [path.join(firebaseRoot,'firebase-app-compat.js'),path.join(firebaseRoot,'firebase-firestore-compat.js'),path.join(root,'js/services/tutoriel-quorum-firestore.js'),path.join(root,'js/services/tutoriel-quorum-raccord.js'),path.join(root,'js/services/tutoriel-retraits-publics.js'),path.join(root,'js/pages/tutoriel-suppression-admin.js'),path.join(root,'js/pages/tutoriel.js')])await page.addScriptTag({content:fs.readFileSync(fichier,'utf8')});
    await page.addStyleTag({content:fs.readFileSync(path.join(root,'css/pages/tutoriel-suppression-admin.css'),'utf8')});
    await page.evaluate(async ({uid,hostname,port,projectId})=>{
-    const app=firebase.initializeApp({apiKey:'fictif',projectId,appId:'app-fictive'}),db=app.firestore();
+    const app=firebase.initializeApp({apiKey:'fictif',projectId,appId:'app-fictive'}),db=app.firestore();window.dbEssai=db;
     db.useEmulator(hostname,Number(port),{mockUserToken:{sub:uid,user_id:uid,email_verified:true,firebase:{sign_in_provider:'google.com'}}});
     const auth={currentUser:{uid,isAnonymous:false}},collections={roles:'config_roles_demo',videos:'videos_generations_demo',retraits:'retraits_generations_demo',evenements:'evenements_generations_demo',horloges:'horloges_roles_demo'};
     window.client=StudyplanTutorielQuorumFirestore.creerClient({db,auth,collections,serverTimestamp:()=>firebase.firestore.FieldValue.serverTimestamp()});
@@ -86,6 +86,16 @@ const root=path.resolve(__dirname,'../../..'),firebaseRoot=path.dirname(require.
   assert.equal(await aRecharge.page.locator('.tsa-supprimer').isDisabled(),true);
   assert.match(await aRecharge.page.locator('.tsa-statut').textContent(),/1 sur 3/);
   const b=await pageAdmin('admin-b',390);await voter(b,2);const c=await pageAdmin('admin-c',1440);await voter(c,3);
+  // Lecture serveur des tombes publiques, puis fusion par la vraie page. Une
+  // autre vidéo et les états individuels ne sont pas modifiés par cette lecture.
+  await a.page.evaluate(async()=>{
+   const autre={type:'tutoriel',id:'autre-video',titre:'Autre vidéo',at:'2020-01-01T00:00:00.000Z',section:'Planning',url:'https://example.test/autre.mp4',publie:1};
+   const retraits=await StudyplanTutorielRetraitsPublics.charger({db:window.dbEssai,collection:'evenements_generations_demo',champIdentifiant:firebase.firestore.FieldPath.documentId(),taillePage:1});
+   const donnees=StudyplanTutorielRetraitsPublics.verifierCompatibilite(tutorielLireLocal().concat(tutorielListe,autre),retraits);
+   tutorielMemoriser(donnees);
+  });
+  assert.equal(await a.page.locator('[data-tutoriel-retirer="video-browser"]').count(),0);
+  assert.equal(await a.page.locator('[data-tutoriel-retirer="autre-video"]').count(),1);
   for(const x of [a,aRecharge,b,c]){assert.deepEqual(x.erreurs,[]);assert.equal(await x.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await x.page.close();}
   const publicDb=env.unauthenticatedContext().firestore(),evenement=(await publicDb.collection('evenements_generations_demo').doc('video-browser').get()).data();
   assert.equal(evenement.id,'video-browser');assert.equal(evenement.retire,1);assert.equal(evenement.publie,0);
