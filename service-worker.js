@@ -1,6 +1,6 @@
 /* Coquille hors-ligne : uniquement fichiers publics, jamais les comptes,
    les messages, les documents importés ni les bibliothèques audio/OCR. */
-const VERSION = '20261230suppression3admins';
+const VERSION = '20261230mail100parjour';
 const CACHE = 'study-plan-coquille-' + VERSION;
 const FICHIERS = [
     "index.html",
@@ -90,6 +90,8 @@ const FICHIERS = [
     "js/pages/boite.js",
     "js/pages/annonce.js",
     "js/pages/tutoriel-suppression-admin.js",
+    "js/services/tutoriel-decors.js",
+    "js/services/tutoriel-mail-preparation.js",
     "js/pages/tutoriel.js",
     "js/pages/statistiques.js",
     "js/pages/i18n.js",

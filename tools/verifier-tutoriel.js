@@ -65,5 +65,18 @@ attendre('publication directe d’un retrait interdite', regles.includes("reques
 attendre('vidéo supprimée non republiable', regles.includes("data.statut == 'supprimee'"));
 attendre('bouton supprimer avec compteur', codeTutoriel.includes('Confirmer la suppression') && codeTutoriel.includes('Déjà confirmé par toi'));
 
+/* Campagne de mail « nouvelle vidéo » : préparation en arrière-plan, bouton
+   admin, lots de 100 par jour, reprise automatique, règles serveur. */
+attendre('lot de cent dans le client', context.TUTORIEL_MAIL_LOT === 100);
+attendre('collection de campagnes dans les règles', regles.includes('match /campagnes_tutoriels/{campagneId}'));
+attendre('campagne jamais effacée', /match \/campagnes_tutoriels\/\{campagneId\} \{[\s\S]*?allow delete: if false;/.test(regles));
+attendre('destinataires figés après déclenchement', regles.includes("request.resource.data.destinataires == resource.data.destinataires"));
+attendre('règles actuelles complètes fusionnées', regles.includes('match /tutoriel_compteurs/{video}') && regles.includes('match /tutoriel_vues_uniques/{video}') && regles.includes('match /tutoriel_annonces_lues/{uid}') && regles.includes('match /salons_focus/{salonId}'));
+attendre('registre charge décors et composeur avant tutoriel', registre.indexOf('tutoriel-decors.js') !== -1 && registre.indexOf('tutoriel-decors.js') < registre.indexOf('js/pages/tutoriel.js') && registre.indexOf('tutoriel-mail-preparation.js') !== -1 && registre.indexOf('tutoriel-mail-preparation.js') < registre.indexOf('js/pages/tutoriel.js'));
+attendre('bouton de déclenchement dans la page admin', page.includes('id="tutorielMailDeclencher"') && page.includes('Déclencher l’envoi de mail aux utilisateurs'));
+attendre('préparation dès la publication', codeTutoriel.includes('tutorielMailPreparer();'));
+attendre('reprise des lots dus à l’ouverture', codeTutoriel.includes('tutorielMailDemarrer'));
+attendre('aucun plafond de destinataires', !codeTutoriel.includes('slice(0, 40)'));
+
 console.log('échecs', echecs);
 if (echecs) process.exit(1);

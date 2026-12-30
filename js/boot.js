@@ -29,7 +29,7 @@
         }
     }
 
-var version = '20261230suppression3admins';
+var version = '20261230mail100parjour';
 
     /* ── Le site se met à jour tout seul ──────────────────────────────
        Un navigateur garde volontiers l'ancienne page : sans cela, un
